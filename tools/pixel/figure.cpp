@@ -40,13 +40,14 @@ static const std::vector<Curl>& curls() {
 		auto put = [&](V n, double r, double id) { V c = V{0, .034, -.018} + V{n.x * .083, n.y * .090, n.z * .102}; double ax = std::fabs(c.x);
 			if (n.z > .52 && n.y < .50) return; if (ax > .052 && c.y - r < .012 && c.z > -.046 && c.z < .040) return; o.push_back({c, n, r, id}); };
 		for (int i = 0; i < 84; i++) { double f = i + .5, y = 1 - 1.25 * f / 84, r = std::sqrt(std::max(0., 1 - y * y)), a = f * 2.39996; put({std::sin(a) * r, y, std::cos(a) * r}, .0165 + .007 * (f * .618 - std::floor(f * .618)), f); }
-		for (int k = 0; k < 2; k++) for (int i = 0; i < 9 - k * 2; i++) { double w = (i - (8 - k * 2) * .5) * .27, y = -.40 - .15 * k, r = std::sqrt(1 - y * y) * (.97 - .06 * k); put({std::sin(w) * r, y, -std::cos(w) * r}, .0135 - .0025 * k, 90 + k * 10 + i); }
+		for (int k = 0; k < 4; k++) for (int i = 0; i < 11; i++) { double w = (i - 5 + (k % 2) * .5) * .27, y = -.10 - .20 * k, r = std::sqrt(1 - y * y); V n{std::sin(w) * r, y, -std::cos(w) * r}; V c = V{0, -.018, -.046} + V{n.x * .0725, n.y * .060, n.z * .060};
+			if (std::fabs(c.x) > .064 && c.z > -.052) continue; o.push_back({c, n, .0125 - .0010 * k, 90. + k * 11 + i}); }
 		return o; }(); return all;
 }
 static double nagi_hair(V q) {
 	const double front = .064; double ax = std::fabs(q.x);
-	double h = el(q - V{0, .034, -.018}, {.0815, .0885, .101}); h = smin(h, el(q - V{0, -.004, -.047}, {.066, .050, .056}), .03);
-	double t = std::clamp((q.z - .055) / -.085, 0., 1.); t = t * t * (3 - 2 * t); double low = front + (.012 - front) * t, u = std::clamp((-.034 - q.z) / .040, 0., 1.); u = u * u * (3 - 2 * u); low += (-.040 + .75 * std::max(0., ax - .030)) * u; h = smax(h, low - q.y, .012);
+	double h = el(q - V{0, .034, -.018}, {.0815, .0885, .101}); h = smin(h, el(q - V{0, -.018, -.046}, {.0755, .062, .062}), .03);
+	double t = std::clamp((q.z - .055) / -.085, 0., 1.); t = t * t * (3 - 2 * t); double low = front + (.012 - front) * t, u = std::clamp((-.018 - q.z) / .026, 0., 1.); u = u * u * (3 - 2 * u); low += (-.070 + .30 * std::max(0., ax - .030)) * u; h = smax(h, low - q.y, .012);
 	for (const Curl& k : curls()) { double d = len(q - k.c) - k.r; if (d < h + .0035) h = smin(h, d, .0035); }
 	return h * .9;
 }
@@ -134,7 +135,7 @@ extern "C" void shoot(const double* prims, int n, const double* prof, double yaw
 		double ao = 0; for (int i = 1; i <= 4; i++) { double h = i * .016; ao += std::max(0., h - all(j, q + g * h, nullptr)) / h * (.5 - i * .08); }
 		double sh = 1, t = .02; for (int i = 0; i < 14 && t < .45; i++) { double d = all(j, q + g * .006 + L * t, nullptr); sh = std::min(sh, 9 * d / t); if (sh < 0) break; t += std::clamp(d, .012, .06); }
 		if (((const P*)prims)[m].kind > 1.5) {      // 나기의 머리는 그늘을 셈하는 식도 그 그림(gl.js)의 것. 10 을 더해 따로 알린다
-			const Job& jg = jbare; V l0 = back(std::sin(face_light) * .801, .599, std::cos(face_light) * .801); double dif = dot(g, l0), s1 = 1, tt = .015; for (int i = 0; i < 34 && tt < 1; i++) { double h = all(jg, q + g * .004 + l0 * tt, nullptr); s1 = std::min(s1, 14 * h / tt); tt += std::clamp(h, .006, .06); if (h < .0005) break; }
+			const Job& jg = jbare; V l0 = back(std::sin(face_light) * .801, .599, std::cos(face_light) * .801); double dif = dot(g, l0), s1 = 1, tt = .015; for (int i = 0; i < 34 && tt < 1; i++) { double h = all(jg, q + g * .004 + l0 * tt, nullptr); s1 = std::min(s1, 9 * h / tt); tt += std::clamp(h, .006, .06); if (h < .0005) break; }
 			s1 = std::clamp(s1, 0., 1.); double a1 = 0; for (int i = 1; i <= 4; i++) { double h = .0096 * i * i; a1 += std::max(0., h - all(jg, q + g * h, nullptr)) / h * .3; } a1 = std::clamp(1 - a1, 0., 1.);
 			double w = std::clamp(dif * .62 + .38, 0., 1.); oz[o] = z; om[o] = m; on[o * 3] = g.x * c + g.z * s; on[o * 3 + 1] = g.y; on[o * 3 + 2] = -g.x * s + g.z * c; os[o] = 10 + (.16 + .84 * w * (.52 + .48 * s1)) * (.55 + .45 * a1); continue;
 		}
