@@ -2,7 +2,7 @@
     python3 tools/pixel/cut.py 장폴더 d01 나올폴더        → 나올폴더/d01.mp4
 다 모이면 잇는다. 소리는 score_town.py 가 만든 것.
     python3 tools/pixel/cut.py --join 나올폴더 town.wav 완성.mp4"""
-import re, subprocess, sys
+import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
@@ -16,12 +16,25 @@ LONG = {"d01": 315, "d02": 225, "d03": 225, "d04": 315, "d05": 315, "d06": 315, 
 def one(f): return finish(np.asarray(Image.open(f).convert("RGB"))).tobytes()
 
 
+def save(j): Image.fromarray(finish(np.asarray(Image.open(j[0]).convert("RGB")))).save(j[1], compress_level=1)
+
+
+def blend(files, cut, out, w, h):
+    """ffmpeg 이 없는 맥: 마무리한 장을 잠시 두고 블렌더의 영상 내보내기로 묶는다. 자리가 다르면 BLENDER=경로."""
+    tmp = Path(out) / f"{cut}_장"; tmp.mkdir(exist_ok=True)
+    with Pool(4) as p: p.map(save, [(f, str(tmp / f"{i:04d}.png")) for i, f in enumerate(files)], 4)
+    r = subprocess.run([os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"), "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(Path(__file__).with_name("cut_blend.py")), "--", str(tmp.resolve()), str(len(files)), str(w), str(h), str((Path(out) / f"{cut}.mp4").resolve())])
+    print(cut, len(files), "장", "실패" if r.returncode else "됨. 확인한 뒤 지울 것:", "" if r.returncode else tmp)
+    sys.exit(r.returncode)
+
+
 def pack(src, cut, out):
     have = {int(re.search(r"_(\d+)\.png$", f.name)[1]): f for f in Path(src).glob(f"{cut}_*.png")}
     lack = [i for i in range(LONG[cut]) if i not in have and not (i == LONG[cut] - 1 and i - 1 in have)]
     if lack: sys.exit(f"{cut}: 빠진 장 {len(lack)}개 {lack[:8]}")
     files = [str(have.get(i, have.get(i - 1))) for i in range(LONG[cut])]; w, h = Image.open(files[0]).size
     Path(out).mkdir(parents=True, exist_ok=True)
+    if not shutil.which("ffmpeg"): return blend(files, cut, out, w, h)
     q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-g", "30", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", f"{out}/{cut}.mp4"], stdin=subprocess.PIPE)
     with Pool(4) as p:
         for raw in p.imap(one, files, 4): q.stdin.write(raw)

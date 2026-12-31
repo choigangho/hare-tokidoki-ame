@@ -20,7 +20,7 @@ const CUTS := {
 	"d02":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"glide":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[7.5,Vector3(-15.1,.42,-.15),Vector3(-12.2,.62,-4.9)]],"cast":[],"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
 	"d03":{"clock":49.6,"fov":34.,"focus":2.9,"depth":2.2,"blur":.06,"glow":.7,"wet":true,"glide":true,"take":[[0.,Vector3(-38.6,1.75,-2.0),Vector3(-36.3,1.72,.45)],[7.,Vector3(-33.6,1.75,-1.9),Vector3(-31.0,1.72,.45)]],"cast":[{"path":[[0.,-36.9,.45],[7.,-31.9,.45]],"clips":[[-9.,"aunt_walk"]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"path":[[0.,-24.,-1.3],[7.,-29.6,-1.4]],"clips":[[-9.,"coat_walk"]]},{"path":[[0.,-27.,1.6],[7.,-21.8,1.5]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	"d04":{"dry":true,"row":[-15.,8.],"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":3.,"crowd":{"seed":5,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(-14.,1.55,-1.8),Vector3(-9.6,1.75,4.2)],[10.5,Vector3(-3.6,1.55,-1.8),Vector3(.8,1.75,4.2)]]},
-	"d05":{"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":3.,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[10.5,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
+	"d05":{"free":Rect2(17.,0.,14.,5.),"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":3.,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[10.5,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
 	"d06":{"clock":85.6,"fov":56.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.4,"wet":true,"inside":true,"glide":true,"take":[[0.,Vector3(-27.0,1.72,4.7),Vector3(-26.4,1.5,9.)],[5.8,Vector3(-27.45,1.7,6.6),Vector3(-25.4,1.4,9.4)],[10.5,Vector3(-27.4,1.6,8.0),Vector3(-24.4,1.35,7.4)]]},
 	"d07":{"clock":94.6,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"inside":true,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[5.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
 	"d08":{"clock":99.6,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"bare":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[3.6,Vector3.ZERO,Vector3.ZERO]]},
@@ -454,6 +454,8 @@ func play(town: Control,args: PackedStringArray) -> void:
 			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
 			how.merge(cut.crowd,true)
 			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5)
+			if cut.has("free"):      # 카메라 앞을 막을 자리에서 시작하는 행인은 뺀다. 나눠 찍을 때는 자리가 달라지니 한 번에 찍을 것
+				for f in town.passers.folk.duplicate(): if cut.free.has_point(f.at): town.passers.drop(f)
 		# 문과 방, 사람이 자리를 잡게 앞의 한 걸음 반을 그리지 않고 흘린다
 		var early := 10 if "--quick" in OS.get_cmdline_user_args() else 45      # --quick: 콘티용 한 장
 		town.clock = cut.clock+(first-early)/RATE
