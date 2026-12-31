@@ -117,3 +117,7 @@
 - 다른 거리에서 쓰려면 `routes()` 의 gates(드나드는 길)·visits(들어갈 가게)·stands(구경할 자리)를 그 거리 것으로 채운다.
 - 켤 때: `--folk=사람수`, `--folk-seed=수`, `--no-folk`, `--folk-line`(줄 세워 보기), `--folk-list`(누가 어디 있는지).
 - 영상: `--fixed-fps 24 … -- --film 폴더 folk 0 169 --fps=24 --folk=80 --folk-seed=11`, 마당 쪽은 `folk_yard` 와 `--folk-seed=42`.
+
+### 우산을 접고 펴는 사람(Brolly.gd)
+- 우산은 `Brolly.gd` 의 `make()` 로 한 번 만들고 장마다 `stand()` 를 부른다. 영상의 나기와 여자는 `brolly.json`, 행인은 `passers.json` 의 `u_소매_l` 이 적은 `grip`·`up`·`um` 을 준다.
+- 행인의 두 팔은 `u_소매_l`(우산 쥔 +x 손)과 `u_소매_r`(대를 훑는 손) 스물네 장이다. 0 이 편 우산, 23 이 접어 든 우산. 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 1.6초(걸음 한 바퀴 반) 걸린다. 펴기의 장 번호는 `own/reel.py` 의 `unfurl` 을 따른다.

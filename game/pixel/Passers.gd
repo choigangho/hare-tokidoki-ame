@@ -5,6 +5,7 @@ extends Node3D
 const FULL := 9.          # 이보다 가까운 사람만 큰 그림을 쓴다(m)
 const SEEN := 75.         # 이보다 멀면 그리지 않는다
 const WALKS := 12
+const BROLLY := preload("res://pixel/Brolly.gd")
 const SAME := 60          # 이만큼의 사람이 지나가기 전에는 같은 몸과 머리의 짝이 다시 나오지 않는다
 # 몸마다 어울리는 머리의 갈래(y 젊은이 m 중년 o 노인, m 남 f 여), 드는 것 [이름, 팔의 자세]. 자세가 -1 이면 몸에 멘다
 const FITS := {
@@ -60,8 +61,12 @@ class Folk extends RefCounted:
 	var tries := 0
 	var age := 0.
 	var brolly: Array = []
-	var open := 0.            # 우산이 펴진 만큼
-	var lift := 0.            # 우산 든 팔이 올라간 만큼
+	var grip := Vector3.ZERO
+	var up := Vector3.UP
+	var um: Array = []
+	var fold := 23.           # 우산 팔의 장. 0 이면 편 우산, 23 이면 접어 든 우산
+	var turn_from := INF      # 접거나 펴기 시작한 걸음의 때
+	var opening := false
 	var shade := false        # 비를 맞으면 우산을 펴는 사람인가
 	var drawn := -1
 	var used: Array = []
@@ -87,7 +92,6 @@ var warm := false
 var off := false          # 홍보 컷이 자기 사람만 세울 때
 var rain_from := -29.4    # 여기보다 서쪽은 지붕이 없다
 var wet := false
-var cones: Array = []
 var east := 55.4
 var next_in := 0.
 
@@ -203,6 +207,9 @@ func make(b: String,h: String,c: int,g: Array) -> Folk:
 		else:
 			f.gear[hand] = g[0]
 			f.held[hand] = g[1]
+	if wet and g[0] in ["paper","leek","plastic","phone","fan","flowers","box"] and b!="raincoat":      # 우산을 접고 펴려면 두 손이 비어야 한다
+		f.gear[hand] = ""
+		f.held[hand] = -1
 	if b!="raincoat" and g[0]!="cart" and dice.randf()<(.9 if wet else .45):      # 접은 우산. 장마철이라 비가 안 와도 많이 들고 다닌다
 		var other := 1-hand
 		f.gear[other] = "furled"
@@ -423,13 +430,9 @@ func move(f: Folk,dt: float) -> void:
 					f.face = INF
 					busy.erase(k.get("spot"))
 		elif inside and not warm and k.in.near: ask(k.in) if absf(f.at.y-k.in.global_position.z)<1.1 else null
-	# 비가 오는 바깥으로 나갈 때는 처마 밑에 잠깐 서서 우산을 편다
+	# 비가 오는 바깥으로 나가기 전에 걸으면서 우산을 펴고, 지붕 밑에 든 뒤에 접는다
 	var out := wet and f.at.x<rain_from+.9
-	if wet and f.shade:
-		var need := f.at.x<rain_from+.9 and f.at.y>-9. and f.at.y<9.
-		if need and f.open<.95 and f.at.x>rain_from-.6 and f.vel.x<.05: stop = true
-		f.lift = move_toward(f.lift,1. if need or f.open>.3 else 0.,dt/.45)
-		f.open = move_toward(f.open,1. if need and f.lift>.9 else 0.,dt/.55)
+	if wet and f.shade: brolly(f,goal)
 	var want := goal-f.at
 	var far := want.length()
 	var dir := want/maxf(far,.001)
@@ -501,6 +504,33 @@ func move(f: Folk,dt: float) -> void:
 	f.phase += gone_/(float(book.bodies[f.body].step)*f.size_)
 	look(f,dt,stop)
 	if not warm: f.y = ground(f)
+
+# 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 한 바퀴 반 동안 한다. 그래야 발과 손이 맞는다
+func brolly(f: Folk,goal: Vector2) -> void:
+	var street_ := f.at.y>-4. and f.at.y<4.
+	var leaving_ := goal.x<f.at.x-.3 or f.vel.x<-.2
+	var need := f.at.x<rain_from+(3.9 if leaving_ else -.2) and street_
+	if warm and f.age<1.:
+		f.fold = 0. if need else 23.
+		return
+	if f.turn_from==INF:
+		if need and f.fold>22.:
+			f.opening = true
+			f.turn_from = ceilf(f.phase)
+		elif not need and f.fold<1.:
+			f.opening = false
+			f.turn_from = ceilf(f.phase-.5)+.5
+	else:
+		var t := (f.phase-f.turn_from)/1.5
+		if t<0.: return
+		f.fold = 23.*(unfurl(t) if f.opening else minf(t,1.))
+		if t>=1.: f.turn_from = INF
+
+func unfurl(t: float) -> float:      # own/reel.py 의 unfurl
+	const KEYS := [[0.,1.],[.10,.93],[.34,.64],[.46,.545],[.62,.30],[.68,.24],[1.,0.]]
+	for i in KEYS.size()-1:
+		if t<KEYS[i+1][0]: return lerpf(KEYS[i][1],KEYS[i+1][1],smoothstep(KEYS[i][0],KEYS[i+1][0],t))
+	return 0.
 
 func ground(f: Folk) -> float:
 	if town.longer and f.at.x>56.6:
@@ -585,10 +615,12 @@ func pose() -> void:
 		var d := here.distance_to(eye)
 		var behind: bool = town.eye.to_local(here+Vector3(0,1,0)).z>1.6
 		f.node.visible = d<SEEN and f.gone<1. and not (behind and d>4.)
-		umbrella(f)
-		if not f.node.visible: continue
+		if not f.node.visible:
+			umbrella(f)
+			continue
 		f.node.position = here
 		draw(f,eye,d<FULL,seen)
+		umbrella(f)
 	for key: Array in seen: fresh[key] = clock
 	if clock>tidy:      # 스무 초 넘게 안 쓴 그림은 내려놓는다
 		tidy = clock+3.
@@ -619,9 +651,26 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 	var left := v(body.sh)
 	var sh: Dictionary = book.sheets["h_"+f.head]
 	layers.append(["h_"+f.head,mug,turn,false,seen_from(chin,row)-seen_from(v(sh.at[mug].chin),turn)])
-	for i in 2:
+	var grip: int = f.gear.find("furled") if f.shade and wet and f.fold<22.5 else -1      # 우산을 다루는 손
+	var busy_ := grip>=0 and f.fold>.5      # 두 손이 다 우산에 가 있다
+	var lead_ := Vector3.ZERO
+	for i in ([0,1] if grip!=1 else [1,0]):
+		var root := left if i==0 else Vector3(2.*chest.x-left.x,left.y,2.*chest.z-left.z)
+		if i==grip or busy_:
+			var name_ := "u_%s_%s"%[arm,"l" if i==grip else "r"]
+			var cell_ := clampi(roundi(f.fold),0,23)
+			var b: Dictionary = book.sheets[name_].at[cell_]
+			var side_ := Vector3(-1 if grip==1 else 1,1,1)
+			var move_ := root-v(b.sh)*side_
+			if i==grip:
+				lead_ = move_
+				f.grip = (root+(v(b.grip)-v(b.sh))*side_)*f.size_
+				f.up = v(b.up)*side_
+				f.um = b.um
+			else: move_ = move_.lerp(lead_,b.on[0])
+			layers.append([name_,cell_,row if grip==0 else (16-row)%16,grip==1,seen_from(move_,row)])
+			continue
 		var hold: int = f.held[i]
-		if f.gear[i]=="furled" and f.lift>0.: hold = clampi(roundi(f.lift*5.),0,5)
 		if hold==11 and not (int(clock*5.+f.pace*13.)%2==0 or walking): hold = 12
 		var swing_ := hold<0 and walking
 		var id := ("w_" if swing_ else "a_")+arm
@@ -629,12 +678,11 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 		var a: Dictionary = book.sheets[id].at[cell]
 		var from := v(a.sh)
 		var hand := v(a.hand)-from
-		var root := left if i==0 else Vector3(2.*chest.x-left.x,left.y,2.*chest.z-left.z)
 		if i==1:
 			from.x = -from.x
 			hand.x = -hand.x
 		layers.append([id,cell,row if i==0 else (16-row)%16,i==1,seen_from(root-from,row)])
-		if f.gear[i]!="" and not (f.gear[i]=="furled" and f.open>.02):
+		if f.gear[i]!="":
 			var bob := Vector3(0,0,.012*sin(f.phase*TAU+i)) if walking else Vector3.ZERO
 			layers.append(["p_"+f.gear[i],0,row,false,seen_from(root+hand+bob-Vector3(0,1,0),row)])
 	if f.gear[2]!="": layers.append(["p_"+f.gear[2],0,row,false,seen_from(chest-Vector3(0,1,0),row)])
@@ -674,61 +722,16 @@ func seen_from(p: Vector3,row: int) -> Vector3:
 	var a := TAU*row/16.
 	return Vector3(p.x*cos(a)+p.z*sin(a),p.y,-p.x*sin(a)+p.z*cos(a))
 
-# ---- 우산. 모양 여덟 벌은 모두가 나누어 쓰고 빛깔만 사람마다 다르다
+# ---- 우산. 모양은 Brolly.gd 것을 모두가 나누어 쓰고 빛깔만 사람마다 다르다
 func umbrella(f: Folk) -> void:
-	if f.open<=.02 or not f.node.visible:
+	var on := f.shade and wet and f.fold<22.5 and f.node.visible
+	if not on or f.um.is_empty():
 		if f.brolly: f.brolly[0].visible = false
 		return
-	if f.brolly.is_empty(): f.brolly = sew(f)
-	var i: int = f.gear.find("furled")
-	var a: Dictionary = book.sheets["a_"+String(book.bodies[f.body].arm)].at[clampi(roundi(f.lift*5.),0,5)]
-	var b: Dictionary = book.sheets["s_"+f.body].at[0]
-	var hand := v(b.sh)+v(a.hand)-v(a.sh)
-	if i==1: hand.x = -hand.x
-	var turn := Basis(Vector3.UP,f.heading)
-	var tip := Basis(Vector3.UP,0.)
-	if town.has_meta("wind"): tip = town.get_meta("wind").lean(clock,f.open)
+	if f.brolly.is_empty():
+		f.brolly = BROLLY.make(town,String(f.get_meta("um")),1.6)
+		add_child(f.brolly[0])
 	f.brolly[0].visible = true
-	f.brolly[0].transform = Transform3D(tip*turn*Basis(Vector3.RIGHT,-.05+.02*sin(f.phase*TAU*2.)),Vector3(f.at.x,f.y,f.at.y)+turn*(hand*f.size_))
-	for k in 8: f.brolly[1][k].visible = k==roundi((1.-f.open)*7.)
-
-func sew(f: Folk) -> Array:
-	if cones.is_empty():
-		var hand: Node3D = load("res://pixel/shops/Umbrella.gd").new()
-		for n in 8:
-			var shut := smoothstep(0.,1.,n/7.)
-			var two := []
-			for inner: bool in [false,true]:
-				var tool := SurfaceTool.new()
-				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-				hand.cone(tool,Vector3(0,.80,0),Vector3.DOWN,lerpf(.56,.055,shut),lerpf(.24,.58,shut),inner,8,lerpf(.05,.3,shut))
-				two.append(tool.commit())
-			cones.append(two)
-		hand.free()
-	var all := Node3D.new()
-	add_child(all)
-	var steps := []
-	var mats := []
-	for inner: bool in [false,true]:
-		var mat: ShaderMaterial = town.skin("re_umi" if inner else "re_um").duplicate()
-		var c := Color(String(f.get_meta("um"))).srgb_to_linear()*(1.5 if inner else 1.9)
-		mat.set_shader_parameter("shine",0.)
-		mat.set_shader_parameter("tint",Vector3(c.r,c.g,c.b)*1.4)
-		mats.append(mat)
-	for two: Array in cones:
-		var one := Node3D.new()
-		all.add_child(one)
-		steps.append(one)
-		for k in 2:
-			var node := MeshInstance3D.new()
-			node.mesh = two[k]
-			node.material_override = mats[k]
-			one.add_child(node)
-	var stick := MeshInstance3D.new()
-	var rod := BoxMesh.new()
-	rod.size = Vector3(.02,1.0,.02)
-	stick.mesh = rod
-	stick.position.y = .34
-	stick.material_override = town.skin("wg_dark")
-	all.add_child(stick)
-	return [all,steps]
+	var wind := Callable()
+	if town.has_meta("wind"): wind = func(k: float) -> Basis: return town.get_meta("wind").lean(clock,k)
+	BROLLY.stand(f.brolly,Vector3(f.at.x,f.y,f.at.y),f.heading,f.grip,f.up,f.um,wind,f.size_)

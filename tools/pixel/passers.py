@@ -332,6 +332,18 @@ ARMS = {"short": who(tall=.98, top="shirt", sleeve="short", fat=.92, slope=.02, 
 def swing(t): s = S_(t, 1, .25); late = S_(t, 1, .20); return .05 + .33 * s, .24 + .16 * late, .105
 
 
+# ---- 우산을 접고 펴는 두 팔(own/reel.py 의 나기 동작). 스물네 장이 편 우산(0)에서 접어 든 우산(23)까지다.
+# 팔이 걸음과 이어지게, 접기는 걸음의 절반(phase .5)에서 시작해 1.6초 뒤 처음에서 끝나고, 펴기는 걸음의 처음에서 시작해 unfurl(t) 장을 거슬러 1.6초 뒤 절반에서 끝난다
+FOLDING = 24
+def folding(key, i):
+    """(동작, 우산 자리를 적는 법). l 은 우산을 쥔 +x 쪽 손, r 은 대를 훑어 내리는 손"""
+    from own import reel
+    arm, side = key.rsplit("_", 1); k = ARMS[arm]["tall"] / .98; u = i / (FOLDING - 1); phase = (.5 + 1.5 * u) % 1; x, y, z = reel.HAND; go = reel.turned((x, y * k, z), (.10, -1., -.35), k)(u, phase)
+    pose = dict(hip=(0, .90, 0), lean=.05, arms={0: swing(phase + .5), 1: swing(phase)}, reach=go["reach"]); up, shut, long_, thin, s0 = reel.brolly(u)
+    def note(a): h = a["hand"]; return {**a, "grip": (h[0] + .022 * shut, h[1], h[2]), "up": up, "um": (shut, long_, thin, s0)} if side == "l" else {**a, "on": (go["reach"][0][0],)}
+    return arm, "arm" if side == "l" else "arm0", pose, note
+
+
 # ---- 든 것. 손(또는 어깨)을 원점으로 그린다
 def props():
     def paper(c, o=V(0, 0, 0)): sack(c, o, .30, .115, .055, "bag", .10)
@@ -390,6 +402,7 @@ def piece(job):
     if kind in "bs": who_, go, _ = BODIES[key]; pose = go if kind == "b" else go.stand; f, a = figure.body(yaw, i / n, bare(who_, "body", tall=who_["tall"]), pose); return coded(f), a
     if kind == "h":
         h = HEADS[key]; base = who(top="tee", tall=.94 if h["fem"] else 1.); base["colors"] = {**C0}; f, a = figure.body(yaw, 0., {**bare(base, "head"), **{k: v for k, v in h.items() if k != "glasses"}, **({"glasses": "30303c"} if h.get("glasses") else {})}, lambda t: HEAD_POSE(i)); return coded(f), a
+    if kind == "u": arm, layer, pose, mark = folding(key, i); f, a = figure.body(yaw, 0., bare(ARMS[arm], layer), lambda t: pose); return coded(f), mark(a)
     if kind in "aw": arm = STILL[i] if kind == "a" else swing(i / n); f, a = figure.body(yaw, 0., bare(ARMS[key], "arm"), lambda t: dict(hip=(0, .90, 0), lean=.05, arms={0: (.05, .2, .3), 1: arm}, grip=(1,) if kind == "a" and i != 9 else ())); return coded(f), a
     c = figure.Clay(); PROPS[key](c); o = V(0, 1.0, 0); P = np.array(c.p, float); P[:, [9, 12, 36]] += 1.0; import ctypes      # 든 것은 1 m 높이에 원점을 두고 찍는다
     z = np.zeros((H, W)); nn = np.zeros((H, W, 3)); m = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double)); Q = np.array(c.prof or [(0,) * 4], float)
@@ -400,10 +413,10 @@ def piece(job):
 
 def shape(name):
     """한 그림의 (장수, 방향 줄 수)"""
-    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16)}[k]
+    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16), "u": (FOLDING, 16)}[k]
 
 
-def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t]
+def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t] + [f"u_{n}_{s}" for n in ARMS for s in "lr"]
 
 
 def main(want):
