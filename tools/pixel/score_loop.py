@@ -46,7 +46,7 @@ def build(path):
     n = int(1.1 * SR); air = band(rnd.normal(size=(n, 2)), 80, 900) * np.hanning(n)[:, None]
     for t, v in ((13.3, .5), (14.8, .4), (16.4, .35)): add(m, level(air, -28), AT["b03"] + t, v)      # 내달리는 바람
     # 줄에 걸린 사진: 다가가는 사진의 소리가 커졌다 작아진다
-    hit(B / "sizzle_0.ogg", "b06", 1.3, .5, -.5, long=1.6); hit(B / "page_1.ogg", "b06", 2.5, .4, .2); n = int(2.2 * SR); dust = np.zeros((n, 2)); k = rnd.integers(0, n - 60, 60); dust[k] = (rnd.random((60, 1)) ** 3 + .1) * np.sign(rnd.normal(size=(60, 1))); add(m, (band(dust, 700, 7000) * 5 + band(rnd.normal(size=(n, 2)), 400, 5000) * .006) * np.hanning(n)[:, None], AT["b06"] + 3.0, .5)
+    hit(B / "sizzle_0.ogg", "b06", 1.3, .5, -.5, long=1.6); hit(S / "knife_2.ogg", "b06", 2.4, .4, .2); n = int(2.2 * SR); dust = np.zeros((n, 2)); k = rnd.integers(0, n - 60, 60); dust[k] = (rnd.random((60, 1)) ** 3 + .1) * np.sign(rnd.normal(size=(60, 1))); add(m, (band(dust, 700, 7000) * 5 + band(rnd.normal(size=(n, 2)), 400, 5000) * .006) * np.hanning(n)[:, None], AT["b06"] + 3.0, .5)
     hit(S / "wood_knock_2.ogg", "b06", 4.6, .35, .1); hit(S / "wood_knock_2.ogg", "b06", 5.25, .28, .1)
     for t in (3.3, 3.52, 4.1, 4.34, 4.46, 5.1): hit(B / f"tick_{int(t * 100) % 2}.ogg", "b07", t, .22, .1, lo=300)      # 손잡이를 꺾는 소리
     # 화면 속 작은 스피커: 처음과 끝
