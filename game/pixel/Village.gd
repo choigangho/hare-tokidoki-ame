@@ -48,6 +48,7 @@ func build(owner_in: Control) -> void:
 	tall = walk.decode_s32(12)
 	land = walk.slice(16)
 	tread()
+	load("res://pixel/Frames.gd").wall(land)
 	ground()
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
@@ -58,6 +59,8 @@ func build(owner_in: Control) -> void:
 	# 본편에서 골목 코드가 따로 짓던 집이라 구운 목록에 없다
 	for k: Array in [["B2392",[-82.08,-32.85,-.283,9.,4.6],7.05],["B2388",[-92.29,-32.94,-.179,6.3,5.6],8.42]]:
 		list.append({"id":k[0],"floor":.5,"foot":-.6,"blocks":[{"box":k[1],"eave":k[2],"ridge":k[2]+.6,"roof":"flat"}]})
+	load("res://pixel/Frames.gd").build(town)
+	if FileAccess.file_exists("res://pixel/art/frames/southwest.bin") and "--no-frames" not in OS.get_cmdline_user_args(): list = list.filter(func(h: Dictionary) -> bool: return h.id!="B2432")      # 본편은 20 m 높이라 뼈대 쪽이 맞다
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
 		home(spec)

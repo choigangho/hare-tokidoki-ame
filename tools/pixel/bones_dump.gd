@@ -36,7 +36,23 @@ func keep(mesh: Mesh,places: Array,home: String,title: String,skin: Callable) ->
 			if a[Mesh.ARRAY_INDEX]:
 				n = a[Mesh.ARRAY_INDEX].size()
 				data.store_buffer((a[Mesh.ARRAY_INDEX] as PackedInt32Array).to_byte_array())
-			list.append([home,title,at,v.size(),n]+info)
+			var tints := -1      # 꼭짓점마다 칠한 색(rgba 한 바이트씩)이 있으면 그 자리
+			if a[Mesh.ARRAY_CUSTOM0] and info[0]=="ShopSkin.gdshader":      # 상점가 앞면은 칠 색이 여기에 있다
+				tints = data.get_position()
+				var paint: Variant = a[Mesh.ARRAY_CUSTOM0]
+				if paint is PackedFloat32Array:
+					var b := PackedByteArray()
+					b.resize(v.size()*4)
+					for i in b.size(): b[i] = int(clampf(paint[i],0.,1.)*255.)
+					paint = b
+				data.store_buffer(paint)
+			elif a[Mesh.ARRAY_COLOR]:
+				tints = data.get_position()
+				var c := PackedByteArray()
+				c.resize(v.size()*4)
+				for i in v.size(): c.encode_u32(i*4,(a[Mesh.ARRAY_COLOR][i] as Color).to_abgr32())
+				data.store_buffer(c)
+			list.append([home,title,at,v.size(),n]+info+[tints])
 
 func run() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
