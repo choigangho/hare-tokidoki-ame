@@ -2455,6 +2455,34 @@ def farm_banks(by):
     return lines
 
 
+def check_switch71(by,campus):
+    # The wall foot and both edges of bare pavement are distinct traces.
+    # Four frames here share one physical eye, tied to the LN134 stairs.
+    edge=by['LN071']
+    r=np.asarray(edge['rows'][8:-1])
+    cuts=np.array(edge['bank_cuts'][8:-1])
+    assert cuts.shape==(len(r),3) and len(r)==29
+    assert 0<cuts.min() and cuts.max()<1 and (np.diff(cuts,axis=1)>0).all()
+    assert len(edge['bank_shades'])==4
+    assert np.all(np.diff(r[:,2])<0) and max(ramp_grades(r))<.26
+    for j in (0,3,5):
+        run=np.diff(np.array(edge['rows'])[1:-1,j:j+2],axis=0)
+        assert max(abs(np.diff(np.unwrap(np.arctan2(run[:,1],run[:,0])))))<np.radians(9)
+    sides={'stone':r[:,[3,4,2]]}
+    for i,k in enumerate(('inner','joint','outer')):
+        sides[k]=np.c_[r[:,3:5]+cuts[:,i:i+1]*(r[:,5:7]-r[:,3:5]),r[:,2]]
+    check_banks('switch71.csv','switch71',sides,campus,334,3)
+    for view in ('N167_h315_p-25','N167_h000_p-25'):
+        assert campus['switch71',view]==campus['gate167',view]
+    # The independent pair agrees more closely than the third eye.
+    marks,errors=arcade_controls('switch71',campus)
+    assert len(marks)==6 and len(errors)==18 and max(errors)<21
+    from photo_status import read
+    seam=[o for o in read('side_fragments') if o['near']=='LN071:patch']
+    assert len(seam)==4 and sum(len(o['upper_px'].split('|')) for o in seam)==21
+    assert all(not o['lower_px'] and not o['rise_est_m'] for o in seam)
+
+
 def check_fern178(by,campus):
     # Anchor the pair at the door rather than adjusting the doorway to
     # this flight. Two headings of N178 are still only one station.
@@ -2769,6 +2797,7 @@ def check_photo_steps(by,houses):
     check_turn136(by,campus,houses)
     check_apron119(by,campus,houses)
     check_fern178(by,campus)
+    check_switch71(by,campus)
     assert {i for k,i,v,*_ in status if k=='LN136' and v=='가림'}==set(range(2,95))
     assert all(('LN136','N243_h000_p-25',i) in secondary for i in range(100,112))
     assert all(('LN136','N243_h315_p+00',i) in secondary for i in range(100,109))
