@@ -38,7 +38,7 @@ static func sea(x: float) -> float: return along(data().sea,x)
 # 네거리에서 큰길로 내려가는 계단 골목의 가운데와, 그 골목을 막는 자리인지
 static func lane(z: float) -> float: return remap(clampf(z,-69.,-34.),-69.,-34.,-57.2,-60.)
 static func crowds(x: float,z: float,wide: float) -> bool:      # 배경 집(왼쪽 앞 모서리 x,z 에서 동과 북으로)이 골목과 새로 지은 집에 걸리는가
-	return E>-67. and x<-43.5 and x+wide>-73.5 and z>-61. and z-6.8<-32.5
+	return E>-67. and (x<-43.5 and x+wide>-73.5 and z>-61. and z-6.8<-32.5 or x<-12. and x+wide>-43.5 and z<-57.)      # 뒤는 동쪽 길 끝의 비탈: 길 위에 떠 있었다
 static func blocks(x: float,z: float,wide: float) -> bool: return E>-67. and z>-69. and z<-32.5 and (absf(x-lane(z))<wide or x>-59. and x<-44. and z>-60.8 and z<-50.)      # 뒤는 격자문 집의 터
 # 의원 앞길의 옛 흙을 걷어 낼 네모들. 집 앞의 시멘트 띠가 비스듬해서 한 걸음마다 나눈다(QuietClinic.gd 의 lot)
 static func strip() -> Array:
