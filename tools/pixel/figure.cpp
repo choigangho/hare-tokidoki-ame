@@ -33,21 +33,28 @@ static double nagi_skin(V q) {
 	double n = cap_(q, {0, .004, .083}, {0, -.024 - nl, .095 + nz}, .0046, .0066 * nr); n = smin(n, len(s - V{.0072 * nr, -.027 - nl, .090}) - .0056 * nr, .007); d = smin(d, n, .010);
 	double e = el(s - V{.076 + .006 * ear, -.002, -.006}, {.0085, .030 * (.6 + .4 * ear), .0195}); e = smax(e, -el(s - V{.0845 + .006 * ear, 0, 0}, {.007, .019 * ear, .011}), .005); return smin(d, e, .006);
 }
-// 정수리에서 내려오는 곱슬 84 개는 그 그림 그대로. 목덜미는 그림에 없던 자리라 새로 만든다: 귀 뒤로 짧게 깎여 올라가고 잔곱슬로 끝난다
+// 정수리에서 내려오는 곱슬 84 개는 그 그림 그대로. 그 아래 목덜미는 귀 뒤를 꽉 채우고 내려가며 얇아져 목 살 속으로 들어간다(끝이 떠 보이지 않게)
 struct Curl { V c, n; double r, id; };
+static V nape(double y) {      // 높이마다 목덜미 머리의 반너비, 뒤끝, 앞 머리선
+	static const double t[7][4] = {{.030, .0765, -.113, -.022}, {.000, .0750, -.1105, -.024}, {-.022, .0705, -.104, -.026}, {-.045, .0655, -.0945, -.029}, {-.068, .0585, -.0815, -.038}, {-.086, .0480, -.0685, -.050}, {-.106, .0350, -.0520, -.060}};
+	int i = 0; while (i < 5 && y < t[i + 1][0]) i++; double u = std::clamp((t[i][0] - y) / (t[i][0] - t[i + 1][0]), 0., 1.); auto m = [&](int k) { return t[i][k] + (t[i + 1][k] - t[i][k]) * u; }; return {m(1), m(2), m(3)};
+}
 static const std::vector<Curl>& curls() {
 	static const std::vector<Curl> all = [] { std::vector<Curl> o;
 		auto put = [&](V n, double r, double id) { V c = V{0, .034, -.018} + V{n.x * .083, n.y * .090, n.z * .102}; double ax = std::fabs(c.x);
 			if (n.z > .52 && n.y < .50) return; if (ax > .052 && c.y - r < .012 && c.z > -.046 && c.z < .040) return; o.push_back({c, n, r, id}); };
 		for (int i = 0; i < 84; i++) { double f = i + .5, y = 1 - 1.25 * f / 84, r = std::sqrt(std::max(0., 1 - y * y)), a = f * 2.39996; put({std::sin(a) * r, y, std::cos(a) * r}, .0165 + .007 * (f * .618 - std::floor(f * .618)), f); }
-		for (int k = 0; k < 4; k++) for (int i = 0; i < 11; i++) { double w = (i - 5 + (k % 2) * .5) * .27, y = -.10 - .20 * k, r = std::sqrt(1 - y * y); V n{std::sin(w) * r, y, -std::cos(w) * r}; V c = V{0, -.018, -.046} + V{n.x * .0725, n.y * .060, n.z * .060};
-			if (std::fabs(c.x) > .064 && c.z > -.052) continue; o.push_back({c, n, .0125 - .0010 * k, 90. + k * 11 + i}); }
+		const double row[5][2] = {{-.012, .0145}, {-.030, .0118}, {-.046, .0098}, {-.060, .0080}, {-.072, .0062}};
+		for (int k = 0; k < 5; k++) { V e = nape(row[k][0]); double r = row[k][1], z0 = -.030, step = r * 1.62 / e.x; int half = (int)std::ceil(1.6 / step);
+			for (int i = -half; i <= half; i++) { double w = (i + (k % 2) * .5) * step + .05 * std::sin(i * 2.7 + k), rz = z0 - e.y; V n{std::sin(w), -.25, -std::cos(w)}; n = n * (1 / len(n)); V c{std::sin(w) * (e.x - r * .62), row[k][0] + .0022 * std::sin(i * 1.9 + k * 2.), z0 - std::cos(w) * (rz - r * .62)};
+				if (c.z + r * .8 > e.z || c.y - r * .7 < -.094 + .55 * std::max(0., std::fabs(c.x) - .014)) continue; o.push_back({c, n, r, 90. + k * 23 + i}); } }
 		return o; }(); return all;
 }
 static double nagi_hair(V q) {
-	const double front = .064; double ax = std::fabs(q.x);
-	double h = el(q - V{0, .034, -.018}, {.0815, .0885, .101}); h = smin(h, el(q - V{0, -.018, -.046}, {.0755, .062, .062}), .03);
-	double t = std::clamp((q.z - .055) / -.085, 0., 1.); t = t * t * (3 - 2 * t); double low = front + (.012 - front) * t, u = std::clamp((-.018 - q.z) / .026, 0., 1.); u = u * u * (3 - 2 * u); low += (-.070 + .30 * std::max(0., ax - .030)) * u; h = smax(h, low - q.y, .012);
+	const double front = .064;
+	double h = el(q - V{0, .034, -.018}, {.0815, .0885, .101});
+	double t = std::clamp((q.z - .055) / -.085, 0., 1.); t = t * t * (3 - 2 * t); h = smax(h, front + (.012 - front) * t - q.y, .012);
+	if (q.y < .06 && q.z < .02) { V e = nape(q.y); double a = q.x / e.x, rz = -.030 - e.y, b = (q.z + .030) / rz, m = std::hypot(a, b), g = std::hypot(a / e.x, b / rz); double d = (g > 1e-6 ? m * (m - 1) / g : -.05) * .85; d = std::max(std::max(d, q.y - .034), -.112 - q.y); d = smax(d, -.094 + .55 * std::max(0., std::fabs(q.x) - .014) - q.y, .006); d = smax(d, q.z - e.z, .008); h = smin(h, d, .012); }
 	for (const Curl& k : curls()) { double d = len(q - k.c) - k.r; if (d < h + .0035) h = smin(h, d, .0035); }
 	return h * .9;
 }
@@ -134,7 +141,7 @@ extern "C" void shoot(const double* prims, int n, const double* prof, double yaw
 		double l = len(g) + 1e-9; g = g * (1 / l);
 		double ao = 0; for (int i = 1; i <= 4; i++) { double h = i * .016; ao += std::max(0., h - all(j, q + g * h, nullptr)) / h * (.5 - i * .08); }
 		double sh = 1, t = .02; for (int i = 0; i < 14 && t < .45; i++) { double d = all(j, q + g * .006 + L * t, nullptr); sh = std::min(sh, 9 * d / t); if (sh < 0) break; t += std::clamp(d, .012, .06); }
-		if (((const P*)prims)[m].kind > 1.5) {      // 나기의 머리는 그늘을 셈하는 식도 그 그림(gl.js)의 것. 10 을 더해 따로 알린다
+		if (((const P*)prims)[m].kind > 1.5 || ((const P*)prims)[m].seed == 77) {      // 나기의 머리는 그늘을 셈하는 식도 그 그림(gl.js)의 것. 10 을 더해 따로 알린다
 			const Job& jg = jbare; V l0 = back(std::sin(face_light) * .801, .599, std::cos(face_light) * .801); double dif = dot(g, l0), s1 = 1, tt = .015; for (int i = 0; i < 34 && tt < 1; i++) { double h = all(jg, q + g * .004 + l0 * tt, nullptr); s1 = std::min(s1, 9 * h / tt); tt += std::clamp(h, .006, .06); if (h < .0005) break; }
 			s1 = std::clamp(s1, 0., 1.); double a1 = 0; for (int i = 1; i <= 4; i++) { double h = .0096 * i * i; a1 += std::max(0., h - all(jg, q + g * h, nullptr)) / h * .3; } a1 = std::clamp(1 - a1, 0., 1.);
 			double w = std::clamp(dif * .62 + .38, 0., 1.); oz[o] = z; om[o] = m; on[o * 3] = g.x * c + g.z * s; on[o * 3 + 1] = g.y; on[o * 3 + 2] = -g.x * s + g.z * c; os[o] = 10 + (.16 + .84 * w * (.52 + .48 * s1)) * (.55 + .45 * a1); continue;
