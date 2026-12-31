@@ -100,8 +100,8 @@ if __name__ == "__main__":
     kind, d, path = sys.argv[1:4]; w = int(sys.argv[4]) if len(sys.argv) > 4 else 1280; wav = sys.argv[5:6]; fr = {"side": side, "hand": hand, "glow": glow}[kind](d, w)
     r = dict(side=400, hand=0, glow=SOAK)[kind]; fr = fr[r:] + fr[:r]      # 고리를 돌려 가장 또렷하고 꽉 찬 장을 첫 장(썸네일)으로
     if r and wav:
-        from scipy.io import wavfile
-        sr, y = wavfile.read(wav[0]); wav = ["/tmp/_roll.wav"]; wavfile.write(wav[0], sr, np.roll(y[:round(len(fr) / FPS * sr)], -round(r / FPS * sr), 0))
+        q = subprocess.run(["ffmpeg", "-v", "error", "-i", wav[0], "-f", "s16le", "-ac", "2", "-ar", "48000", "-"], capture_output=True).stdout; y = np.frombuffer(q, np.int16).reshape(-1, 2)[:round(len(fr) / FPS * 48000)]; y = np.roll(y, -round(r / FPS * 48000), 0); wav = ["/tmp/_roll.wav"]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ac", "2", "-ar", "48000", "-i", "-", wav[0]], input=y.tobytes())
     q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{w * 9 // 16}", "-r", "30", "-i", "-", *(["-i", wav[0], "-c:a", "aac", "-b:a", "256k", "-shortest"] if wav else []), "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", path], stdin=subprocess.PIPE)
     for im in fr: q.stdin.write(np.ascontiguousarray(im).tobytes())
     q.stdin.close(); print(kind, len(fr), "장", "%.2f초" % (len(fr) / FPS), "ffmpeg", q.wait())
