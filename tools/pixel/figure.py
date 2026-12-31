@@ -9,7 +9,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"nagi_shut nagi_open girl_shut girl_open mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry mu_lady_gaze mu_elder_broth mu_mate_laugh mu_father_noodle mu_mother_dig mu_waiter_walk mu_waiter_serve".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"nagi_shut nagi_open girl_shut girl_open mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry mu_lady_gaze mu_elder_broth mu_mate_laugh mu_father_noodle mu_mother_dig mu_waiter_walk mu_waiter_serve".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss fam_gran_shell fam_girl_melon fam_mom_hang fam_dad_pour fam_pal_walk fam_pal2_walk fam_aunt_walk".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -195,7 +195,7 @@ def body(yaw, t, who, pose):
         else: c.loft(hip + V(0, -.36 * k, 0) + swing * .85, hip + V(0, .05, 0), [(0, .172, .128 + spread * .75), (.5, .152, .118 + spread * .3), (.85, .132 * fat, .102), (1, .108 * fat, .086)], fore, "low", up=V(0, 1, 0), amp=.007, freq=15, seed=seed, pleat=1.1)
     # 몸통
     w = (.150 if not fem else .128) * fat; d = .100 * (.3 + .7 * fat); wa = .90 if not fem else .80; o = .010 if coat else 0.; c.part("torso")
-    base = hip + V(0, -.05, 0); topy = chest + spine * .045; at = lambda y: (y + .05) / (.46 * k + .095)
+    base = hip + V(0, -.05 if not (sit and who.get("hunch")) else .03, 0); topy = chest + spine * .045; at = lambda y: (y + .05) / (.46 * k + .095)
     def trunk(o, m, **q):
         b = belly
         c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * (1.10 - .10 * who.get("soft", 0)) + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
@@ -204,6 +204,12 @@ def body(yaw, t, who, pose):
         c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)
         c.rod(hip + spine * .30 * k + out(0, 0, d * 1.12 + .016), neck + out(0, .02, .060), .004, .040, "skin", .004, cut=1, flat=(fore, .8))
     else: trunk(-.024 if who.get("wear") and not over else 0, "top")
+    if who.get("hunch"):      # 굽은 등: 어깨뼈 사이가 둥글게 솟고 허리께로 풀린다
+        e = who["hunch"]; c.rod(hip + spine * .22 * k - fore * d * .30, chest - spine * .06 - fore * (d * .34 + e), d * .55, d * .72, "top", .07); c.rod(chest - spine * .06 - fore * (d * .34 + e), neck - fore * (.012 + e * .4) + V(0, -.05, 0), d * .72, .046, "top", .06)
+        if sit:      # 상 없이 걸터앉은 모습: 엉덩이, 허벅지를 덮는 앞치마나 웃옷 자락
+            c.part("leg"); c.rod(hip + out(-.075 * fat, -.015, -.02), hip + out(.075 * fat, -.015, -.02), .098 * fat, .098 * fat, low if low == "over" else "low", .03)
+            c.part("lap"); e = hip * .3 + mid * .7 if over == "apron" else hip * .72 + mid * .28; m_ = "over" if over == "apron" else "top"
+            c.loft(hip + V(0, .040, .03), e + V(0, .052, 0), [(0, .135 * fat, .056), (.6, .150 * fat, .044), (1, .152 * fat, .034)], V(0, 1, 0), m_, .02, up=e + V(0, .012, 0) - hip - V(0, 0, .03), amp=.005, freq=9, seed=seed)
     if fem:
         for sx in (-1, 1): c.rod(hip + spine * .285 * k + out(sx * .046, 0, d * .72), hip + spine * .30 * k + out(sx * .046, 0, d * (.72 if not coat else .62)), .050 - .008 * coat - .012 * (over == "apron"), .044 - .008 * coat - .012 * (over == "apron"), "top", .045)
     for sx in (-1, 1): c.rod(neck + V(0, -.045, -.016), chest + out(sx * sw * .80, -.012 - slope, 0), .038, .045 if not fem else .036, "top", .04)      # 어깨로 내려가는 선

@@ -137,15 +137,20 @@ FOOD = dict(rind="4e7a3c", flesh="c8443c", bean="7a9a48", tray="b08a58", joro="8
 def slice_(f, ends, face):
     m = (ends[0][0] + ends[1][0]) / 2; f.stack(m + V(0, -.035, .03), m + V(0, .0, .03), [(0, .085, .016), (1, .10, .016)], "rind", push=.02); f.stack(m + V(0, .0, .03), m + V(0, .07, .03), [(0, .09, .014), (1, .012, .010)], "flesh", push=.02)
 def beans(f, ends, face):
-    m = V(0, .56, .20); f.stack(m, m + V(0, .05, 0), [(0, .11, .10), (1, .15, .13)], "tray"); f.stack(m + V(0, .045, 0), m + V(0, .075, 0), [(0, .13, .11), (1, .05, .04)], "bean", .5, 4)
+    """무릎의 소쿠리와 두 손끝에 걸린 콩깍지"""
+    m = V(0, .55, .22); f.stack(m, m + V(0, .05, 0), [(0, .11, .10), (1, .15, .13)], "tray"); f.stack(m + V(0, .045, 0), m + V(0, .075, 0), [(0, .13, .11), (1, .05, .04)], "bean", .5, 4)
+    a, b = ends[0][0], ends[1][0]; c = (a + b) / 2 + V(0, -.012, .022); u = (b - a) / (np.linalg.norm(b - a) + 1e-6); f.limb(c - u * .045, c + u * .045 + V(0, .012, 0), .011, .009, "bean", push=.03)
 def melon(t):
-    """툇마루 끝에 앉아 발을 흔들며 수박을 한 입 베어 물고, 씨를 뱉고 옆을 본다"""
-    b = keys(t, (0, 0), (.12, 0), (.22, 1), (.32, 1), (.42, 0), (.60, 0), (.68, 1), (.76, 1), (.85, 0)); w = .05 * S_(t, 3)
-    return dict(sit=1, hip=(0, .50, -.04), feet=((-.09, .16 + w * .4, .26 + w), (.09, .16 - w * .4, .26 - w)), lean=.10 + .06 * b, nod=.10 + .16 * b, look=.5 * keys(t, (0, 0), (.44, 0), (.50, 1), (.57, 1), (.62, 0)), hands=((-.10, .70 + .25 * b, .24 - .02 * b), (.10, .70 + .25 * b, .24 - .02 * b)), hold=[slice_], mouth=2 if .20 < t < .24 or .66 < t < .70 else 1 if .24 < t < .40 and int(t * 40) % 2 else 0, blink=.48 < t < .50 or .9 < t < .92, pole=(.9, -.5, -.3))
+    """툇마루 끝에 구부정히 앉아 팔꿈치를 무릎께에 두고 수박을 베어 문다. 물 때는 고개가 수박으로 내려가고, 삼키고는 할머니를 본다"""
+    b = keys(t, (0, 0), (.12, 0), (.22, 1), (.32, 1), (.42, 0), (.60, 0), (.68, 1), (.76, 1), (.85, 0)); w = .05 * S_(t, 3); g = keys(t, (0, 0), (.43, 0), (.50, 1), (.57, 1), (.62, 0))
+    return dict(sit=1, hip=(0, .50, -.04), feet=((-.10, .15 + w * .4, .25 + w), (.07, .17 - w * .4, .30 - w)), lean=.34 + .10 * b - .10 * g, side=.05, twist=-.10 * g, tilt=.10 - .14 * g, nod=.30 + .20 * b - .26 * g, look=-.75 * g,
+                hands=((-.075, .74 + .13 * b, .34 - .01 * b), (.085, .73 + .13 * b, .34 - .01 * b)), hold=[slice_], mouth=2 if .20 < t < .24 or .66 < t < .70 else 1 if .24 < t < .40 and int(t * 40) % 2 else 0, blink=.48 < t < .50 or .9 < t < .92, pole=(.45, -.9, .0))
 def shell(t):
-    """툇마루 끝에서 풋콩을 까며 손녀를 한 번씩 돌아본다"""
-    p = (t * 5) % 1; u = keys(p, (0, 0), (.25, 1), (.45, 0), (.7, -.6), (1, 0)); g = keys(t, (0, 0), (.60, 0), (.68, 1), (.88, 1), (.96, 0)); u *= 1 - g
-    return dict(sit=1, hip=(0, .48, -.05), feet=((-.09, .09, .22), (.09, .09, .20)), lean=.17 - .06 * g, nod=.36 - .30 * g, look=-.75 * g, hands=((-.06 - .02 * u, .68 + .03 * abs(u), .23), (.05 + .09 * max(u, 0) - .05 * max(-u, 0), .68 + .03 * abs(u), .24)), hold=[beans], blink=.30 < t < .33 or .78 < t < .81, mouth=1 if .70 < t < .84 and int(t * 48) % 2 else 0, pole=(.9, -.5, -.3))
+    """등을 굽히고 무릎의 소쿠리 위에서 콩깍지를 훑는다. 한 손은 쥐고 한 손이 밀어 훑고, 깍지를 옆에 놓고, 가끔 손을 멈추고 손녀를 본다"""
+    p = (t * 6) % 1; g = keys(t, (0, 0), (.64, 0), (.71, 1), (.88, 1), (.96, 0)); h = 1 - g
+    rub = keys(p, (0, 0), (.16, 1), (.24, .2), (.42, 1), (.52, 0), (1, 0)) * h; toss = keys(p, (0, 0), (.56, 0), (.72, 1), (.80, 1), (1, 0)) * h
+    return dict(sit=1, hip=(0, .48, -.05), feet=((-.11, .09, .20), (.08, .09, .25)), lean=.46 - .10 * g + .015 * S_(t, 6), side=-.03 + .04 * toss, twist=.12 * toss + .12 * g, tilt=.06 - .10 * g, nod=.52 - .34 * g + .05 * rub, look=.10 * toss + .55 * g,
+                hands=((-.050, .685 + .012 * rub, .29), (.040 + .055 * rub + .17 * toss, .690 - .015 * rub - .05 * toss, .30 - .05 * toss)), hold=[beans], blink=.30 < t < .33 or .78 < t < .81, mouth=1 if .73 < t < .86 and int(t * 48) % 2 else 0, pole=(.6, -.8, -.15))
 def hang(t):
     """장대에 넌 것을 집게로 물리고, 두 손으로 탁탁 펴고, 허리를 굽혀 바구니에서 하나 더 집는다"""
     d = keys(t, (0, 0), (.52, 0), (.64, 1), (.72, 1), (.86, 0)); s = keys(t, (0, 0), (.30, 0), (.36, 1), (.48, 1), (.52, 0)); q = max(0, S_(t, 14)) * s
@@ -162,17 +167,19 @@ def pour(t):
     return dict(hip=(x * .4, .90, -.03), lean=.20, nod=.36, look=x * 1.2, hands=((-.22, .80, .03), (.17 + x, .88 + .05 * (1 - p), .24)), hold=[joro], blink=.5 < t < .54, pole=(.8, -.5, -.5))
 
 
+def perm_(c, X):
+    import passers; passers.perm(c, X, .021, .20, .013)      # 짧게 볶은 흰 머리
 CAST = {
-    "fam_gran": dict(colors=C("d8a888", "cfcac2", "a8a0b4", "4a4658", "5a4a42", over="e4e0d4", trim="e4e0d4", **FOOD), top="tee", low="pants", over="apron", hair="bun", fem=True, old=1, tall=.89, sleeve="roll", seed=191),
+    "fam_gran": dict(colors=C("d8a888", "a8a29c", "a8a0b4", "4a4658", "5a4a42", over="8a9a86", trim="8a9a86", **FOOD), top="tee", low="pants", over="apron", mane=perm_, face="round", fem=True, old=1, tall=.89, fat=1.05, sleeve="roll", neck=-.030, poke=.040, slope=.024, hunch=.05, seed=191),
     "fam_mom": dict(colors=C("deaa88", "3a2a28", "c8b05a", "4a5468", "c8b8a0", over="7a9aa8", trim="d8e0dc", **FOOD), top="tee", low="pants", over="apron", hair="bun", fem=True, tall=.95, sleeve="roll", seed=192),
     "fam_dad": dict(colors=C("c08a64", "2a2428", "e6e4dc", "6a6a58", "4a4238", hat="d8b868", **FOOD), top="tee", low="pants", hat="cap", hair="short", fat=1.06, belly=.02, sleeve="roll", seed=193),
-    "fam_girl": dict(colors=C("e8b494", "2c2226", "ecece6", "2c3858", "6a4a3a", **FOOD), top="tee", low="pants", hair="bob", fem=True, tall=.93, fat=.96, sleeve="roll", seed=194),
+    "fam_girl": dict(colors=C("e8b494", "2c2226", "ecece6", "2c3858", "6a4a3a", **FOOD), top="tee", low="pants", hair="bob", fem=True, tall=.93, fat=.96, sleeve="short", hunch=.012, seed=194),
     "fam_pal": dict(colors=C("deaa84", "221c20", "ecece6", "2e3444", "e4e2de", bag="3a4660"), top="tee", low="pants", hair="mess", bag=1, fat=.93, tall=.95, sleeve="roll", seed=195),
     "fam_pal2": dict(colors=C("e8b494", "4a2e26", "ecece6", "2c3858", "4a3430"), top="tee", low="skirt", hair="long", fem=True, tall=.92, fat=.95, sleeve="roll", seed=196),
     "fam_aunt": dict(colors=C("dca684", "3c2e30", "b86a62", "5a5a66", "c8b498", bag="c8a868"), top="tee", low="pants", hair="bun", fem=True, tall=.94, fat=1.08, sleeve="roll", seed=197),
 }
 CLIPS = {
-    "fam_gran_shell": ("fam_gran", shell, 48, 8, 16), "fam_girl_melon": ("fam_girl", melon, 48, 8, 16), "fam_mom_hang": ("fam_mom", hang, 48, 9, 16, 150), "fam_dad_pour": ("fam_dad", pour, 40, 9, 16, 170),
+    "fam_gran_shell": ("fam_gran", shell, 32, 5.5, 16), "fam_girl_melon": ("fam_girl", melon, 32, 5.5, 16), "fam_mom_hang": ("fam_mom", hang, 32, 6, 16, 150), "fam_dad_pour": ("fam_dad", pour, 20, 4.6, 16, 170),
     "fam_pal_walk": ("fam_pal", walk, 14, 13, 8), "fam_pal2_walk": ("fam_pal2", walk, 14, 14, 8), "fam_aunt_walk": ("fam_aunt", walk_bag, 14, 12, 8),
 }
 
