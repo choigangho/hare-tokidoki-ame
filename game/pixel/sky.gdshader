@@ -48,5 +48,10 @@ void sky() {
 	wet = mix(wet, vec3(.36, .42, .50), gap_ * .62);
 	wet = mix(wet, vec3(.30, .335, .39), smoothstep(.24, .0, b.y) * .55);
 	wet += vec3(.10, .062, .030) * smoothstep(.34, .0, b.y);      // 거리의 등이 낮은 구름에 번진 빛
-	COLOR = px_gloom > .5 ? wet : c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
+	// 비가 갤 때(px_gloom 1 → 0)는 구름이 엷은 데부터 열리고, 열린 가장자리가 먼저 물든다
+	vec3 fair = c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
+	float parted = mix(.86, .16, px_gloom);
+	float open_ = px_gloom > .995 ? 0. : px_gloom < .005 ? 1. : smoothstep(parted + .05, parted - .05, thick_ + speck * .04);
+	wet = mix(wet, wet * .7 + vec3(.46, .20, .10) * (.35 + near), (1. - px_gloom) * .8);
+	COLOR = mix(wet, fair, open_);
 }
