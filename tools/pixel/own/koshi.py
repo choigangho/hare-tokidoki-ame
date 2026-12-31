@@ -22,6 +22,23 @@ def blocks():
     c.a[(r > 5.1) & (r < 5.5)] = STEP["s2"]; c.edge(0, 0, 12.5, 12, "s5", "s1", .3); c.save("kh_spiral", .25)
 
 
+def boards():
+    c = Canvas(76.8, 64, "k2", 715, scale=S); d = c.d      # 그을린 삼나무 널. 널이 넓고 결을 눌러 걸을 때 자글거리지 않는다
+    for i in range(8):
+        x = i * 9.6; c.rect(x, 0, 9.6, 64, ("w1", "w0", "w1", "w1", "w0", "w1", "w1", "w0")[i]); c.rect(x, 0, .5, 64, "k1"); c.rect(x + .5, 0, .34, 64, "w2")
+        for _ in range(3): c.rect(x + d.uniform(1.5, 8), d.uniform(0, 40), .5, d.uniform(8, 24), "w0" if i % 3 else "w1")
+    c.save("kh_char", .2)
+    c = Canvas(128, 26, "s2", 716, scale=S); d = c.d      # 다듬은 화강석 담. 줄눈과 물때만 있고 돌의 면은 쉰다
+    for j in range(2):
+        for i in range(-1, 5):
+            x = i * 25.6 + (12.8 if j else 0); y = j * 13
+            if d.random() < .4: c.rect(x, y, 25.6, 13, "s3")
+            c.rect(x, y, .4, 13, "k2"); c.rect(x + .4, y, .3, 13, "s4")
+    for j in range(2): c.rect(0, j * 13, 128, .4, "k2"); c.rect(0, j * 13 + .4, 128, .3, "s4")
+    for _ in range(16): c.shift(d.uniform(0, 126), 0, d.uniform(.8, 2.6), d.uniform(8, 26), -1)
+    c.save("kh_stone", .3)
+
+
 def views():
     c = Canvas(48, 31, "o4", 703, scale=S); d = c.d; c.g[:] = 96      # 부엌 창 너머: 타일 벽과 선반, 냄비를 젓는 어머니의 등
     for i in range(17): c.rect(i * 3, 9, T, 13, "o3", 90)
@@ -61,4 +78,4 @@ def bits():
     c = Canvas(8, 8, None, 719, scale=S); c.ring(4, 4, 3.6, "b4", "b3"); c.ring(4, 4, 1.4, "s6", "s6"); [c.line(4, 4, 4 + 3.4 * math.cos(a), 4 + 3.4 * math.sin(a), "b4", None, .3) for a in np.arange(5) * math.tau / 5]; c.save("kh_asagao", .1)
 
 
-def draw(): blocks(); views(); bits()
+def draw(): blocks(); views(); bits(); boards()

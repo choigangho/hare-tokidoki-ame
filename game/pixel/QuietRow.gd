@@ -13,6 +13,8 @@ func build(life_in: RefCounted) -> void:
 	shelf()
 	lower_west()
 	lower_east()
+	beds()
+	mouth()
 
 # 한 면. y 는 [밑, 돌 위, 널 위, 층 사이, 처마], art 는 [아래 널, 아래 벽, 위 벽]
 func side_(o: Vector3,right: Vector3,long: float,y: Array,art: Array,holes: Array) -> void:
@@ -20,7 +22,7 @@ func side_(o: Vector3,right: Vector3,long: float,y: Array,art: Array,holes: Arra
 	var low := []
 	var top := []
 	for h: Array in holes: (low if (h[0] as Rect2).position.y<y[3] else top).append(h[0])
-	kit.punched("ot_granite",0.,long,y[0],y[1],-.03,[],y[1])
+	kit.punched("kh_stone",0.,long,y[0],y[1],-.03,[],y[1])
 	kit.box("mw_cope",0.,long,y[1]-.02,y[1]+.05,-.06,.0)
 	kit.punched(art[1],0.,long,y[1],y[3],.0,low,y[3])
 	kit.punched(art[2],0.,long,y[3],y[4],.0,top,y[4])
@@ -64,7 +66,7 @@ func west_house() -> void:
 	var b := Vector3(-sin(.18),0.,cos(.18))
 	var se := NE+b*D
 	var y := [7.6,10.72,11.75,13.20,15.55]
-	var art := ["hu_char","mn_rest","mw_shipe"]
+	var art := ["kh_char","mn_rest","mw_shipe"]
 	side_(NE,-a,L,y,art,[[Rect2(1.0,13.85,1.65,1.1),"of_drape0"],[Rect2(4.6,13.85,1.65,1.1),"mn_night"],[Rect2(8.4,13.85,1.65,1.1),"of_lace"],[Rect2(1.4,12.0,1.1,.8),"of_lace"],[Rect2(5.2,12.0,1.1,.8),"mn_night"]])
 	brow("mw_tile",-.25,L,13.42,.62,.26)
 	dry_(4.4,6.5,15.02,[["bw_wash1",.44],["kh_tee2",.46],["kh_shorts",.42]])
@@ -119,7 +121,7 @@ func east_house() -> void:
 	var a := Vector3(cos(-.03),0.,sin(-.03))
 	var b := Vector3(-sin(-.03),0.,cos(-.03))
 	var y := [4.8,8.55,9.55,10.62,12.85]
-	var art := ["hu_char","mn_rest","hu_clap"]
+	var art := ["kh_char","mn_rest","hu_clap"]
 	side_(NW,b,D,y,art,[[Rect2(.9,11.2,1.65,1.1),"of_lace"],[Rect2(4.3,11.2,1.65,1.1),"of_drape1"],[Rect2(1.0,9.72,.9,.58),"mn_night"],[Rect2(4.5,9.6,1.3,.8),"of_drape0"]])
 	brow("mw_tileb",-.25,D+.25,10.86,.55,.22)
 	kit.pipe("mw_pipe",.14,-.10,7.2,12.7,.034)
@@ -140,10 +142,10 @@ func east_house() -> void:
 func shelf() -> void:
 	const TOP := 12.92
 	go(Vector3(-67.2,0.,-58.9),Vector3.RIGHT)
-	kit.punched("ot_granite",0.,8.35,8.6,TOP,.0,[],TOP)
+	kit.punched("kh_stone",0.,8.35,8.6,TOP,.0,[],TOP)
 	kit.box("mw_cope",-.02,8.42,TOP,TOP+.12,-.06,.26)
 	go(Vector3(-58.85,0.,-58.9),Vector3.FORWARD)
-	kit.punched("ot_granite",0.,1.86,8.6,TOP,.0,[],TOP)
+	kit.punched("kh_stone",0.,1.86,8.6,TOP,.0,[],TOP)
 	kit.box("mw_cope",-.02,1.86,TOP,TOP+.12,-.06,.26)
 	kit.quad("ot_soil",[Vector3(-67.2,TOP+.02,-60.7),Vector3(-58.9,TOP+.02,-60.7),Vector3(-58.9,TOP+.02,-59.),Vector3(-67.2,TOP+.02,-59.)],[Vector2(0,0),Vector2(8.3,0),Vector2(8.3,1.7),Vector2(0,1.7)])
 	for i in 34:
@@ -154,7 +156,7 @@ func shelf() -> void:
 func thin(o: Vector3,right: Vector3,a: float,b: float,y: Array,holes: Array) -> void:
 	go(o,right)
 	kit.punched("mn_rest",a,b,y[0],y[2],-.015,[],y[2])
-	kit.punched("hu_char",a,b,y[0],y[1],-.03,[],y[1])
+	kit.punched("kh_char",a,b,y[0],y[1],-.03,[],y[1])
 	kit.box("cf_beam",a,b,y[1],y[1]+.055,-.055,.0)
 	var n := maxi(1,roundi((b-a)/1.9))
 	for i in n+1: kit.box("cf_beam",clampf(lerpf(a,b,float(i)/n)-.055,a,b-.11),clampf(lerpf(a,b,float(i)/n)+.055,a+.11,b),y[0],y[2],-.042,.0)
@@ -171,12 +173,12 @@ func lower_west() -> void:
 	var o := Vector3(-75.853,0.,-43.655)
 	var ne := o+a*15.37+b*4.72
 	var y := [4.6,8.35,9.15,9.30,11.05]
-	side_(ne+b*.16,-a,10.83,y,["hu_char","mn_rest","mn_rest"],[[Rect2(1.2,9.6,1.65,1.1),"of_lace"],[Rect2(4.9,9.6,1.65,1.1),"mn_night"],[Rect2(8.4,9.75,1.1,.9),"of_drape1"]])
+	side_(ne+b*.16,-a,10.83,y,["kh_char","mn_rest","mn_rest"],[[Rect2(1.2,9.6,1.65,1.1),"of_lace"],[Rect2(4.9,9.6,1.65,1.1),"mn_night"],[Rect2(8.4,9.75,1.1,.9),"of_drape1"]])
 	kit.pipe("mw_pipe",.3,-.10,7.,11.,.034)
 	life.pots(kit.p(3.4,8.1,-.45),1.5,3,.85)
 	thin(o+a*15.385-b*4.86,b,7.2,9.6,[5.86,8.7,11.05],[[Rect2(7.75,9.5,1.1,.85),"of_drape0"]])
 	# 옛 창 둘 사이의 빈 벽: 허리 널과 가로 부재, 기둥
-	kit.punched("hu_char",.0,7.2,5.86,6.62,-.03,[],6.62)
+	kit.punched("kh_char",.0,7.2,5.86,6.62,-.03,[],6.62)
 	for h: float in [6.62,9.26]: kit.box("cf_beam",.0,7.2,h,h+.055,-.055,.0)
 	for u: float in [.0,1.2,3.95,5.75]: kit.box("cf_beam",u,u+.11,5.86,11.05,-.042,.0)
 	street_lamp(-45.25)
@@ -196,9 +198,65 @@ func lower_east() -> void:
 	var a := Vector3(cos(.267),0.,-sin(.267))
 	var b := Vector3(a.z,0.,-a.x)
 	var o := Vector3(-57.186,0.,-33.105)
-	side_(o+a*15.5+b*5.36,-a,15.5,[2.4,7.0,7.85,8.7,11.7],["hu_char","mn_rest","mn_rest"],[[Rect2(1.4,9.6,1.65,1.1),"mn_night"],[Rect2(5.2,9.6,1.65,1.1),"of_lace"],[Rect2(8.9,9.6,1.65,1.1),"of_drape1"],[Rect2(12.7,9.6,1.65,1.1),"of_lace"]])
+	side_(o+a*15.5+b*5.36,-a,15.5,[2.4,7.0,7.85,8.7,11.7],["kh_char","mn_rest","mn_rest"],[[Rect2(1.4,9.6,1.65,1.1),"mn_night"],[Rect2(5.2,9.6,1.65,1.1),"of_lace"],[Rect2(8.9,9.6,1.65,1.1),"of_drape1"],[Rect2(12.7,9.6,1.65,1.1),"of_lace"]])
 	dry_(8.6,10.9,10.95,[["bw_wash1",.44],["kh_tee1",.46],["kh_shorts",.42]])
 	kit.pipe("mw_pipe",15.2,-.10,5.,11.6,.034)
 	board("mn_drip",Rect2(15.0,7.3,.42,1.4),-.012)
 	# 골목에 붙은 옆벽: 벽돌 위의 흰 벽
 	thin(o-a*.015+b*5.2,-b,0.,6.17,[7.19,7.75,10.0],[[Rect2(.7,8.35,1.1,.85),"of_lace"],[Rect2(3.6,8.35,1.1,.85),"mn_night"]])
+
+# 돌로 받친 담 한 토막. a 에서 b 로, 보는 쪽에서 왼쪽이 a
+func dike(a: Vector2,b: Vector2,y0: float,y1: float,art := "kh_stone") -> void:
+	var way := (b-a).normalized()
+	go(Vector3(a.x,0.,a.y),Vector3(way.x,0.,way.y))
+	var long := a.distance_to(b)
+	kit.punched(art,0.,long,y0,y1,.0,[],y1)
+	kit.box("mw_cope",-.03,long+.03,y1-.03,y1+.07,-.05,.24)
+
+func earth(ps: Array,y: float,n: int) -> void:      # 담 위의 풀밭. 세모나 네모
+	var c := Vector2.ZERO
+	for p: Vector2 in ps: c += p/ps.size()
+	for i in range(1,ps.size()-1):
+		var t := [ps[0],ps[i],ps[i+1]]
+		kit._tri("vg_grass",t.map(func(p: Vector2) -> Vector3: return Vector3(p.x,y,p.y)),t.map(func(p: Vector2) -> Vector2: return p+Vector2(70,70)),Vector3.UP)
+	for i in n:
+		var u := dice.randf()
+		var v := dice.randf()*(1.-u)
+		var k := 1+dice.randi()%(ps.size()-2)
+		var q: Vector2 = c.lerp(ps[0]*(1.-u-v)+ps[k]*u+ps[k+1]*v,.88)
+		var node: MeshInstance3D = town.loose(["mw_weed0","mw_weed1","qt_fern","mw_weed3"][dice.randi()%4],Vector3(q.x,y,q.y))
+		node.scale = Vector3.ONE*dice.randf_range(.5,.95)
+
+# 계단 동쪽의 풀밭을 두 단으로 고른다. 옛 땅이 두 겹이라 번쩍이던 자리다
+func beds() -> void:
+	var edge := func(z: float) -> Vector2: return Vector2(mid_(z)+1.24,z)
+	for k: Array in [[-45.9,-40.3,7.34],[-40.3,-38.3,5.7]]:
+		dike(edge.call(k[0]),edge.call(k[1]),k[2]-4.,k[2])
+		earth([edge.call(k[0]),edge.call(k[1]),Vector2(-55.2,k[1]),Vector2(-55.2,k[0])],k[2]-.02,7)
+		dike(edge.call(k[1]),Vector2(-55.2,k[1]),k[2]-2.,k[2])
+	# 서쪽: 옛 돌이 비어져 나온 비탈을 두 단으로 받친다
+	var lee := func(z: float) -> Vector2: return Vector2(mid_(z)-1.13,z)
+	for k: Array in [[-49.7,-46.9,9.98],[-46.9,-43.95,8.22]]:
+		dike(lee.call(k[1]),lee.call(k[0]),k[2]-4.,k[2])
+		dike(Vector2(-63.5,k[1]),lee.call(k[1]),k[2]-3.,k[2])
+		earth([lee.call(k[0]),lee.call(k[1]),Vector2(-63.5,k[1]),Vector2(-63.5,k[0])],k[2]-.02,8)
+	for k: Array in [[-57.3,-44.8,.38,"ot_fl_violet",7],[-57.0,-43.6,.34,"ot_fl_blue",6],[-57.7,-41.6,.30,"ot_fl_pink",5]]: hydra(Vector3(k[0],7.33,k[1]),k[2],k[2]*1.7,k[3],k[4])
+
+# 골목 어귀: 큰길과 만나는 두 담. 서쪽은 큰길의 돌담을 이어 돌리고 동쪽은 화단을 둔다
+func mouth() -> void:
+	var w := func(z: float) -> Vector2: return Vector2(mid_(z)-1.08,z)
+	var e := func(z: float) -> Vector2: return Vector2(mid_(z)+1.21,z)
+	const HIGH := 5.42
+	var turn := Vector2(-62.08,-32.52)
+	dike(turn,w.call(-33.3),1.8,HIGH,"fr_rock")
+	dike(w.call(-33.3),w.call(-40.6),2.4,HIGH,"fr_rock")
+	earth([w.call(-33.3),w.call(-40.6),Vector2(-62.7,-34.4),turn],HIGH-.02,12)
+	const BED := 4.56
+	var corner := Vector2(-57.0,-31.95)
+	dike(e.call(-38.2),e.call(-32.8),2.4,BED)
+	dike(e.call(-32.8),corner,1.6,BED)
+	dike(corner,Vector2(-57.0,-33.3),1.6,BED)
+	earth([e.call(-32.8),corner,Vector2(-57.0,-33.4),e.call(-38.2)],BED-.02,8)
+	# 내려온 이를 맞는 수국. 벽돌집 사람이 심었다
+	for k: Array in [[-57.55,-33.0,.44,"ot_fl_blue",9],[-58.35,-33.35,.36,"ot_fl_violet",7],[-58.2,-34.6,.40,"ot_fl_blue",8],[-58.6,-36.1,.27,"ot_fl_pink",5]]:
+		hydra(Vector3(k[0],BED,k[1]),k[2],k[2]*1.7,k[3],k[4])
