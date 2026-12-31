@@ -288,6 +288,7 @@ func gooseneck(p: Vector3,out: Vector3,power: float,far: float) -> void:
 	lantern(c-Vector3.UP*.10,power,far,.13)
 
 # ---- 은행: 옅은 타일과 화강암 밑단, 불 켜진 청동 창
+var money: RefCounted      # Bank.gd
 func bank() -> void:
 	const G := 5.5
 	const Z := 4.55
@@ -301,16 +302,8 @@ func bank() -> void:
 	town.face("ot_granite",Vector3(-37.46,.81,G),Vector3.FORWARD,Vector3.DOWN,Vector2(1.,.81))
 	town.face("ot_tile",Vector3(-37.42,E,G),Vector3.FORWARD,Vector3.DOWN,Vector2(.95,E-.8))
 	# 물러난 벽: 타일 위에 창을 끼웠다
-	see.call("ot_tile",-50.5,-37.4,.46,E,G-.03)
-	for i in 3:
-		var x := -43.45-i*2.35
-		see.call("ot_bankwin%d"%(i%2),x-.97,x+.97,1.0,3.31,G-.09)
-		town.crate("ot_bronze","ot_bronze",Vector3(x,.90,G-.12),.22,PI,true,Vector2(2.1,.10))
-		town.crate("ot_bronze","ot_bronze",Vector3(x,3.31,G-.12),.16,PI,true,Vector2(2.1,.10))
-	for i in 6:
-		var x := -38.35-i*2.1
-		see.call("ot_bankwin%d"%((i+1)%2),x-.80,x+.80,3.95,5.30,G-.08,true)
-		town.crate("ot_bronze","ot_bronze",Vector3(x,3.85,G-.12),.20,PI,true,Vector2(1.76,.10))
+	money = load("res://pixel/Bank.gd").new()
+	money.build(plaza)
 	for x: float in [-38.4,-41.6]: town.lamp(Vector3(x,3.75,G-.7),"ffcf90",.55,3.2)
 	# 알림 상자와 그 위의 등, 구리 홈통, 벽을 타는 관
 	see.call("ot_case",-37.27,-36.03,1.22,2.12,Z-.14,true)
