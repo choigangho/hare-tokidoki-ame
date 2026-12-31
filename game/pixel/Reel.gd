@@ -169,6 +169,7 @@ func show_(folder: String,t: float,hop: int) -> void:
 			s[1].set_shader_parameter("mosaic",wide)
 		if k.has("bright") and k.bright is Array: s[1].set_shader_parameter("bright",ease_(k.bright,t))
 		if k.has("pale") and k.pale is Array: s[1].set_shader_parameter("pale",ease_(k.pale,t))
+		if k.has("show"): s[0].visible = t>=k.show      # 이때부터 보인다
 		if n==s[3]: continue
 		s[3] = n
 		var im := Image.load_from_file("%s/%s_%04d.png"%[folder,k.cut,n])
@@ -726,10 +727,10 @@ const SLICE := """
 	vec3 sl_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz;
 	sl_w.y += (fract(sin(dot(floor(sl_w.xz * 24.) + floor(sl_w.y * 24.) * 7., vec2(12.99, 78.23))) * 43758.5) - .5) * px_slice.y;
 	if (sl_w.y > px_slice.x || (sl_w.z < px_yard.x && sl_w.y > px_yard.y) || (sl_w.z < px_yard.z && sl_w.y > px_yard.w)) discard;
-	float sl_e = sl_w.x + (fract(sin(dot(floor(sl_w.xy * 16.), vec2(12.99, 78.23))) * 43758.5) - .5) * .9;
+	float sl_e = sl_w.x + (fract(sin(dot(floor(sl_w.xy * 16.), vec2(12.99, 78.23))) * 43758.5) - .5) * (px_band.z == 0. ? .5 : .9);
 	bool sl_two = px_band.z == 0.;      // px_band.z 가 0 이면 길 양쪽을 x 와 y 사이에서만 연다(옆으로 지나가는 컷)
 	float sl_d = sl_two ? (sl_w.z > 0. ? sl_w.z - 4.2 : -sl_w.z - 3.4) : sl_w.z * px_band.z - 3.4;      // 앞벽에서 가게 안쪽으로 들어간 깊이. px_band: 어디까지, 그 어느 쪽, 북쪽 줄이면 -1, 이 x 까지만(0 이면 끔)
-	bool sl_low = sl_w.z < 0. && sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85;      // 약국은 단층이라 간판 위는 둔다
+	bool sl_low = sl_w.z < 0. && sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85 || sl_two && sl_w.z > 0. && sl_w.x > 8.9 && sl_w.x < 14.9 && sl_w.y > 2.95;      // 약국은 단층이라 간판 위는 둔다
 	if (px_band.w > .5 && (sl_two ? sl_e > px_band.x && sl_e < px_band.y : sl_w.x < px_band.w && (sl_e - px_band.x) * px_band.y > 0.) && !sl_low && (sl_d > -.08 && sl_d < .62 && sl_w.y > .14 || sl_d > -1.6 && sl_d < .62 && sl_w.y > 2.35)) discard;
 """
 var sliced_ := {}
@@ -807,6 +808,7 @@ func flown(town: Control,cut: Dictionary) -> Dictionary:      # fly 를 take 로
 	return out
 
 var flash_: OmniLight3D
+var shun_ := []
 var wide_ := 0
 func coarse(town: Control,wide: int) -> void:
 	if wide==wide_: return
@@ -875,6 +877,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 			if cut.has("free"): how.free = cut.free
 			var since: float = (first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5+float(how.get("lead",0.))
 			var shun := []
+			shun_ = shun
 			if cut.has("shun"):      # [몇 초부터, 까지]: 그동안 카메라 바로 앞에 설 행인을 한 번 미리 걸려 보고 찾아, 처음부터 세우지 않는다
 				town.passers.crowd(how,since)
 				how.skip = town.passers.picked
@@ -888,6 +891,19 @@ func play(town: Control,args: PackedStringArray) -> void:
 						var r: Vector3 = see.affine_inverse()*Vector3(f.at.x,see.origin.y,f.at.y)
 						if r.z<.4 and r.z>-3.2 and absf(r.x)<1.5 and f.serial not in shun: shun.append(f.serial)
 				print("비킨 행인 ",shun)
+			if cut.has("clear"):      # [z 부터, 까지, 카메라에서 좌우 몇 m]: 컷 내내 이 줄에 들어서는 행인을 미리 다 찾아 처음부터(나중에 들어오는 사람은 들어올 때) 뺀다. 빠지면 남은 사람의 걸음이 조금 달라지므로 더 없을 때까지 되풀이한다
+				for again in 6:
+					var was_: int = shun.size()
+					town.passers.crowd(how,since)
+					how.skip = town.passers.picked
+					for i in range(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45),last+1):
+						for f in town.passers.folk.duplicate(): if f.serial in shun: town.passers.drop(f)
+						town.passers.clock += 1./RATE
+						town.passers.step(1./RATE)
+						aim(town,cut,maxf(i/RATE,0.))
+						for f in town.passers.folk: if f.at.y>cut.clear[0] and f.at.y<cut.clear[1] and absf(f.at.x-town.eye.position.x)<cut.clear[2] and f.serial not in shun: shun.append(f.serial)
+					if shun.size()==was_: break
+				print("앞줄에서 뺀 행인 ",shun.size(),", 남은 사람 ",town.passers.folk.size())
 			town.passers.crowd(how,since)
 			for f in town.passers.folk.duplicate(): if f.serial in shun: town.passers.drop(f)
 			if cut.has("free"):      # 카메라 앞을 막을 자리에서 시작하는 행인은 뺀다. 나눠 찍을 때는 자리가 달라지니 한 번에 찍을 것
@@ -909,6 +925,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 			aim(town,cut,t)
 			real_ = i/RATE
 			if phone_: phone_.visible = real_>=cut.phone.get("from",0.)
+			if cut.has("clear") and town.passers: for f in town.passers.folk.duplicate(): if f.serial in shun_: town.passers.drop(f)
 			walk(town,world)
 			if cut.has("part") and town.eye.position.y<3. and absf(town.eye.position.z)<3.3: part(town,cut.part)
 			for go: Array in cut.get("aside",[]): if town.passers and i/RATE>go[0] and i/RATE<go[1]:      # 볼 것 앞을 가리는 행인은 그동안 길의 한쪽으로 걷는다 [부터, 까지, x, x, z]

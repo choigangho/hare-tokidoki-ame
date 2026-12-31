@@ -32,7 +32,7 @@ def smear(im, px):
 def slide(im, dx):
     dx = int(dx); w = im.shape[1]; return np.concatenate([im[:, dx:], im[:, ::-1][:, :dx]], 1) if dx else im      # 밀려난 자리는 거울로 메운다(번져서 안 보임)
 def side(d, w):
-    a, b = Clip(d, "sideS", w), Clip(d, "sideN", w); out = []
+    a, b = Clip(d, "sideS2", w), Clip(d, "sideN2", w); out = []
     for me in (a, b):
         for i in range(me.n):
             im = me.at(i); q = me.n - 1 - i; u = max(0., 1 - i / WHIP) if i < WHIP else max(0., 1 - q / WHIP); v = u * u
