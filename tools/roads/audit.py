@@ -297,6 +297,88 @@ def check_intersections(campus,region,total,limit,accepted):
     assert good==accepted
 
 
+def lobby316_banks(by):
+    road=by['road93']
+    banks={k:[] for k in ('north','curbN','guideN','guideS','curbS','south')}
+    for j,row in enumerate(road['rows'][13:],13):
+        a,b=np.reshape(row[3:7],(2,2))
+        f=road['bank_cuts'][j]
+        assert min(np.diff(f))>0 and 0<f[0]<f[-1]<1
+        heights=road['bank_levels'][j]
+        assert heights[1:5]==[row[2]]*4 and row[2]<=min(heights)<=max(heights)<row[2]+.10
+        for k,i in zip(('curbN','guideN','guideS','curbS'),(0,2,3,5)):
+            t=f[i]
+            banks[k].append([*(a+(b-a)*t),heights[i]])
+        zn,zs=road['side_heights'][j]
+        if j<=33 or j in (43,44):banks['north'].append([*a,zn])
+        if j<=23 or j>=37:banks['south'].append([*b,zs])
+    for k,span,j in [('parking',range(46,len(road['rows'])),0),('garage',range(24,37),1)]:
+        a=3+2*j
+        banks[k]=[road['rows'][i][a:a+2]+[road['side_heights'][i][j]]for i in span]
+    banks['garageW']=[road['rows'][23][5:7]+[road['side_heights'][23][1]],banks['garage'][0]]
+    prev=road['rows'][12]
+    banks['north'].insert(0,prev[3:5]+[prev[2]])
+    return {k:np.asarray(p)for k,p in banks.items()}
+
+
+def check_lobby316(by,campus):
+    from court330 import local,T
+    import csv
+    traces=lobby316_banks(by)
+    check_banks('lobby316_banks.csv','lobby316',traces,campus,225,7)
+    check_intersections(campus,'lobby316',67,.12,39)
+    width=np.linalg.norm(traces['curbN']-traces['curbS'],axis=1)
+    assert 8.8<min(width)<8.86 and 9.23<max(width)<9.32
+    e=by['road93']
+    zone=e['first_bank']
+    assert (zone['start'],zone['end'])==(33,43)
+    stair=zone['stairs']['lobby']
+    front=np.array(stair['fronts'])
+    panels=zone['panels']
+    faces=[p for shade,p in panels if shade in (.34,.37)]
+    assert np.array_equal(np.asarray(faces)[:,3:1:-1],front[:2])
+    curb=traces['curbN'][20:31]
+    outline=sh.Polygon(np.vstack([curb[:,:2],np.array(e['rows'][33:44])[::-1,3:5]]))
+    surface=[sh.Polygon(np.array(p)[:,:2]) for shade,p in panels if shade>.45]
+    assert abs(sum(p.area for p in surface)-outline.area)<1e-6
+    assert sh.union_all(surface).symmetric_difference(outline).area<1e-6
+    for j,(shade,pts) in enumerate(panels[:10]):
+        assert np.array_equal(pts[:2],curb[j:j+2])
+    def load(name):
+        with Path(__file__).with_name('lobby316_'+name+'.csv').open(encoding='utf8') as f:
+            return list(csv.DictReader(f))
+    entries=load('steps')
+    assert len(entries)==14
+    for row in entries:
+        assert row['edge']=='road93' and row['opening']=='lobby'
+        i=int(row['index'])-1
+        a,b=local(front[i]),local(front[i+1])
+        runs=b[:,1]-np.interp(b[:,0],*a.T)
+        check_flight_observation(stair,i,row,campus['lobby316',row['view']],runs)
+    for n in ['N316','N333','N324','N309']:
+        for j in ('1','2'):
+            assert sum(r['index']==j and r['view'][:4]==n for r in entries)==(1 if n=='N309' else 2)
+    # No access through the private stair. Check the conditional
+    # rays independently of the two modeled pavement risers.
+    inner=load('inner')
+    assert len(inner)==14
+    last=front[2,0,2]
+    for i,r in enumerate(inner):
+        pts=np.array([list(map(int,p.split()))for p in r['pixels'].split('|')])
+        assert len(pts)>=3 and pts.min()>=0 and pts.max()<640 and r['limits']
+        assert int(r['band_from_bottom'])==i%10+1
+        assert (r['observed']=='후보')==(6<=i<10)
+        if i>=6:
+            assert not any(r[k]for k in ('z_est_m','rise_est_m','next_run_est_m','plane_u_est_m'))
+            continue
+        eye,(ray,)=view_rays(campus['lobby316',r['view']],pts[:1])
+        t=(float(r['plane_u_est_m'])-local(eye)[0])/(ray[:2]@T[0])
+        p=eye+t*ray
+        assert t>0 and np.allclose([p[2],p[2]-last],[float(r['z_est_m']),float(r['rise_est_m'])],rtol=0,atol=.000051)
+        if i:assert abs(local(p)[1]-previous-float(inner[i-1]['next_run_est_m']))<.000051
+        last,previous=p[2],local(p)[1]
+
+
 def court330_banks(by):
     west,east,lane=[by[k] for k in ['road87:1','road93','road81:coast']]
     banks={k:[] for k in ['north','curbN','guideN','guideS','curbS','south']}
@@ -316,8 +398,7 @@ def court330_banks(by):
             banks[k].append([*parts[j][i],lane['rows'][0][2]])
     for k,i in [('north',2),('north',3)]:
         banks[k].append([*lane['junction'][i],lane['rows'][0][2]])
-    for row,f in zip(east['rows'][1:],east['bank_cuts'][1:]):
-        if not f:break
+    for row,f in zip(east['rows'][1:14],east['bank_cuts'][1:14],strict=True):
         assert min(np.diff(f))>0
         append(profile(row,[0,f[0],f[2],f[3],f[5],1]))
     traces={k:np.array(v) for k,v in banks.items()}
@@ -3423,6 +3504,7 @@ def check_photo_steps(by,houses):
     check_entry233(by,campus)
     check_alcove242(by,campus)
     check_court330(by,campus)
+    check_lobby316(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)

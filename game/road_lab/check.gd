@@ -2324,6 +2324,31 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# East end of the coast street. Cross both thresholds and the
+	# three setbacks. The upper private flight is outside the walk.
+	var block316: Dictionary = by_id["road93"]
+	var door316: Dictionary = block316.first_bank.stairs.lobby
+	var tests316 := []
+	for t316 in [.09,.51,.91]:
+		var lower316: Vector3 = lab.point(door316.fronts[0][0]).lerp(lab.point(door316.fronts[0][1]),t316)
+		var higher316: Vector3 = lab.point(door316.fronts[1][0]).lerp(lab.point(door316.fronts[1][1]),t316)
+		var end316: Vector3 = lab.point(door316.fronts[2][0]).lerp(lab.point(door316.fronts[2][1]),t316)
+		var step316 := lower316.lerp(higher316,.48)
+		step316.y = lower316.y
+		var start316 := lower316+(lower316-end316).normalized()*.77
+		start316.y = door316.grade-.032
+		tests316.append(PackedVector3Array([start316,step316,higher316.lerp(end316,.62)]))
+	for j316 in [16,21,24,29,35,39,47,51]:
+		tests316.append(PackedVector3Array([tread_point(block316,j316,.21),tread_point(block316,j316,.98)]))
+	for j316 in [17,26,46,49,52]:
+		tests316.append(PackedVector3Array([tread_point(block316,j316,.79),tread_point(block316,j316,.018)]))
+	for path316 in tests316:
+		for direction in 2:
+			turns += 1
+			if not walk_path(path316):
+				fails += 1
+				print("LANDING 316 BLOCK ",path316[0]," ",direction)
+			path316.reverse()
 	# Coastal court. Walk up the right passage and fan out across the
 	# parking surface. The far-left corner stops at the planter.
 	var lot330: Dictionary = by_id["road81:coast"]
