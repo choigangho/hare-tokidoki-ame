@@ -127,7 +127,7 @@ func pour(set_in: Dictionary) -> void:
 		var lip := brink(g[1]-.6,g[2],g[3])
 		if lip.y>1.: gap = Vector4(g[0],g[1],lip.z,lip.y)
 	for node: Node3D in set_in.get("caps",[]): jobs.append([4,4096,node])
-	shared = [["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["tops",tops],["land",Vector4(land.position.x,land.position.y,land.size.x,land.size.y)],["lips",lips],["lip_count",lip_count],["spouts",spouts],["spout_count",spouts.size()],["gap",gap],["focus",set_in.get("focus",8.)],["blur",set_in.get("blur",.05)],["gain",set_in.get("gain",1.)],["wind",wind]]
+	shared = [["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["tops",tops],["land",Vector4(land.position.x,land.position.y,land.size.x,land.size.y)],["lips",lips],["lip_count",lip_count],["spouts",spouts],["spout_count",spouts.size()],["gap",gap],["mouth",set_in.get("mouth",Vector4.ZERO)],["focus",set_in.get("focus",8.)],["blur",set_in.get("blur",.05)],["gain",set_in.get("gain",1.)],["wind",wind]]
 	for job: Array in jobs:
 		if job[1]>0: lay(job[0],job[1],job[2])
 

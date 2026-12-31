@@ -580,6 +580,7 @@ func soak() -> void:
 		map.generate_mipmaps()
 		mat.set_shader_parameter("wet",ImageTexture.create_from_image(map))
 		mat.set_shader_parameter("mirror",below.get_texture())
+		if title!="pz_tar": mat.set_shader_parameter("kin",1.9 if title=="pz_slab" else 1.5)      # 원본은 지붕 안팎이 같은 돌이라 밝기를 맞춘다
 		mirrors.append(title)
 	for title: String in load("res://pixel/Floor.gd").NAMES:
 		if title in skins: skin(title).set_shader_parameter("polish",.72)

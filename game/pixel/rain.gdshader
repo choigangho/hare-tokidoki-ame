@@ -63,6 +63,8 @@ float top(vec2 p) {
 // 방울이 온 길을 바람 쪽으로 거슬러 올라가며 지붕에 막히는지 본다. 그래서 바람받이 처마 밑으로는 비가 들이친다
 // 지붕 옆이 골목으로 트인 데(서쪽·동쪽 끝 x, 처마 끝 z, 처마 높이). 높이 지도만으로는 지붕 밑이 다 막힌 것이 되니 따로 셈한다
 uniform vec4 gap = vec4(0.);
+// 서쪽 어귀(지붕이 시작되는 x, 물방울이 날려 드는 깊이, 북쪽·남쪽 끝 z)
+uniform vec4 mouth = vec4(0.);
 bool inside(vec3 p, vec2 lean) {
 	if (gap.w > 0. && p.x > gap.x && p.x < gap.y + 3. && p.z > gap.z && p.z < gap.z + 6. && p.y < gap.w) {
 		if (lean.y < .03) return true;
@@ -116,7 +118,8 @@ void vertex() {
 		float near = drop < 2200. ? 7. : 20.;
 		vec2 q = vec2(h1(drop * 3.1 + turn * 1.9), h1(drop * 5.3 + turn * 2.7)) - .5;
 		q = q * near + (near < 10. ? eye.xz - normalize(INV_VIEW_MATRIX[2].xz + vec2(1e-4)) * 3.6 : vec2(-39., 0.));
-		float ground = top(q), thick = veil(q); if (gap.w > 0. && q.x > gap.x && q.x < gap.y + 3. && q.y > gap.z && q.y < gap.z + 6.) ground = 0.;      // 트인 골목 앞은 지붕이 아니라 그 밑 바닥에 튄다
+		float ground = top(q), thick = veil(q); if (gap.w > 0. && q.x > gap.x && q.x < gap.y + 3. && q.y > gap.z && q.y < gap.z + 6.) ground = 0.;
+		float in_ = q.x - mouth.x; bool door = mouth.y > 0. && in_ > -.6 && in_ < mouth.y && q.y > mouth.z && q.y < mouth.w; if (door) ground = 0.;      // 트인 골목 앞은 지붕이 아니라 그 밑 바닥에 튄다
 		float big = .30 + 1.0 * pow(h1(drop + turn), 4.);
 		if (bead < .5) { p = vec3(q.x, ground + .008, q.y); wide = .034 * big * (.4 + fract(run)); tall = .003; power = .8 * (1. - smoothstep(.15, .45, fract(run))); }
 		else {
@@ -124,7 +127,7 @@ void vertex() {
 			p = vec3(q.x + cos(way) * out_ * t, ground + .010 + up * t - 4.9 * t * t, q.y + sin(way) * out_ * t); p.xz += air * t * .22;
 			wide = (.0014 + .0022 * h1(id * 3.3)) * big; tall = wide + abs(up - 9.8 * t) * .010; power = 1.0 * (1. - .6 * t / life);
 		}
-		gone = p.y < ground + .004 || ground > eye.y + 7. || h1(drop * 2.9 + turn) > mix(.35, 1., thick) || dry(vec3(q.x, ground + .1, q.y), air / 8.) || length(p - eye) < .6;
+		gone = p.y < ground + .004 || ground > eye.y + 7. || h1(drop * 2.9 + turn) > mix(.35, 1., thick) || (dry(vec3(q.x, ground + .1, q.y), air / 8.) && !(door && h1(drop * 4.3 + turn) < .55 * pow(1. - max(in_, 0.) / mouth.y, 2.))) || length(p - eye) < .6;      // 어귀 안으로는 바람에 날린 방울이 드문드문
 	} else if (kind == 3) {
 		// 처마 끝에 맺혀 있다 떨어지는 물. 지도에서 찾은 턱마다 제 박자로 떨어지고 바람에 밀린다
 		int spot = INSTANCE_ID / 4; vec4 lip = texelFetch(lips, ivec2(spot % max(lip_count, 1), 0), 0);

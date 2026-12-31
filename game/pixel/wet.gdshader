@@ -79,6 +79,38 @@ vec3 leaked(vec2 p, float seam_) {
 	return vec3(clamp(damp, 0., 1.), pool, run * thin);
 }
 
+// 서쪽 어귀. mouth: 지붕이 시작되는 x, 젖어 드는 깊이(m), 길의 북쪽·남쪽 끝 z. 0 이면 끈다
+uniform vec4 mouth = vec4(0.);
+// 지붕 밖의 돌을 안쪽과 같은 돌로 맞추는 밝기
+uniform float kin = 1.;
+// 젖은 신발 자국. 사람이 드나드는 줄을 따라 안으로 갈수록 옅어진다
+float prints(vec2 p, float in_) {
+	float most = 0.;
+	for (int i = 0; i < 7; i++) {
+		float k = float(i), slant = (hash(vec2(k, 4.)) - .5) * .16, z = mix(mouth.z + .9, mouth.w - 1.1, (k + .5) / 7.) + (hash(vec2(k, 2.)) - .5) * .5 + slant * in_;
+		if (abs(p.y - z) > .3) continue;
+		float step_ = .60 + .12 * hash(vec2(k, 6.)), run = in_ / step_ + hash(vec2(k, 8.)), n = floor(run), foot = mod(n, 2.) * 2. - 1.;
+		vec2 o = vec2((fract(run) - .5) * step_ + (hash(vec2(n, k)) - .5) * .06, p.y - z - foot * .085); o.y -= foot * o.x * .14;
+		float sole = max(step(length(o * vec2(1., 1.9) - vec2(.045, 0.)), .092), step(length(o * vec2(1., 1.25) + vec2(.105, 0.)), .042));      // 앞창과 뒤꿈치
+		float left_ = 1. - in_ / (mouth.y * (1.1 + 1.0 * hash(vec2(k, 9.))));      // 걸을수록 마른다
+		most = max(most, sole * step(puff(p * 34.) * .6 + hash(vec2(n, k + 3.)) * .2, left_ * 1.6));
+	}
+	return most;
+}
+// leaked() 처럼 x 젖은 정도, y 고인 정도, z 반짝임
+vec3 blown_in(vec2 p, float seam_) {
+	float in_ = p.x - mouth.x, side = min(p.y - mouth.z, mouth.w - p.y);
+	float reach_ = mouth.y * (.42 + .75 * puff(vec2(p.y * .62 + 5., 1.5)) + .40 * (puff(vec2(p.y * 2.3, 6.)) - .5)) * (.80 + .20 * smoothstep(.0, 1.4, side));
+	float m = 1. - in_ / reach_, rough = puff(p * 1.9 + 3.) * .5 + puff(p * 6.1 + 4.) * .3 + puff(p * 21.) * .2;
+	float damp = smoothstep(.0, .24, m - .42 + rough * .85 + seam_ * .42);
+	vec2 g = p * 15., c = floor(g); float h = hash(c + 5.); vec2 o = vec2(hash(c + 1.7), hash(c + 8.1)) * .6 + .2;
+	float spot = step(length(g - c - o), .12 + .26 * h) * step(h, clamp(m * .8 + .62, 0., .8));
+	damp = max(damp, spot * step(-.75, m) * .85);
+	damp = max(damp, prints(p, in_));
+	float pool = smoothstep(.02, .05, m - .46 + (puff(p * 1.15 + 6.) - .5) * 1.2 + (puff(p * 5.) - .5) * .16);
+	return vec3(clamp(damp, 0., 1.), pool, 0.);
+}
+
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	across = (MODEL_MATRIX * vec4(TANGENT, 0.)).xyz;
@@ -97,6 +129,7 @@ void fragment() {
 	vec2 uv = mix(floor(q) + .5, seam + clamp((q - seam) / wide, -.5, .5), fine) / dots;
 	vec2 gx = dFdx(UV), gy = dFdy(UV);
 	vec4 c = textureGrad(art, uv, gx, gy);
+	c.rgb *= mix(1., kin, smoothstep(-46., -38., at.x));
 	if (c.a < .5) discard;
 	cell = floor(UV * dots);
 	vec2 off = (cell + .5 - UV * dots) / ppm;
@@ -104,11 +137,12 @@ void fragment() {
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
 	float w = textureGrad(wet, uv, gx, gy).r;
 	float puddle = step(.9, w), damp = 0., creek = 0., sheen = polish;
-	if (leak.w > 0. && at.y < .3 && at.y > -.2 && at.x > leak.x - 2. && at.x < leak.y + 3. && at.z > leak.z - .3 && at.z < leak.z + leak.w * 2.) {
-		sheen *= .30 + .70 * smoothstep(leak.w * 1.2, leak.w * 2., at.z - leak.z);      // 젖은 데가 도드라지게 둘레의 마른 돌은 덜 비친다
+	bool door = mouth.y > 0. && polish > 0. && at.y < .3 && at.y > -.2 && at.x > mouth.x - 1. && at.x < mouth.x + mouth.y * 2.6;
+	if (door || leak.w > 0. && at.y < .3 && at.y > -.2 && at.x > leak.x - 2. && at.x < leak.y + 3. && at.z > leak.z - .3 && at.z < leak.z + leak.w * 2.) {
+		sheen *= .30 + .70 * (door ? smoothstep(mouth.y * 1.2, mouth.y * 2.4, at.x - mouth.x) : smoothstep(leak.w * 1.2, leak.w * 2., at.z - leak.z));      // 젖은 데가 도드라지게 둘레의 마른 돌은 덜 비친다
 		vec3 tone = textureLod(art, (floor(UV * dots) + .5) / dots, 0.).rgb, mean = textureLod(art, uv, 4.).rgb;
 		float seam_ = smoothstep(.10, .45, 1. - dot(tone, vec3(.33)) / max(dot(mean, vec3(.33)), .01));
-		vec3 l = leaked((floor(snapped.xz * 96.) + .5) / 96., seam_);
+		vec2 spot_ = (floor(snapped.xz * 96.) + .5) / 96.; vec3 l = door ? blown_in(spot_, seam_) : leaked(spot_, seam_);
 		damp = l.x; creek = l.z; puddle = max(puddle * step(polish, .001), l.y); w = mix(w, max(w, .72), damp);
 	}
 	vec4 p0 = PROJECTION_MATRIX * vec4(VERTEX, 1.);
@@ -143,8 +177,8 @@ void fragment() {
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
 	if (polish > 0. && damp > 0.) {      // 마른 돌에서 젖은 돌로: 틈부터 짙어지고 비친다
 		vec3 bare = textureGrad(art, uv, gx, gy).rgb; float k = floor(damp * 4. + .5) / 4.;
-		c.rgb = mix(bare, c.rgb * .62, k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
-		seen = mix(seen, clear, k * .45 * (1. - puddle)); amount = max(amount, k * mix(.30, .85, graze));
+		c.rgb = mix(bare, c.rgb * (door ? .48 : .62), k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
+		seen = mix(seen, clear, k * .45 * (1. - puddle)); amount = max(amount, k * mix(.30, .85, graze)); if (door) amount *= mix(1., mix(.62, 1., puddle), k);      // 천장이 밝게 비쳐 젖은 데가 도로 밝아지지 않게
 		seen += (smear * .8 + vec3(.05, .07, .10)) * creek; amount = max(amount, creek * .9);
 	} else if (polish > 0.) {
 		c.rgb = textureGrad(art, uv, gx, gy).rgb;
