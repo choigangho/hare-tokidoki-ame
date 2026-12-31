@@ -23,5 +23,5 @@ void fragment() {
 	a = floor(a * 5. + grid4(n)) / 5.;
 	if (a <= 0.) discard;
 	ALBEDO = tint * .9;
-	ALPHA = min(a * thick * 1.7, .85);
+	ALPHA = min(a * thick * 1.7, .85) * smoothstep(.55, 1.25, -VERTEX.z);      // 눈앞의 김은 큰 네모로 보이니 비운다
 }

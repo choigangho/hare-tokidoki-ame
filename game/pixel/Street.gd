@@ -158,6 +158,10 @@ func _ready() -> void:
 		parade = true
 		await load("res://pixel/Reel.gd").new().play(self,args)
 		OS.kill(OS.get_process_id())
+	elif "--talk" in args:      # 말풍선만 보는 짧은 컷
+		parade = true
+		await load("res://pixel/Talk.gd").new().play(self,args)
+		OS.kill(OS.get_process_id())
 	elif "--shots" in args or "--film" in args:
 		parade = true
 		record(args)
@@ -704,7 +708,7 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 
 # 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
 # 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
-var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel")
+var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel") or OS.get_cmdline_user_args().has("--talk")
 var brought := {}
 var fetching := {}      # 동작 이름과 읽는 일의 번호
 var parcel := {}        # 뒤쪽 실이 두고 간 그림
@@ -800,7 +804,14 @@ func pose(node: MeshInstance3D,now: float) -> void:
 	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),row))
 
 # 길을 오가는 사람과 가게 앞에 선 사람
+var mixed := FileAccess.file_exists("res://pixel/art/passers.json") and "--no-folk" not in OS.get_cmdline_user_args()
+var passers: Node3D      # 부품을 섞어 만든 행인들(Passers.gd). 그림을 아직 안 찍었으면 옛 사람들이 걷는다
 func crowd() -> void:
+	if mixed:
+		passers = load("res://pixel/Passers.gd").new()
+		street.add_child(passers)
+		passers.build(self)
+		return
 	for k: Array in [["suit_walk",-30.,1.5,1.,1.25],["aunt_walk",-20.,-.9,-1.,1.05],["student_walk",-14.,.3,1.,1.1],["coat_walk",-33.,-1.3,1.,1.2],["worker_walk",-24.5,.9,-1.,1.25],["girl_walk",-6.,1.7,-1.,1.3],["grandpa_walk",-17.,2.2,1.,.7],["suit_walk",4.,-1.2,-1.,1.25],["aunt_walk",10.,1.2,1.,1.05],["coat_walk",20.,.2,-1.,1.2]]+(longer.FOLK if longer else []):
 		var node := actor(k[0],Vector3(k[1],0,k[2]),PI*.5*k[3],absf(k[1])*.13)
 		node.set_meta("home",k[1])
@@ -865,11 +876,12 @@ func refresh() -> void:
 		if not node.is_visible_in_tree():
 			continue
 		var to := eye.position-node.global_position
-		node.global_rotation = Vector3(0,atan2(to.x,to.z),0)
+		node.global_rotation = Vector3(0,atan2(to.x,to.z),node.get_meta("lean",0.))
 	for node in cast:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)
 	lanes.tick(now)
+	if passers: passers.pose()
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+node.get_meta("sway",.16)*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
 	for node: MeshInstance3D in frames:
@@ -885,6 +897,7 @@ func _process(delta: float) -> void:
 	if stop:
 		return
 	clock += delta
+	if passers: passers.tick(delta)
 	for node in walkers:
 		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),234. if longer else 96.)-45.
 		if node.has_meta("brolly"): node.get_meta("brolly").visible = node.position.x<-29.6
@@ -923,6 +936,17 @@ func _process(delta: float) -> void:
 		shop.tick(delta,eye.position)
 	rest()
 	refresh()
+	if speech: speech.tick(delta,clock)
+
+# 말풍선(Speech.gd)은 거리에 하나만 두고 가게와 행인이 함께 쓴다
+var speech: Node3D
+func voices() -> Node3D:
+	if not speech:
+		speech = load("res://pixel/Speech.gd").new()
+		speech.eye = eye
+		speech.town = self
+		street.add_child(speech)
+	return speech
 
 # 가게 안에 들어와 있으면, 벽 너머라 보일 수 없는 다른 가게의 방은 그리지 않는다(같은 줄의 모든 가게와, 건너편에서 아홉 걸음 넘게 비낀 가게).
 var host: Node3D = null      # 지금 들어와 있는 가게

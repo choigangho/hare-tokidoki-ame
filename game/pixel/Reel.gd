@@ -4,33 +4,44 @@ extends RefCounted
 ## 컷: clock 거리의 시각, fov 화각, take [시각, 눈, 보는 자리], focus 초점 거리(m), depth 초점이 맞는 폭(m), blur 흐림, glow 번짐
 const RATE := 30.
 const CUTS := {
+	# 콘티(2026-12-31): 1인칭과 바깥 카메라가 한 시각 위에서 주고받는다. clock 이 모두 같은 시작에서 이어진다
+	"b01":{"clock":49.60,"fov":30.,"focus":6.,"depth":8.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.700,1.300,-3.000),Vector3(-34.600,1.800,-2.750)],[3.,Vector3(-39.300,1.500,-2.500),Vector3(-34.300,1.750,-2.150)]],"cast":[{"path":[[0.00,-32.900,.45],[10.00,-23.400,.45]],"clips":[[-3.2000,"nagi_under"],[3.7333,"nagi_shut"],[5.3333,"nagi_folded"]],"own":true,"shade":1,"tint":"3d4a68","lit":.12,"hand":Vector3(0.,1.24,.25)},{"path":[[0.00,-25.2,-1.35],[10.00,-33.7,-1.7]],"clips":[[0.0000,"girl_folded"],[4.2667,"girl_open"],[5.8667,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[0.00,-19.5,1.1],[10.00,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[0.00,-22.,-.6],[10.00,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[0.00,-24.,-.2],[10.00,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5]]},
+	"b02":{"clock":52.60,"fov":48.,"focus":3.,"depth":4.,"blur":.04,"glow":.6,"wet":true,"take":[[0.,Vector3(-34.400,1.050,0.850),Vector3(-26.000,1.900,0.400)],[1.8,Vector3(-31.000,1.450,0.600),Vector3(-22.000,1.800,0.400)],[3.,Vector3(-27.500,1.600,0.450),Vector3(-18.000,1.700,0.400)]],"cast":[{"path":[[-3.00,-32.900,.45],[7.00,-23.400,.45]],"clips":[[-6.2000,"nagi_under"],[0.7333,"nagi_shut"],[2.3333,"nagi_folded"]],"own":true,"shade":1,"tint":"3d4a68","lit":.12,"hand":Vector3(0.,1.24,.25)},{"path":[[-3.00,-25.2,-1.35],[7.00,-33.7,-1.7]],"clips":[[-3.0000,"girl_folded"],[1.2667,"girl_open"],[2.8667,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[-3.00,-19.5,1.1],[7.00,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[-3.00,-22.,-.6],[7.00,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-3.00,-24.,-.2],[7.00,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"b03":{"clock":55.60,"fov":60.,"focus":4.,"depth":7.,"blur":.03,"glow":.55,"pov":true,"wet":true,"take":[[0.,Vector3(-27.400,1.600,0.450),Vector3(-19.000,1.700,0.400)],[1.2,Vector3(-27.100,1.600,0.800),Vector3(-23.000,1.700,3.400)],[2.2,Vector3(-26.920,1.600,1.600),Vector3(-26.700,1.750,5.000)],[3.,Vector3(-26.880,1.600,2.550),Vector3(-26.850,1.650,6.000)]],"cast":[{"path":[[-6.00,-25.2,-1.35],[4.00,-33.7,-1.7]],"clips":[[-6.0000,"girl_folded"],[-1.7333,"girl_open"],[-0.1333,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[-6.00,-19.5,1.1],[4.00,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[-6.00,-22.,-.6],[4.00,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-6.00,-24.,-.2],[4.00,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"b04":{"clock":58.60,"fov":44.,"focus":3.2,"depth":2.,"blur":.05,"glow":.45,"wet":true,"inside":true,"take":[[0.0,Vector3(-27.45,1.2,6.7),Vector3(-26.8,1.3,3.0)],[1.5,Vector3(-27.35,1.2,6.4),Vector3(-26.8,1.3,3.0)]],"cast":[{"path":[[0.,-26.88,2.45],[1.5,-26.86,3.3]],"clips":[[0.,"nagi_folded"]],"own":true},{"path":[[-9.00,-25.2,-1.35],[1.00,-33.7,-1.7]],"clips":[[-9.0000,"girl_folded"],[-4.7333,"girl_open"],[-3.1333,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[-9.00,-19.5,1.1],[1.00,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[-9.00,-22.,-.6],[1.00,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-9.00,-24.,-.2],[1.00,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}]},
+	"b05":{"clock":60.10,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.880,1.600,2.750),Vector3(-26.850,1.700,6.400)],[1.0,Vector3(-26.860,1.600,3.500),Vector3(-26.850,1.600,7.500)],[2.,Vector3(-26.880,1.600,4.300),Vector3(-26.600,1.450,8.600)],[3.,Vector3(-27.100,1.600,4.850),Vector3(-26.200,1.420,7.600)]],"cast":[]},
+	"b06":{"clock":63.10,"fov":46.,"focus":2.2,"depth":2.6,"blur":.05,"glow":.3,"inside":true,"thin":.26,"take":[[0.0,Vector3(-24.1,1.62,5.55),Vector3(-27.4,1.3,5.2)],[2.25,Vector3(-24.1,1.62,5.65),Vector3(-28.2,1.3,5.2)]],"cast":[{"path":[[0.,-27.2,4.9],[2.25,-29.3,4.9]],"clips":[[0.,"nagi_folded"]],"own":true}],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
+	"b07":{"clock":65.35,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[10.6,Vector3.ZERO,Vector3.ZERO]],"cast":[]},
+	"b08":{"clock":75.95,"fov":58.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.45,"inside":true,"take":[[0.,Vector3(-27.870,5.600,5.180),Vector3(-27.500,4.900,8.600)],[2.25,Vector3(-27.770,5.500,5.280),Vector3(-27.300,4.750,8.600)]],"cast":[{"path":[[0.,-29.2,9.3],[2.25,-27.7,9.35]],"clips":[[0.,"nagi_folded"]],"own":true,"y":3.5}]},
+	"b09":{"clock":78.20,"fov":62.,"focus":5.,"depth":8.,"blur":.03,"glow":.45,"pov":true,"inside":true,"wet":true,"dawn":[1.8,5.2],"take":[[0.0,Vector3(-27.7,5.1,8.4),Vector3(-27.0,5.0,4.2)],[1.6,Vector3(-27.55,5.1,6.1),Vector3(-26.6,4.8,3.0)],[2.5,Vector3(-26.72,5.1,5.1),Vector3(-27.2,4.4,1.5)],[3.75,Vector3(-26.65,5.0,3.62),Vector3(-30.6,0.9,-0.5)]],"cast":[{"path":[[-12.50,-25.2,-1.35],[-2.50,-33.7,-1.7]],"clips":[[-12.5000,"girl_folded"],[-8.2333,"girl_open"],[-6.6333,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[-12.50,-19.5,1.1],[-2.50,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[-12.50,-22.,-.6],[-2.50,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-12.50,-24.,-.2],[-2.50,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"b10":{"clock":81.95,"fov":40.,"focus":9.,"depth":10.,"blur":.04,"glow":.6,"wet":true,"dawn":[-1.95,1.45],"take":[[0.0,Vector3(-28.7,2.5,-1.3),Vector3(-26.4,4.75,4.6)],[3.75,Vector3(-37.6,2.0,-1.6),Vector3(-27.4,3.1,3.2)]],"cast":[{"path":[[0.,-26.62,4.62]],"clips":[[0.,"nagi_gaze"]],"turn":3.3,"y":3.5},{"path":[[-16.25,-25.2,-1.35],[-6.25,-33.7,-1.7]],"clips":[[-16.2500,"girl_folded"],[-11.9833,"girl_open"],[-10.3833,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},{"path":[[-16.25,-19.5,1.1],[-6.25,-29.0,1.2]],"clips":[[-9.,"coat_walk"]]},{"path":[[-16.25,-22.,-.6],[-6.25,-12.5,-.6]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-16.25,-24.,-.2],[-6.25,-14.5,-.2]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
 	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[],"lamps":[[Vector3(-41.2,1.5,.9),"ffc288",.75,2.9],[Vector3(-39.2,1.9,-2.2),"8fb4f0",1.3,3.4],[Vector3(-37.9,2.3,-1.7),"ffb878",1.2,3.2]]},
 	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-28.7,1.2,.4),Vector3(-19.9,5.0,.4)],[2.4,Vector3(-26.1,2.1,.4),Vector3(-15.,4.5,.4)]],"cast":[]},
 	# 닫는 컷: 지붕 밑에서 비 오는 바깥을 내다본다. 한 사람이 우산을 펴며 나간다
 	"out":{"clock":49.6,"rain":1.6,"fov":40.,"focus":6.5,"depth":5.,"blur":.06,"glow":.6,"wet":true,"take":[[0.,Vector3(-22.6,.55,.9),Vector3(-36.,2.0,-.3)],[3.4,Vector3(-23.6,.75,.9),Vector3(-36.,2.15,-.3)]],
-		"cast":[{"path":[[0.,-28.2,-.35],[6.,-33.3,-.5]],"clips":[[0.,"girl_folded"],[.9,"girl_under"]],"shade":1,"tint":"85735e","lit":.12,"open":.9}],
+		"cast":[{"path":[[0.,-28.2,-.35],[6.,-33.3,-.5]],"clips":[[0.,"girl_folded"],[.5333,"girl_open"],[2.1333,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12}],
 		"lamps":[[Vector3(-26.4,1.7,-2.3),"ffa24a",2.0,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.0,4.5],[Vector3(-31.4,2.8,.8),"8fb0ea",1.8,5.5],[Vector3(-37.,3.,-1.6),"ffb070",1.6,4.5]]},
-	# 빗속의 우산. 등 뒤에서 낮게 따라가다 처마 밑에 들면 우산을 접는다. 마주 오던 사람은 나가면서 편다
-	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-39.7,.42,1.05),Vector3(-27.2,2.35,.45)],[5.2,Vector3(-35.2,.62,1.0),Vector3(-22.7,2.55,.45)]],
-		"cast":[{"path":[[0.,-33.6,.45],[6.,-27.9,.45]],"clips":[[0.,"nagi_under"],[5.3,"nagi_folded"]],"shade":1,"tint":"3d4a68","lit":.12,"fold":4.05,"hand":Vector3(0.,1.24,.25)},
-			{"path":[[0.,-28.0,-1.75],[6.,-33.1,-1.9]],"clips":[[0.,"girl_folded"],[1.35,"girl_under"]],"shade":1,"tint":"85735e","lit":.12,"open":1.35},
+	# 빗속의 우산. 등 뒤에서 낮게 따라간다. 우산은 다음 컷에서 접혀 있다(등 뒤에서 접으면 고깔처럼 보임). 마주 오던 사람은 나가면서 편다
+	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-38.1,.42,1.05),Vector3(-25.6,2.35,.45)],[5.2,Vector3(-33.6,.62,1.0),Vector3(-21.1,2.55,.45)]],
+		"cast":[{"path":[[0.,-32.0,.45],[6.,-26.3,.45]],"clips":[[0.,"nagi_under"],[2.6667,"nagi_shut"],[4.2667,"nagi_folded"]],"own":true,"shade":1,"tint":"3d4a68","lit":.12},
+			{"path":[[0.,-26.6,-1.55],[6.,-31.7,-1.7]],"clips":[[0.,"girl_folded"],[1.6,"girl_open"],[3.2,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12},
 			{"path":[[0.,-28.4,2.7]],"clips":[[0.,"suit_idle"]],"turn":-1.2}],
-		"lamps":[[Vector3(-32.2,1.9,.9),"ffb878",1.5,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"ffc890",1.3,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
+		"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"f4dcc0",1.0,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
 	# 라멘집 앞에 멈춰 올려다본다. 길 건너에서 천천히 다가간다
 	"front":{"clock":60.,"fov":42.,"focus":5.6,"depth":3.2,"blur":.07,"glow":.5,"shut":true,"take":[[0.,Vector3(-28.3,1.28,-2.75),Vector3(-27.5,1.98,4.2)],[4.2,Vector3(-27.3,1.36,-2.0),Vector3(-26.95,2.02,4.2)]],
 		"cast":[{"path":[[0.0,-30.079,1.35],[2.133,-28.02,1.49],[2.275,-27.889,1.49],[2.417,-27.795,1.49],[2.558,-27.739,1.49],[2.7,-27.72,1.49]],"clips":[[0.,"nagi_folded"],[2.131,"nagi_stop"],[2.698,"nagi_gaze"]],"turn":.12,"own":true}],
 		"lamps":[[Vector3(-27.1,2.35,3.1),"ffb064",1.1,3.2],[Vector3(-28.35,2.3,3.2),"ff8a4a",.35,2.],[Vector3(-25.1,2.3,3.2),"ff5a30",1.1,2.4],[Vector3(-28.6,1.9,-.1),"ffbe84",1.1,3.2],[Vector3(-29.8,2.8,.6),"7ea2e0",1.0,4.]]},
 	# 내 눈으로 천을 걷고 들어간다
-	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.95,1.6,5.2),Vector3(-26.4,1.42,8.6)]]},
+	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.9,1.6,4.66),Vector3(-26.4,1.42,8.6)]]},
 	"flags":{"clock":49.6,"fov":31.,"focus":22.,"depth":44.,"blur":.02,"take":[[0.,Vector3(-31.4,1.5,.4),Vector3(-16.4,4.05,.4)],[4.,Vector3(-30.,1.5,.4),Vector3(-15.,4.05,.4)]],"lamps":[[Vector3(-20.5,4.6,.4),"ffd6a0",1.5,6.],[Vector3(.4,4.6,.4),"ffd6a0",1.8,6.],[Vector3(21.4,4.6,.4),"ffd6a0",1.8,6.]]},
 	"street":{"clock":49.6,"fov":24.,"focus":16.,"depth":9.,"blur":.08,"take":[[0.,Vector3(-39.,1.35,.9),Vector3(-10.,2.2,.4)],[4.,Vector3(-37.,1.35,.9),Vector3(-9.,2.2,.4)]]},
 	"ramen":{"clock":31.,"fov":46.,"focus":6.,"depth":3.,"blur":.09,"take":[[0.,Vector3(-28.6,1.25,-2.7),Vector3(-27.6,1.95,4.2)],[4.,Vector3(-26.2,1.25,-2.7),Vector3(-26.4,1.95,4.2)]]},
 	"noodle":{"clock":32.05,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[4.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
 	"bowl":{"clock":32.,"fov":44.,"focus":1.7,"depth":1.2,"blur":.09,"glow":.5,"take":[[0.,Vector3(-26.45,1.5,6.7),Vector3(-24.95,1.40,5.2)],[4.,Vector3(-26.4,1.5,6.4),Vector3(-24.9,1.40,5.1)]],"lamps":[[Vector3(-25.5,2.0,5.4),"ffb868",.6,2.2],[Vector3(-24.6,1.6,4.5),"7ea2dc",.7,2.2]]},
 	"counter":{"clock":34.,"fov":42.,"focus":2.6,"depth":1.6,"blur":.1,"take":[[0.,Vector3(-27.5,1.5,7.6),Vector3(-25.6,1.35,5.6)],[4.,Vector3(-27.4,1.5,7.2),Vector3(-25.6,1.35,5.4)]]},
-	"upstairs":{"clock":40.,"fov":50.,"focus":5.,"depth":3.,"blur":.08,"take":[[0.,Vector3(-28.6,4.75,10.6),Vector3(-26.9,4.35,5.)],[4.,Vector3(-28.,4.75,10.6),Vector3(-26.6,4.35,5.)]]},
+	"upstairs":{"clock":40.,"fov":58.,"focus":3.6,"depth":3.6,"blur":.05,"glow":.45,"ease":true,"take":[[0.,Vector3(-27.87,4.95,5.18),Vector3(-27.02,5.65,8.60)],[3.2,Vector3(-27.77,5.50,5.28),Vector3(-26.97,4.75,8.60)]]},
 	"taiyaki":{"clock":25.,"fov":38.,"focus":1.9,"depth":1.,"blur":.1,"take":[[0.,Vector3(-20.4,1.5,-1.7),Vector3(-19.2,1.12,-3.7)],[3.,Vector3(-19.9,1.45,-1.8),Vector3(-19.1,1.12,-3.7)]]},
 	"skewer":{"clock":16.,"fov":33.,"focus":2.5,"depth":1.5,"blur":.10,"glow":.4,"sparks":Vector3(16.35,1.12,4.25),"take":[[0.,Vector3(17.75,1.42,1.95),Vector3(16.45,1.38,4.3)],[4.,Vector3(17.35,1.42,2.1),Vector3(16.4,1.38,4.3)]],"lamps":[[Vector3(16.35,1.35,3.95),"ff7a2c",.22,1.6],[Vector3(18.3,2.3,2.0),"7a9ad0",1.0,2.6]]},
 	"book":{"clock":30.,"fov":52.,"focus":5.,"depth":3.,"blur":.06,"take":[[0.,Vector3(13.9,1.6,-4.4),Vector3(14.4,1.4,-7.6)],[3.,Vector3(13.9,1.6,-5.),Vector3(14.5,1.3,-7.6)]]},
@@ -43,6 +54,10 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 	while k<take.size()-2 and t>take[k+1][0]: k += 1
 	var u := smoothstep(0.,1.,clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)) if cut.get("ease",false) else clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)
 	town.eye.fov = cut.fov
+	if mitt: mitt.visible = false
+	if cut.has("stairs"):
+		climb(town,t)
+		return
 	if cut.get("pov",false):      # 걷는 눈: 매듭을 둥글게 잇고 걸음마다 조금 오르내린다
 		var tape: RefCounted = load("res://pixel/Film.gd").new()
 		tape.lens = cut.fov
@@ -50,6 +65,60 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 		return
 	town.eye.position = take[k][1].lerp(take[k+1][1],u)
 	town.eye.look_at(take[k][2].lerp(take[k+1][2],u))
+
+# 라멘집 계단 열다섯 단을 자르지 않고 오르는 눈(사용자 2026-12-31 "올라가는 모션을 빼지 말라고"). 한 단에 .52초.
+# 발을 디디면 조금 가라앉았다가 밀어 올리고, 좌우로 무게가 옮고, 도는 자리에서는 고개가 몸보다 먼저 간다
+const TREAD := .52
+const TURN_IN := 1.3
+func climb(town: Control,t: float) -> void:
+	var q := clampf((t-TURN_IN)/TREAD,0.,15.)
+	var p := q-floorf(q)
+	var ease_ := smoothstep(0.,1.,clampf(t/TURN_IN,0.,1.))
+	var off := smoothstep(0.,1.,clampf((t-TURN_IN-15.*TREAD)/1.3,0.,1.))
+	var on := 1. if q>0. and q<15. else 0.
+	var at := Vector3(lerpf(-29.15,-29.48,ease_),1.6,lerpf(4.86,5.15,ease_))
+	at.z += .25*(floorf(q)+lerpf(p,smoothstep(0.,1.,p),.45))
+	at.y += 3.5/15.*(floorf(q)+smoothstep(.14,.92,p))-.030*sin(PI*clampf(p/.34,0.,1.))*on
+	at.x += .026*sin(PI*q)*on
+	at += Vector3(.42,0,.42)*off
+	at.y += .014*sin(t*TAU*1.8)*(1.-on)
+	var turn := lerpf(-1.25,0.,smoothstep(0.,.95,t))+1.95*smoothstep(TURN_IN+13.4*TREAD,TURN_IN+15.*TREAD+1.2,t)
+	var lift := .30*smoothstep(.1,.8,t)-.20*smoothstep(1.2,2.4,t)+.12*smoothstep(4.2,5.6,t)-.24*smoothstep(7.2,9.0,t)      # 위를 한 번 보고, 디딜 단을 보고, 끝에서 방을 본다
+	lift += .012*sin(TAU*(p-.1))*on
+	town.eye.position = at
+	town.eye.basis = Basis.looking_at(Vector3(sin(turn)*cos(lift),sin(lift),cos(turn)*cos(lift)))*Basis(Vector3.BACK,.009*sin(PI*q)*on)
+	rail(town,at,q,t)
+
+# 난간을 짚는 오른손. 두 단에 한 번 앞을 새로 쥐고, 쥔 동안에는 그 자리에 있어 몸이 손을 지나간다
+var mitt: MeshInstance3D
+func rail(town: Control,at: Vector3,q: float,t: float) -> void:
+	if mitt==null:
+		var size_in: Vector2 = town.extent("hand")/Vector2(4,1)
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		town.face("hand",Vector3(-size_in.x*.5,.125,0),Vector3.RIGHT,Vector3.DOWN,size_in,Vector2.ZERO,tool,Vector2i.ONE,true)
+		mitt = MeshInstance3D.new()
+		mitt.mesh = tool.commit()
+		mitt.material_override = town.skin("hand")
+		mitt.layers = 4|8|16
+		mitt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mitt.extra_cull_margin = 1.
+		town.stage.add_child(mitt)
+	const AHEAD := .80
+	var lap := minf(floorf(q/2.),5.)
+	var c := q/2.-lap
+	var go := smoothstep(.70,1.,c) if lap<5. else 0.      # 여섯째로 쥔 자리가 마지막. 그다음은 기둥이라 손을 뗀다
+	var z := 5.15+.5*(lap+go)+AHEAD
+	var far := smoothstep(TURN_IN-.45,TURN_IN,t)*(1.-smoothstep(11.1,12.1,q))      # 처음에 뻗고, 위의 기둥에 닿기 전에 떼어 내린다
+	var grip := Vector3(-29.89,.92+(z-5.3)*.972+.03+.07*sin(PI*go)*(1. if go<1. else 0.),z)
+	var elbow := at+Vector3(-.25,-.52,.04)
+	grip = (elbow+Vector3(-.05,-.35,.1)).lerp(grip,far)
+	var up := (grip-elbow).normalized()
+	var face_ := (at+Vector3(0,.15,-.1)-grip)
+	face_ = (face_-up*face_.dot(up)).normalized()
+	mitt.visible = far>.02
+	mitt.global_transform = Transform3D(Basis(up.cross(face_),up,face_),grip+face_*.03)
+	mitt.set_instance_shader_parameter("cell_at",Vector2(1 if (go>.05 and go<.9) or far<.9 else 3,0))
 
 func lens(town: Control,cut: Dictionary) -> void:
 	var a := CameraAttributesPractical.new()
@@ -66,6 +135,7 @@ func lens(town: Control,cut: Dictionary) -> void:
 # 컷마다 세우는 것: 우산 든 사람, 등, 웅덩이, 불티
 var set_: Node3D
 var actors: Array = []
+var now_: Dictionary      # 지금 찍는 컷
 func dress(town: Control,cut: Dictionary) -> void:
 	if set_: set_.queue_free()
 	for a: Array in actors:
@@ -74,9 +144,17 @@ func dress(town: Control,cut: Dictionary) -> void:
 	actors = []
 	set_ = Node3D.new()
 	town.stage.add_child(set_)
+	for f in guests: town.passers.drop(f[0])
+	guests = []
 	for k: Dictionary in cut.get("cast",[]):
+		var as_: Array = GUESTS.get(k.clips[0][1],[])
+		if as_ and town.passers:      # 장마철 옷의 새 행인(Passers.gd)이 같은 길을 걷는다
+			guests.append([town.passers.place(as_[0],as_[1],as_[2],as_[3].duplicate(),Vector2.ZERO,0.),k])
+			continue
 		var node: MeshInstance3D = town.actor(k.clips[0][1],Vector3(k.path[0][1],0,k.path[0][2]),0.)
-		actors.append([node,k,shade_(town,k) if k.has("shade") else []])
+		var brolly: Array = Brolly.make(town,k.tint,1.+k.lit*5.) if k.has("shade") else []
+		if brolly: set_.add_child(brolly[0])
+		actors.append([node,k,brolly,tread()])
 	for k: Array in cut.get("lamps",[]):
 		var l := OmniLight3D.new()
 		l.position = k[0]
@@ -85,6 +163,12 @@ func dress(town: Control,cut: Dictionary) -> void:
 		l.omni_range = k[3]
 		l.light_volumetric_fog_energy = .8
 		set_.add_child(l)
+	if town.passers:
+		town.passers.off = cut.has("cast")
+		if cut.has("cast"):
+			for f in town.passers.folk.duplicate():
+				if not guests.any(func(g: Array) -> bool: return g[0]==f): town.passers.drop(f)
+		if squall: town.set_meta("wind",squall)
 	if cut.has("cast"):
 		for w: Node3D in town.walkers:
 			w.set_meta("lane",80.)
@@ -131,57 +215,63 @@ func pour(town: Control,cut: Dictionary) -> void:
 		squall.survey(Rect2(-62,-18,64,36),[[Rect2(-29.4,-3.4,31.4,7.7),7.]])      # 상점가의 유리 지붕
 	squall.pour({"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"caps":actors.filter(func(a: Array) -> bool: return not a[2].is_empty()).map(func(a: Array) -> Node3D: return a[2][0])})
 
+# 비가 개며 해가 드는 정도(0 비, 1 노을). 하늘, 해, 안개, 빗줄기가 한 컷 안에서 함께 바뀐다
+func brighten(town: Control,u: float) -> void:
+	RenderingServer.global_shader_parameter_set("px_gloom",1.-u)
+	var sun: DirectionalLight3D = town.sunlight
+	sun.light_color = Color("86a0cc").lerp(Color("ffb884"),smoothstep(.15,.6,u))
+	sun.light_energy = lerpf(.07,2.,u*u)
+	sun.shadow_enabled = u>.02
+	sun.light_volumetric_fog_energy = lerpf(.3,1.1,u)
+	town.mood.volumetric_fog_albedo = Color("b9c6da").lerp(Color("e6d6cc"),u)
+	town.mood.volumetric_fog_emission = Color("0b0f18").lerp(Color("15131a"),u)
+	if squall: for node: Node in squall.get_children():
+		if node is MultiMeshInstance3D: node.multimesh.visible_instance_count = roundi(node.multimesh.instance_count*clampf(1.-u*1.25,0.,1.))
+
 func fall(town: Control,t: float) -> void:
+	if town.gloomy: brighten(town,smoothstep(now_.dawn[0],now_.dawn[1],t) if now_.has("dawn") else 0.)
 	for mat: ShaderMaterial in town.skins.values()+town.extra:
 		if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
 	if squall: squall.tick(t+20.,actors.filter(func(a: Array) -> bool: return not a[2].is_empty() and a[2][0].visible).map(func(a: Array) -> Vector3: return a[2][0].global_transform*Vector3(0,.74,0)))
 
-# 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 여덟 벌을 만들어 두고 하나만 보인다
-func shade_(town: Control,k: Dictionary) -> Array:
-	var hand: Node3D = load("res://pixel/shops/Umbrella.gd").new()
-	var all := Node3D.new()
-	set_.add_child(all)
-	var steps := []
-	var mats := []
-	for inner: bool in [false,true]:
-		var mat: ShaderMaterial = town.skin("re_umi" if inner else "re_um").duplicate()
-		var c := Color(k.tint).srgb_to_linear()
-		mat.set_shader_parameter("shine",0.)
-		mat.set_shader_parameter("tint",Vector3(c.r,c.g,c.b)*(1.5 if inner else 1.9))
-		mat.set_shader_parameter("open_sky",1.+k.lit*5.)
-		mats.append(mat)
-	for n in 8:
-		var shut := smoothstep(0.,1.,n/7.)
-		var one := Node3D.new()
-		all.add_child(one)
-		steps.append(one)
-		for inner: bool in [false,true]:
-			var tool := SurfaceTool.new()
-			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-			hand.cone(tool,Vector3(0,.88,0),Vector3.DOWN,lerpf(.62,.055,shut),lerpf(.27,.64,shut),inner,16,lerpf(.07,.3,shut))
-			var node := MeshInstance3D.new()
-			node.mesh = tool.commit()
-			node.material_override = mats[int(inner)]
-			one.add_child(node)
-	hand.free()
-	var stick := MeshInstance3D.new()
-	var rod := BoxMesh.new()
-	rod.size = Vector3(.022,1.10,.022)
-	stick.mesh = rod
-	stick.position.y = .36
-	stick.material_override = town.skin("wg_dark")
-	all.add_child(stick)
-	for hook: Array in [[Vector3(0,-.20,-.022),Vector3(.026,.024,.066)],[Vector3(0,-.18,-.052),Vector3(.026,.05,.022)]]:      # 구부러진 손잡이
-		var bit := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = hook[1]
-		bit.mesh = box
-		bit.position = hook[0]
-		bit.material_override = town.skin("wg_dark")
-		all.add_child(bit)
-	return [all,steps]
+# 발밑의 옅은 그늘. 없으면 젖은 바닥에서 사람이 떠 보인다
+func tread() -> MeshInstance3D:
+	var img := Image.create(24,24,false,Image.FORMAT_RGBA8)
+	for y in 24: for x in 24:
+		var d := Vector2(x-11.5,y-11.5).length()/12.
+		img.set_pixel(x,y,Color(.015,.014,.02,.72*pow(clampf(1.-d,0.,1.),.8)))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	var out := MeshInstance3D.new()
+	out.mesh = PlaneMesh.new()
+	out.mesh.size = Vector2(.62,.5)
+	out.material_override = m
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	set_.add_child(out)
+	return out
+
+const Brolly := preload("res://pixel/Brolly.gd")
+var grips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/brolly.json"))
+
+# 옛 행인의 길을 걷는 새 행인 [몸, 머리, 옷, 든 것]
+const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dress","yf_long",0,["tote",-1]],"student_walk":["student","ym_mess",0,["pack",-1]]}
+var guests: Array = []
+func stroll(town: Control,t: float) -> void:
+	for g: Array in guests:
+		var f: RefCounted = g[0]
+		var a: Array = g[1].path[0]
+		var b: Array = g[1].path[-1]
+		var way := Vector2(b[1]-a[1],b[2]-a[2])
+		f.at = Vector2(a[1],a[2])+way*((t-a[0])/(b[0]-a[0]))      # 길의 끝을 지나서도 같은 걸음으로 간다
+		f.vel = way/(b[0]-a[0])
+		f.heading = atan2(way.x,way.y)
+		f.phase = f.vel.length()*(t-a[0])/(float(town.passers.book.bodies[f.body].step)*f.size_)+f.rank
 
 func walk(town: Control,t: float) -> void:
+	stroll(town,t)
 	for a: Array in actors:
 		var k: Dictionary = a[1]
 		var p: Array = k.path
@@ -191,24 +281,23 @@ func walk(town: Control,t: float) -> void:
 		var to: Array = p[mini(i+1,p.size()-1)]
 		var u := clampf((t-from[0])/maxf(to[0]-from[0],.01),-1.,1.) if p.size()>1 else 0.
 		var way := Vector2(to[1]-from[1],to[2]-from[2])
-		a[0].position = Vector3(from[1],0,from[2])+Vector3(way.x,0,way.y)*u
+		a[0].position = Vector3(from[1],k.get("y",0.),from[2])+Vector3(way.x,0,way.y)*u
 		var heading := atan2(way.x,way.y) if way.length()>.01 else 0.
 		if k.has("turn") and (p.size()==1 or t>=p[-1][0]): heading = lerp_angle(heading,k.turn,1. if p.size()==1 else smoothstep(0.,.5,t-p[-1][0]))
 		a[0].set_meta("heading",heading)
+		a[3].position = a[0].position+Vector3(0,.028,0)
+		if k.has("y"): a[0].layers = 16      # 라멘집 2층의 등은 이 층만 비춘다
 		var clip: Array = k.clips[0]
 		for c: Array in k.clips: if t>=c[0]: clip = c
 		town.play(a[0],clip[1],t-clip[0] if k.get("own",false) else -1.)      # own: 동작마다 첫 장부터(발이 땅에서 미끄러지지 않게)
 		if a[2]:
-			var shut := 0.
-			if k.has("fold"): shut = clampf((t-k.fold)/.62,0.,1.)
-			if k.has("open"): shut = 1.-clampf((t-k.open-.05)/.5,0.,1.)
-			for n in 8: a[2][1][n].visible = n==roundi(shut*7.)
-			a[2][0].visible = clip[1].ends_with("_under")
-			var turn := Basis(Vector3.UP,heading)
-			var lean := Basis(Vector3.BACK,.02+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(-.03,.25,shut))
-			var tip: Basis = squall.lean(t+20.,1.-shut) if squall else Basis()      # 비가 날아오는 쪽으로 기울인다
-			var hand: Vector3 = k.get("hand",Vector3(.265,1.24,.19))
-			a[2][0].transform = Transform3D(tip*turn*lean,a[0].position+turn*Vector3(hand.x,hand.y+.012*sin(town.clock*12.)-.05*shut,hand.z))
+			# 손 그림과 같은 표(tools/pixel/own/reel.py 의 table)에서 우산의 자리, 방향, 접힌 정도를 읽는다
+			var rows: Array = grips.get(clip[1],[])
+			a[2][0].visible = not rows.is_empty()
+			if rows.is_empty(): continue
+			var beat: float = (t-clip[0] if k.get("own",false) else town.clock)*30.
+			var g: Array = rows[posmod(int(beat+.001),rows.size())]
+			Brolly.stand(a[2],a[0].position,heading,Vector3(g[0],g[1],g[2]),Vector3(g[3],g[4],g[5]),g.slice(6),(func(held: float) -> Basis: return squall.lean(t+20.,held)) if squall else Callable())
 
 var soaked := false
 func puddles(town: Control) -> void:
@@ -248,10 +337,6 @@ func sparks(at: Vector3) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_.add_child(node)
 
-func quiet(town: Control) -> void:
-	for shop in town.shops:
-		if "folk" in shop and shop.folk and shop.folk.hint: shop.folk.hint.hide()
-
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
@@ -264,19 +349,21 @@ func play(town: Control,args: PackedStringArray) -> void:
 		var first := int(span[0])
 		var last := int(span[-1])
 		RenderingServer.render_loop_enabled = false
+		now_ = cut
 		lens(town,cut)
 		dress(town,cut)
 		# 문과 방, 사람이 자리를 잡게 앞의 한 걸음 반을 그리지 않고 흘린다
-		town.clock = cut.clock+(first-45)/RATE
-		for i in range(first-45,last+1):
+		var early := 10 if "--quick" in OS.get_cmdline_user_args() else 45      # --quick: 콘티용 한 장
+		town.clock = cut.clock+(first-early)/RATE
+		var hop := 1
+		for arg: String in OS.get_cmdline_user_args(): if arg.begins_with("--hop="): hop = int(arg.trim_prefix("--hop="))      # 움직임만 볼 때 몇 장마다 하나씩
+		for i in range(first-early,last+1):
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
 			fall(town,i/RATE)
-			quiet(town)
-			var draw := i>=first-(8 if first==last else 5)
+			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
 			if draw: await RenderingServer.frame_post_draw
 			else: await town.get_tree().process_frame
-			quiet(town)
-			if i>=first: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])
+			if i>=first and (i-first)%hop==0: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])

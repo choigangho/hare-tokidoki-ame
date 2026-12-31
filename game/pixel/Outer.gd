@@ -279,13 +279,13 @@ func bank() -> void:
 	# 물러난 벽: 타일 위에 창을 끼웠다
 	money = load("res://pixel/Bank.gd").new()
 	money.build(plaza)
-	for x: float in [-38.4,-41.6]: town.lamp(Vector3(x,3.75,G-.7),"ffcf90",.55,3.2)
+	for x: float in [-38.4,-41.6]: town.lamp(Vector3(x,3.75,G-.7),"ffcf90",.35,3.2)
 	# 알림 상자와 그 위의 등, 구리 홈통, 벽을 타는 관
 	see.call("ot_case",-37.27,-36.03,1.22,2.12,Z-.14,true)
 	for k: Array in [[-37.31,-35.99,1.16,1.22],[-37.31,-35.99,2.12,2.18]]: town.crate("ot_bronze","ot_bronze",Vector3((k[0]+k[1])*.5,k[2],Z-.08),.15,PI,true,Vector2(k[1]-k[0],k[3]-k[2]))
 	for x: float in [-37.29,-36.01]: town.crate("ot_bronze","ot_bronze",Vector3(x,1.2,Z-.08),.15,PI,true,Vector2(.05,.95))
-	town.lamp(Vector3(-36.65,1.9,Z-.6),"ffe2b4",.5,2.2)
-	gooseneck(Vector3(-36.65,2.5,Z-.02),Vector3(0,0,-1),.9,3.4)
+	town.lamp(Vector3(-36.65,1.9,Z-.6),"ffe2b4",.22,2.2)
+	gooseneck(Vector3(-36.65,2.5,Z-.02),Vector3(0,0,-1),.3,3.0)
 	plaza.pole("ot_pipe",Vector3(-35.98,.0,Z-.10),Vector3(-35.98,E+.6,Z-.10),.045,10)
 	for y: float in [1.0,2.9,4.8]: spin("ot_iron",Vector3(-35.98,y,Z-.10),[[.046,.05],[.056,.05],[.056,0.],[.046,0.]],10)
 	plaza.pole("ot_iron",Vector3(-37.2,2.75,Z-.035),Vector3(-37.2,E,Z-.035),.014,6)

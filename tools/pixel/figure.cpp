@@ -80,7 +80,7 @@ static double one(const P& p, const double* prof, V q) {
 		V off = r - ab * t; d = (len(off) - (p.ra + (p.rb - p.ra) * t)) * shrink;
 		if (p.amp && d < .05) {
 			V R{p.rx, p.ry, p.rz}, F{p.fx, p.fy, p.fz}; double ang = std::atan2(dot(off, R), dot(off, F)), L = std::sqrt(l2);
-			double w = noise(t * L * p.freq + std::cos(ang) * 1.3 + p.seed, ang * 1.1 + 9 + p.seed * 3.1) - .5; d -= p.amp * w * 2;
+			double w = noise(t * L * p.freq + std::cos(ang) * 1.3 + p.seed, std::sin(ang) * 1.5 + 9 + p.seed * 3.1) - .5; d -= p.amp * w * 2;
 		}
 		return d;
 	}
@@ -92,8 +92,8 @@ static double one(const P& p, const double* prof, V q) {
 	double ang = std::atan2(x, z), m = std::sqrt(x * x / rx / rx + z * z / rz / rz), g = std::sqrt(x * x / rx / rx / rx / rx + z * z / rz / rz / rz / rz);
 	d = g > 1e-6 ? m * (m - 1) / g : -std::min(rx, rz);
 	if (p.amp && std::fabs(d) < .06) {
-		double w = p.pleat ? (std::sin(ang * p.freq + p.seed + 2.2 * noise(ang * 2 + p.seed, t * 2)) * .5 + noise(ang * 3 + 7, t * 3 + p.seed) - .5) * (p.pleat > 0 ? std::max(0., 1 - t * p.pleat) : 1)
-			: (noise(t * p.freq + std::cos(ang * 2) * .9 + p.seed, ang * 1.6 + p.seed * 3) - .5) * 2;
+		double w = p.pleat ? (std::sin(ang * p.freq + p.seed + 2.2 * noise(std::cos(ang) * 2 + p.seed, std::sin(ang) * 2 + t * 2)) * .5 + noise(std::cos(ang) * 3 + 7, std::sin(ang) * 3 + t * 3 + p.seed) - .5) * (p.pleat > 0 ? std::max(0., 1 - t * p.pleat) : 1)
+			: (noise(t * p.freq + std::cos(ang) * 1.6 + p.seed, std::sin(ang) * 1.8 + p.seed * 3) - .5) * 2;
 		d -= p.amp * w;
 	}
 	double cap = std::max(-y, y - h);
@@ -120,6 +120,8 @@ static double all(const Job& j, V q, int* mat) {
 	if (mat) *mat = bm;
 	return best;
 }
+static const char* shown = nullptr;      // 몸, 머리, 팔을 따로 찍을 때 보일 덩이. 가려진 덩이도 그늘은 드리운다
+extern "C" void only(const char* a) { shown = a; }
 extern "C" void shoot(const double* prims, int n, const double* prof, double yaw, int W, int H, int FOOT, double PPM, const double* sun, double* oz, double* on, int32_t* om, double* os) {
 	Job j{(const P*)prims, n, prof, std::cos(yaw), std::sin(yaw)}; double c = j.c, s = j.s;
 	auto back = [&](double X, double Y, double Z) { return V{X * c - Z * s, Y, X * s + Z * c}; };
@@ -131,7 +133,7 @@ extern "C" void shoot(const double* prims, int n, const double* prof, double yaw
 		int o = v * W + u; om[o] = -1; oz[o] = -9; double X = (u + .5 - W / 2.) / PPM, Y = (H - FOOT - v - .5) / PPM;
 		near_.clear(); id.clear();
 		bool any = false; double top = -9, low = 9;
-		for (int i = 0; i < n; i++) { const P& p = j.p[i]; double cx = p.bcx * c + p.bcz * s, cz = -p.bcx * s + p.bcz * c, dd = (X - cx) * (X - cx) + (Y - p.bcy) * (Y - p.bcy), r2 = p.br * p.br - dd, wide = p.br + .05; if (dd < wide * wide) { near_.push_back(p); id.push_back(i); } if (p.cut) continue; if (r2 > 0) { any = true; double r = std::sqrt(r2); top = std::max(top, cz + r); low = std::min(low, cz - r); } }
+		for (int i = 0; i < n; i++) { if (shown && !shown[i]) continue; const P& p = j.p[i]; double cx = p.bcx * c + p.bcz * s, cz = -p.bcx * s + p.bcz * c, dd = (X - cx) * (X - cx) + (Y - p.bcy) * (Y - p.bcy), r2 = p.br * p.br - dd, wide = p.br + .05; if (dd < wide * wide) { near_.push_back(p); id.push_back(i); } if (p.cut) continue; if (r2 > 0) { any = true; double r = std::sqrt(r2); top = std::max(top, cz + r); low = std::min(low, cz - r); } }
 		if (!any) continue;
 		Job jn{near_.data(), (int)near_.size(), prof, c, s}; double z = top + .001; int m = 0; bool hit = false;
 		for (int k = 0; k < 90 && z > low; k++) { double d = all(jn, back(X, Y, z), &m); if (d < .0012) { hit = true; m = id[m]; break; } z -= std::max(d * .62, .0008); }
