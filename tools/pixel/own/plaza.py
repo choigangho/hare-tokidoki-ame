@@ -15,17 +15,17 @@ def grid(c): H, W = c.a.shape; return np.mgrid[0:H, 0:W] / float(c.s)
 
 
 def ground():
-    # 잔돌을 박은 화강암 판. 90×45cm 를 어긋나게 깔았다
-    c = Canvas(115.2, 115.2, "s3", 8801); d = c.d
-    for j in range(8):
-        for i in range(-1, 4):
-            x, y = i * 28.8 + (14.4 if j % 2 else 0), j * 14.4; c.rect(x, y, 28.8, 14.4, d.choice(["s3", "s3", "s3", "s3", "s2"])); c.edge(x, y, 28.8, 14.4, "s4", "s1", .4)
-    H, W = c.a.shape; r = np.random.default_rng(5).random((H, W)); edge = np.zeros((H, W), bool)
+    # 잔돌을 박은 화강암 판. 원본 N295·N297 을 펴서 잰 75cm×1m 판이 지붕 밑 바닥(own/sato.py 의 pave)과 같은 줄로 이어진다
+    c = Canvas(96, 96, "s3", 8801); d = c.d; at = lambda i: (i * 24 + 3.2) % 96
+    for i in range(4):
+        for j in range(3):
+            y = j * 32 + (16 if i % 2 else 0); t = d.choice([0, 0, 0, -1]); [c.shift(x, v, 24, 32, t, np.random.default_rng(i * 9 + j).random((200, 150)) < .5) for x in (at(i), at(i) - 96) for v in (y, y - 96)]
+    H, W = c.a.shape; r = np.random.default_rng(5).random((H, W))
     c.a[(r > .90)] = STEP["s4"]; c.a[(r > .975)] = STEP["s5"]; c.a[(r < .11)] = STEP["s2"]; c.a[(r < .03)] = STEP["b2"]
-    for j in range(8):
-        c.rect(0, j * 14.4, 115.2, .34, "k3")
-        for i in range(4): c.rect((i * 28.8 + (14.4 if j % 2 else 0)) % 115.2, j * 14.4, .34, 14.4, "k3")
-    c.specks(0, 0, 115, 115, 90, -1, 4); c.save("pz_slab", .8)
+    for i in range(4):
+        c.rect(at(i), 0, .34, 96, "k3"); c.shift(at(i) + .34, 0, .17, 96, 1)
+        for j in range(3): [c.rect(x, (j * 32 + (16 if i % 2 else 0)), 24, .34, "k3") for x in (at(i), at(i) - 96)]
+    c.specks(0, 0, 96, 96, 70, -1, 4); c.save("pz_slab", .8)
     # 부채꼴로 깐 잔돌
     n = 96; c = Canvas(n, n, "s1", 8802); yy, xx = grid(c); R = 24.; out = np.full(yy.shape, -1.); ang = np.zeros(yy.shape)
     for j in range(-1, 10):
@@ -45,8 +45,20 @@ def ground():
     for i in range(6):
         x = i * 9.6; c.edge(x, 0, 9.6, 9.6, "o4", "o1", .34); [(c.rect(x + .8, y, 8, 1.1, "o4"), c.rect(x + .8, y + 1.1, 8, .5, "o1")) for y in (1.1, 3.4, 5.7, 7.6)]
     c.specks(0, 0, 57, 9, 60, -1, 3); c.save("pz_tact", .7)
-    # 도랑을 덮은 쇠살
-    c = Canvas(32, 16, "k0", 8805); [(c.rect(x, 0, .8, 16, "s3"), c.rect(x + .8, 0, .34, 16, "s1")) for x in np.arange(0, 32, 2.)]; [c.rect(0, y, 32, .67, "s4") for y in np.arange(.5, 16, 4.)]; c.rect(0, 0, 32, .9, "s2"); c.rect(0, 15.1, 32, .9, "s2"); c.specks(0, 0, 32, 16, 20); c.save("pz_grate")
+    # 점자 띠가 꺾이고 끝나는 자리의 점 판, 찻길 쪽의 흰 판
+    for name, k, hi, lo in (("pz_dots", "o3", "o4", "o1"), ("pz_dotw", "s5", "s6", "s3"), ("pz_dotc", "o4", "s6", "o2")):
+        c = Canvas(9.6, 9.6, k, 8807); yy, xx = grid(c); c.edge(0, 0, 9.6, 9.6, hi, lo, .34); u, v = xx % 1.92 - .96, yy % 1.92 - .96; q = np.hypot(u, v); c.a[(q < .66)] = STEP[lo]; c.a[np.hypot(u + .1, v + .1) < .52] = STEP[hi]
+        c.specks(0, 0, 9.6, 9.6, 12, -1, 3); c.save(name, .7)
+    # 도랑을 덮은 아연 쇠살: 길이로 굵은 살 일곱, 가로로 촘촘한 살, 1.1m 마다 한 장씩 테를 둘렀다
+    c = Canvas(70.4, 16, "k0", 8805)
+    [c.rect(x, 0, .34, 16, "b3") for x in np.arange(.4, 70, .92)]; [(c.rect(0, y, 70.4, .5, "s5"), c.rect(0, y + .5, 70.4, .34, "b2")) for y in np.arange(0, 15.9, 2.55)]
+    for x in (0, 35.2): c.rect(x, 0, .34, 16, "k0"); c.rect(x + .34, 0, .67, 16, "s5"); c.rect(x + 34.5, 0, .67, 16, "s4")
+    c.rect(0, 15.3, 70.4, .67, "s4"); c.specks(0, 0, 70, 16, 40); c.save("pz_grate", .5)
+    # 기둥 옆을 덮은 푸른 무늬 쇠판, 가겟집 쪽의 좁은 홈
+    c = Canvas(48, 24, "s2", 8808); yy, xx = grid(c)
+    for a, b in ((xx + yy, xx - yy), (xx - yy, xx + yy)): c.a[(a % 2.4 < .4) & (b % 2.4 < 1.3)] = STEP["b3"]
+    c.edge(0, 0, 48, 24, "b4", "k2", .34); c.shift(0, 0, 48, 24, -1, mottle(*c.a.shape, .03, .02, 4) > .62); c.specks(0, 0, 48, 24, 180, -1, 4); c.save("pz_check", .7)
+    c = Canvas(64, 8, "b1", 8809); [(c.rect(0, y, 64, .8, "s6"), c.rect(0, y + .8, 64, .34, "k1")) for y in (.2, 6.6)]; [c.rect(x, 1.4, .5, 5.2, "b2") for x in np.arange(0, 64, 1.6)]; c.save("pz_rail", .5)
     # 바닥 흰 글자와 줄. 닳아서 군데군데 벗겨졌다
     for name, w, h, words in (("pz_tomare", 66, 118, "止まれ"), ("pz_band", 118, 14, ""), ("pz_strip", 160, 5, "")):
         c = Canvas(w, h, None, 8806 + w); yy, xx = grid(c)

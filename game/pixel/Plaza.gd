@@ -119,26 +119,50 @@ func pave(title: String,ring: Array,y: float,walk := true) -> void:
 # ---- 바닥
 func ground() -> void:
 	# 쉼터의 잔돌 판. 큰길보다 한 뼘 못 되게 높다
-	pave("pz_slab",[Vector2(-38.3,-1.55),Vector2(-29.4,-1.55),Vector2(-29.4,5.4),Vector2(-38.3,5.4)],.012)
+	pave("pz_slab",[Vector2(-38.3,-1.55),Vector2(-28.9,-1.55),Vector2(-28.9,5.4),Vector2(-38.3,5.4)],.012)
 	pave("pz_slab",[Vector2(-52.,1.9),Vector2(-38.3,1.9),Vector2(-38.3,5.4),Vector2(-52.,5.4)],.012)
 	pave("pz_fan",[Vector2(-52.,-.62),Vector2(-38.3,-3.55),Vector2(-38.3,1.9),Vector2(-52.,1.9)],.012)
-	pave("pz_slab",[Vector2(-35.3,-1.75),Vector2(-29.4,-3.3),Vector2(-29.4,-1.55),Vector2(-35.3,-1.55)],.012)
+	pave("pz_slab",[Vector2(-35.3,-1.75),Vector2(-28.9,-3.44),Vector2(-28.9,-1.55),Vector2(-35.3,-1.55)],.012)
 	wall("pz_curb",Vector3(-52.,-.24,-.7),Vector3(-52.,-.24,5.4),.25)
 	# 어귀 앞을 지나 큰길로 나가는 아스팔트와 그 경계의 쇠살 도랑
 	pave("pz_tar",[Vector2(-36.,-10.1),Vector2(-28.7,-10.1),Vector2(-28.7,-3.4),Vector2(-35.1,-1.8)],.006)
 	var a := Vector3(-35.2,.018,-2.30)
 	var b := Vector3(-29.1,.018,-3.90)
 	var r := (b-a).normalized()
-	town.face("pz_grate",a,r,r.cross(Vector3.DOWN).normalized()*-1.,Vector2(a.distance_to(b),.5))
+	var down := r.cross(Vector3.DOWN).normalized()*-1.
+	# 원본 N295·N297: 기둥 앞까지는 아연 쇠살, 기둥 옆은 푸른 무늬 쇠판, 가겟집 쪽은 좁은 홈
+	town.face("pz_grate",a,r,down,Vector2(3.3,.5))
+	town.face("pz_check",a+r*3.3-down*.05,r,down,Vector2(1.5,.62))
+	town.face("pz_rail",a+r*4.8+down*.12,r,down,Vector2(a.distance_to(b)-4.8,.25))
 	# 큰길로 나가는 차가 서는 닳은 흰 줄. 사용자가 준 사진에는 글자 없이 이 줄만 있다
 	var cross := Vector3(.28,0,.96).normalized()
 	town.face("pz_band",Vector3(-34.25,.022,-4.15)-cross*1.5,cross,Vector3(-cross.z,0,cross.x),town.extent("pz_band"))
 	# 큰길 가장자리의 흰 줄
 	var d := Vector3(TO.x-FROM.x,0,TO.y-FROM.y).normalized()
 	for i in 3: town.face("pz_strip",Vector3(-37.2,.03-.02*i,-5.9)+d*5.*i,d,Vector3(-d.z,0,d.x),town.extent("pz_strip"))
-	# 노란 점자 띠
-	for k: Array in [[Vector3(-52.,.02,2.9),Vector3(1,0,0),17.],[Vector3(-35.,.02,2.9),Vector3(1,0,-.10).normalized(),5.7]]:
-		town.face("pz_tact",k[0],k[1],(k[1] as Vector3).cross(Vector3.UP)*-1.,Vector2(k[2],.3))
+	guide()
+	# 가게 앞 배수구가 지붕 밖으로도 잠깐 이어진다
+	town.face("fl_drain",Vector3(-36.2,.016,3.50),Vector3(1,0,-.05).normalized(),Vector3(.05,0,1).normalized(),Vector2(7.2,.09375))
+
+# 노란 점자 띠. 은행 앞을 따라 온 줄이 어귀 기둥 안쪽에서 직각으로 꺾여, 어귀를 가로질러 큰길 쪽 보도까지 이어진다(원본 N295·N297)
+const TURN := Vector2(-29.75,2.62)
+func guide() -> void:
+	strip(Vector2(-52.,3.05),TURN+Vector2(-.22,0))
+	square("pz_dots",TURN,.45)
+	square("fl_pit",TURN+Vector2(-.12,-.95),.5,.016)
+	strip(TURN+Vector2(0,-.22),Vector2(TURN.x,-3.42))
+	# 홈을 건너면 노란 판과 흰 판, 그다음은 난간 안쪽 보도를 따라간다
+	for k: Array in [["pz_dotc",-.30,-4.16],["pz_dotc",-.30,-4.46],["pz_dotw",0.,-4.16],["pz_dotc",.30,-4.16],["pz_dotc",.30,-4.46],["pz_dots",0.,-4.46]]: square(k[0],Vector2(TURN.x+k[1],k[2]),.3)
+	var way := [Vector2(TURN.x,-4.61),Vector2(-30.05,-6.2),Vector2(-30.1,-7.6),Vector2(-29.6,-8.9),Vector2(-28.75,-9.95)]
+	for i in way.size()-1: strip(way[i],way[i+1])
+
+func strip(p: Vector2,q: Vector2) -> void:
+	var d := (q-p).normalized()
+	var o := Vector2(-d.y,d.x)
+	town.face("pz_tact",Vector3(p.x-o.x*.15,.022,p.y-o.y*.15),Vector3(d.x,0,d.y),Vector3(o.x,0,o.y),Vector2(p.distance_to(q),.3))
+
+func square(title: String,mid: Vector2,wide: float,y := .023) -> void:
+	town.face(title,Vector3(mid.x-wide*.5,y,mid.y-wide*.5),Vector3.RIGHT,Vector3.BACK,Vector2(wide,wide))
 
 # ---- 대좌와 낮은 담
 func plinth() -> void:
