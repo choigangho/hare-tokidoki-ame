@@ -138,6 +138,7 @@
 - 지금 계절은 장마철. 겨울옷은 `passers.py` 의 `WINTER` 묶음에 따로 있다(`--winter`).
 - 다른 거리에서 쓰려면 `routes()` 의 gates(드나드는 길)·visits(들어갈 가게)·stands(구경할 자리)를 그 거리 것으로 채운다.
 - 켤 때: `--folk=사람수`, `--folk-seed=수`, `--no-folk`, `--folk-line`(줄 세워 보기), `--folk-list`(누가 어디 있는지).
+- 걸음은 `choose()` 가 열여섯 가지를 견주어 고른다. 동작은 `act`(bow·chat·wave·snap·pose·point·crouch)이고, 몸이 숙거나 앉는 그림은 `x_몸`, 팔은 `a_소매` 의 13~17 이다. `--folk-scene` 은 동상 앞 사진과 인사를 정해진 자리에서 시작한다(`folk_photo`, `folk_meet`).
 - 영상: `--fixed-fps 24 … -- --film 폴더 folk 0 169 --fps=24 --folk=80 --folk-seed=11`, 마당 쪽은 `folk_yard` 와 `--folk-seed=42`.
 
 ### 우산을 접고 펴는 사람(Brolly.gd)
@@ -152,6 +153,12 @@
 - 뼈대에서 가져오는 것은 치수와 자리뿐이다. 벽·기와·창틀·커튼·불빛·얼룩은 도트로 새로 짓는다. 본은 `homes/B2397.gd`(벽돌 이층집), `homes/B2391.gd`(크림색 집), 그림은 `draw.py office`(`of_*`).
 - 벽은 되풀이하는 무늬 대신 한 면을 통째로 그리고, 물자국이 창 밑과 처마 끝에서 흐르게 한다. 창 안의 방은 집 묶음 밖에 따로 세우고, 멀리서 보는 유리는 `glass(…, .16)` 처럼 비침을 옅게 한다.
 - 뼈대를 그대로 믿지 않는다. 집마다 원본 사진, 본편 뼈대, 지금 도트 가운데 나은 것을 고른다. 면이 엉키거나 방향이 원본과 다른 뼈대는 버리고, 지금 도트가 더 나은 집은 둔다(사용자, 12-31).
+- 겉과 창 안만 짓는 집은 `homes/Front.gd` 를 이어받는다(창, 방, 커튼, 갓등, 화분, 실외기, 안테나, 빨래, 집 앞 바닥). 켜 둘 방은 `begin()` 과 `finish()` 사이에서 짓는다. 본은 `homes/B2392.gd`(흰 찻집), `homes/B2388.gd`(문구점), 그림은 `draw.py front`(`fr_*`).
+- 본편의 골목 코드(Alley.gd)가 따로 짓는 집은 구운 목록(village.json)에 없어 도트 마을에서 빈터로 남는다. B2385·B2386·B2390 이 아직 비어 있다. 채울 때는 Village.gd 의 `build` 에 한 줄 더한다.
+
+### 집 색과 축대
+- 비탈 집의 벽과 지붕 색은 본편을 따른다. `python3 tools/pixel/coats.py` 가 `game/generated/Homes.glb` 에서 집마다 가장 넓은 색을 뽑아 `coats.json` 에 적고, `Slope.gd` 의 `paint()` 가 가장 가까운 그림을 고른다. 손으로 고르지 않는다.
+- 찻집 옆 축대는 `homes/B2391.gd` 의 `bank()`. `rock([[x,z,땅,꼭대기],…])` 로 어디든 같은 돌담을 쌓는다. 그 자리의 옛 흙 비탈은 `Village.gd` 의 `CUTS` 에 범위를 적어 뺀다. 돌 그림은 `own/white.py` 의 `masonry()`.
 
 ## 말풍선(Speech.gd, speech.gdshader, speech_looks.json)
 - 가게에 매이지 않는다. 거리에서는 `town.voices().say("할 말",사람마디,{"mouth":입의 자리,"head":입에서 정수리까지,"look":"suit"},town.clock)` 한 줄이면 뜬다. 다른 장면에서는 하나 만들어 `eye` 에 카메라를 맡기고 장마다 `tick(초, 시계)` 을 부른다.
@@ -166,3 +173,9 @@
 - **글**(사용자 2026-12-31): 채우려고 쓴 말은 띄우지 않는다. 한 줄마다 궁금해지거나, 둘러보게 되거나, 그 사람을 다시 보게 되어야 한다. 그럴 말이 없으면 몸짓만 둔다. 사람마다 사정 하나를 두고 줄을 이어 가며, 남의 말이 옆 사람의 말과 맞물리게 쓴다. 외침은 식당에서 주문을 부르는 정도(`loud` 1.3 안팎).
 - 켜고 끄기: `town.voices().on`, 실행할 때 `--no-say`, 홍보 컷은 `--say`. 말풍선은 깊이를 맨 앞으로 적어 뒤를 흐려도 또렷하다. 다만 앞을 흐리는 컷(`--reel`)에서는 아직 확인하지 않았다.
 - 보기: `-- --talk 폴더 orbit:0-212 seats:0-120 cards:0-89 wall:60 --gloom --lean --only=Umbrella,Ramen --no-village`. `cards` 는 아홉 사람을 한 장씩 남긴다. `chef:0-581:1` 은 주방장의 네 장면, `approach:0-200:1` 은 다가갔다 물러나는 컷이고, 끝의 숫자는 `seat` 이다.
+
+### 동상 뒤를 지나는 전철(Train.gd)
+- 모형과 움직임은 본편의 은색 전철(`world/buildings/Local.gd`)이고, 겉만 `train.gdshader` 로 도트를 입힌다. 선로는 도트 철길 위, 그 밖은 본편 선로를 옮긴 `train_line.json` 을 따른다.
+- `town.village.train.call_at(시각, 빠르기)`: 거리의 시계가 그 시각일 때 머리가 동상 뒤(x -37)를 지난다. 명령으로는 `--train=시각`. 시계만 보고 서므로 나눠 찍어도 이어진다. 놀 때는 108초마다 스스로 지나간다.
+- 가장 잘 보이는 자리는 `Film.gd` 의 `folk_photo`: `--film 폴더 folk_photo 0 226 2 --train=3.2 --folk-scene --fixed-fps 30`.
+- 바깥을 고치기 전에 본편을 같은 자리에서 먼저 찍어 본다: 도트 자리 (X,Y,Z) 는 본편의 x = X·.9285+Z·.3714+278.6, y = Y+3.28, z = −X·.3714+Z·.9285−78 이고, `game/tests/Shots.gd` 의 목록에 적어 `--near 45 --big .3 --size 640x360 --plain-detail --old-look` 로 켠다(클라우드에서 한 장까지 7분쯤).
