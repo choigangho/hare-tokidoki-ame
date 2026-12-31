@@ -1,33 +1,44 @@
-"""X 에 올릴 영상(Reel.gd)에만 나오는 사람: 우산을 손에 쥐고 걷기, 접은 빨간 우산을 들고 걷기, 서서 올려다보기. 펴진 우산은 Reel.gd 가 손 자리(HAND)에 세운다."""
+"""X 에 올릴 영상(Reel.gd)에만 나오는 사람: 우산을 손에 쥐고 걷기, 접은 우산을 들고 걷기, 서서 올려다보기. 펴진 우산은 Reel.gd 가 손 자리(HAND)에 세운다."""
 import people
 from people import walk, S_, V
 
-HAND = (.25, 1.19, .17)
-people.THINGS["umr"] = "a8322a"
+HAND = (.265, 1.24, .19)
+people.THINGS["umr"] = "39435a"; people.THINGS["grip"] = "4a3022"
 
 
-def red(f, ends, face):
-    """접어 든 빨간 종이우산"""
-    h = ends[1][0]; f.limb(h + V(0, .13, 0), h + V(0, .02, 0), .012, .012, "stick"); m = h + V(0, -.12, .02)
-    f.limb(h, m, .013, .038, "umr", .7, 4); f.limb(m, h + V(0, -.50, .07), .038, .026, "umr", .7, 5); f.limb(h + V(0, -.50, .07), h + V(0, -.62, .09), .012, .010, "stick")
+def tidy(f, ends, face):
+    """접어 든 짙은 남색 천우산. 손잡이는 구부러진 나무"""
+    h = ends[1][0]; f.limb(h + V(0, .07, 0), h + V(0, .0, 0), .011, .011, "grip"); f.limb(h + V(0, .07, 0), h + V(0, .095, -.03), .011, .011, "grip"); f.limb(h + V(0, .095, -.03), h + V(0, .065, -.055), .011, .010, "grip"); m = h + V(0, -.12, .02)
+    f.limb(h, m, .013, .038, "umr", .7, 4); f.limb(m, h + V(0, -.50, .07), .038, .026, "umr", .7, 5); f.limb(h + V(0, -.50, .07), h + V(0, -.62, .09), .007, .005, "steel")
 
 
 def under(t):
-    p = walk(t, (), .75); p["hands"] = (p["hands"][0], (HAND[0], HAND[1] + .010 * S_(t, 2), HAND[2])); p["nod"] = .02; p["lean"] = .04
+    p = walk(t, (), .75); p["hands"] = (p["hands"][0], (HAND[0], HAND[1] + .010 * S_(t, 2), HAND[2])); p["nod"] = .02; p["lean"] = .04; p["bends"] = (None, (.10, -1., -.35)); p["grip"] = (1,)
     return p
 
 
-def folded(t): p = walk(t, (red,)); h = p["hands"]; p["hands"] = (h[0], (.25, .86, .05 + .08 * S_(t, 1, .25))); return p
+def folded(t): p = walk(t, (tidy,)); h = p["hands"]; p["hands"] = (h[0], (.25, .86, .05 + .08 * S_(t, 1, .25))); return p
 
 
 def gaze(t):
     """가게 앞에 멈춰 간판을 올려다본다. 숨과 무게만 천천히 옮긴다"""
-    b = S_(t) * .005; return dict(hip=(.016 + .006 * S_(t), .938 + b, 0), side=.02, lean=-.01, nod=-.16, look=.10 * S_(t), feet=((-.09, .075, .0), (.12, .075, -.03)), hands=((-.23, .80 + b, .04), (.25, .85 + b, .05)), hold=[red], blink=.62 < t < .66)
+    b = S_(t) * .005; return dict(hip=(.016 + .006 * S_(t), .938 + b, 0), side=.02, lean=-.01, nod=-.16, look=.10 * S_(t), feet=((-.09, .075, .0), (.12, .075, -.03)), hands=((-.23, .80 + b, .04), (.25, .85 + b, .05)), hold=[tidy], blink=.62 < t < .66)
 
 
 # 일상복 입은 나기: 둥근 뽀글머리, 하얗게 비치는 무테 안경, 청록 반소매 셔츠
-CAST = {"nagi": dict(colors=people.C("cd9470", "4c382e", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, tall=1.03, head=1.07, lip="cd9470", seed=21)}
-CLIPS = {**{f"{who}_under": (who, under, 14, 13, 16) for who in ("nagi", "girl")}, "nagi_folded": ("nagi", folded, 14, 13, 16), "nagi_gaze": ("nagi", gaze, 16, 6, 16), "girl_folded": ("girl", folded, 14, 13, 16)}
+CAST = {"nagi": dict(colors=people.C("cd9470", "4c382e", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, watch=1, tall=1.03, head=1.07, lip="cd9470", seed=21)}
+CLIPS = {**{f"{who}_under": (who, under, 14, 13, 16) for who in ("girl",)}, "nagi_under": ("nagi", under, 28, 26, 32), "nagi_folded": ("nagi", folded, 28, 26, 32), "nagi_gaze": ("nagi", gaze, 32, 12, 32), "girl_folded": ("girl", folded, 14, 13, 16)}
 
 
-def draw(): pass
+def draw():
+    """어디에나 있는 천우산의 겉과 속. 잿빛으로 그려 두고 Reel.gd 가 빛깔을 입힌다. 가로가 한 바퀴, 세로가 꼭지에서 끝까지"""
+    import numpy as np
+    from PIL import Image
+    from brush import ART
+    rnd = np.random.default_rng(5); W, H = 384, 60; x, y = np.meshgrid(np.arange(W), np.arange(H)); u = (x % 48) / 48; weave = rnd.normal(size=(H, W)) * 3 + ((x + y) % 2) * 3
+    for inner in (0, 1):
+        g = 122 + 14 * np.sin(np.pi * u) - 10 * (y / H) + weave - (26 if inner else 0); g = np.round(g / 9) * 9
+        if inner: g[np.minimum(u, 1 - u) < .03] = 188      # 우산살
+        else: g[np.minimum(u, 1 - u) < .025] -= 26          # 박음질한 이음매
+        g[-2:] -= 24; g[-4, ::3] += 14
+        Image.fromarray(np.dstack([np.clip(g, 0, 255)] * 3 + [np.full((H, W), 255)]).astype(np.uint8)).save(ART / ("re_umi.png" if inner else "re_um.png"))

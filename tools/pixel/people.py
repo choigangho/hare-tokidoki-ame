@@ -111,15 +111,19 @@ class Figure:
         """얼굴이나 단추처럼 정해진 자리에 점을 놓는다. 몸 뒤로 넘어가면 찍지 않는다."""
         x, y, z = self.spot(p); self.kept.append((round(x) + dx, round(y) + dy, z, pattern, mat_or_rgb, near))
 
-    def finish(self, colors):
+    def finish(self, colors, dither=0.):
         on = self.m >= 0
         lum = np.clip((self.n * SUN).sum(-1), -1, 1) * .5 + .5
         # 앞에 있는 팔·머리카락·앞치마가 뒤쪽에 드리우는 그늘
         for dx, dy, k in ((1, 2, .16), (2, 4, .12), (0, 1, .08), (-1, 3, .06)):
+            dx, dy = round(dx * PPM / 96), round(dy * PPM / 96)
             s = np.full_like(self.z, -9.); s[dy:, max(dx, 0):W + min(dx, 0)] = self.z[:H - dy, max(-dx, 0):W - max(dx, 0)]
             lum -= k * ((s > self.z + .022) & on)
         lum += self.f - .12 * (self.n[..., 2] < .34)
+        if getattr(self, "soft", None) is not None: q, k = self.soft; lum[q] = np.where(lum[q] < .66, .66 - (.66 - lum[q]) * k, lum[q])      # 얼굴의 그늘은 옷보다 옅게
         yy = np.arange(H)[:, None]; lum -= .10 * np.clip((yy - H * .62) / (H * .4), 0, 1)
+        if dither:      # 두 단 사이를 점무늬로 잇는다. 벽과 간판을 찍은 결과 같게
+            grid = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 15. - .5; lum = lum + np.tile(grid, (H // 4 + 1, W // 4 + 1))[:H, :W] * dither / 6.6
         step = np.clip(np.round(lum * 6.6 - .5), 0, 6).astype(int)
         e = np.zeros_like(on); e[1:] |= ~on[:-1]; e[:-1] |= ~on[1:]; e[:, 1:] |= ~on[:, :-1]; e[:, :-1] |= ~on[:, 1:]
         right = np.zeros_like(on); right[:, :-1] = ~on[:, 1:]; right[:-1] |= ~on[1:]

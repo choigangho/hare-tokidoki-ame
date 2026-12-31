@@ -1,4 +1,4 @@
-// 사람 몸을 이어진 한 덩이로 빚어 찍는다. figure.py 가 덩이 목록을 넘기면 점마다 깊이·면의 방향·재료·그늘을 돌려준다.
+// 사람 몸을 이어진 한 덩이로 빚어 찍는다. figure.py 가 덩이 목록을 넘기면 점마다 깊이·면의 방향·덩이 번호·그늘을 돌려준다.
 #include <cmath>
 #include <algorithm>
 #include <vector>
@@ -56,11 +56,11 @@ static double all(const Job& j, V q, int* mat) {
 		const P& p = j.p[i];
 		if ((int)p.group != group) { if (cur < best) { best = cur; bm = cm; } cur = 1e3; group = (int)p.group; }
 		double far = len(q - V{p.bcx, p.bcy, p.bcz}) - p.br;
-		if (p.cut) { if (far > .03) continue; double d = -one(p, j.prof, q); double h = std::max(p.k - std::fabs(d - cur), 0.) / p.k; if (d > cur) cm = (int)p.mat; cur = std::max(cur, d) + h * h * p.k * .25; continue; }
-		if (far > std::min(cur + p.k, best)) { if (far < cur) { cur = std::max(far, .012); cm = (int)p.mat; } continue; }
+		if (p.cut) { if (far > .03) continue; double d = -one(p, j.prof, q); double h = std::max(p.k - std::fabs(d - cur), 0.) / p.k; if (d > cur) cm = i; cur = std::max(cur, d) + h * h * p.k * .25; continue; }
+		if (far > std::min(cur + p.k, best)) { if (far < cur) { cur = std::max(far, .012); cm = i; } continue; }
 		double d = one(p, j.prof, q);
-		if (p.k > 0 && cur < 900) { double h = std::max(p.k - std::fabs(d - cur), 0.) / p.k; if (d < cur) cm = (int)p.mat; cur = std::min(cur, d) - h * h * p.k * .25; }
-		else if (d < cur) { cur = d; cm = (int)p.mat; }
+		if (p.k > 0 && cur < 900) { double h = std::max(p.k - std::fabs(d - cur), 0.) / p.k; if (d < cur) cm = i; cur = std::min(cur, d) - h * h * p.k * .25; }
+		else if (d < cur) { cur = d; cm = i; }
 	}
 	if (cur < best) { best = cur; bm = cm; }
 	if (mat) *mat = bm;
