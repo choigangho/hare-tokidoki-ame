@@ -117,6 +117,11 @@ void fragment() {
 	m.x = mix(m.x, 1., g * .45);
 	ALBEDO *= m.x;
 	EMISSION = EMISSION * m.x + MURK * m.y * (1. - g * .45);
+	// 옆으로 선 얇은 면의 가장자리에서 셈이 터지면 그 한 점이 초점 흐림에 번져 하얀 공이 된다. 그런 점은 어둡게 둔다
+	if (!(dot(NORMAL, NORMAL) < 4.)) NORMAL = vec3(0., 0., 1.);
+	if (!(dot(LIGHT_VERTEX, LIGHT_VERTEX) < 1e8)) LIGHT_VERTEX = VERTEX;
+	if (!(dot(EMISSION, EMISSION) < 1e4)) EMISSION = vec3(0.);
+	if (!(dot(ALBEDO, ALBEDO) < 1e2)) ALBEDO = vec3(0.);
 	ROUGHNESS = 1.;
 }
 
@@ -128,5 +133,5 @@ void light() {
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
 	a = sqrt(clamp(a, 0., 2.5));
 	a = mix(floor(a * 6. + mix(.5, grid4(cell), .7)) / 6., a, fine);
-	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
+	if (a >= 0.) DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 }
