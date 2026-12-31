@@ -8,6 +8,8 @@ uniform float pixel = .0032;
 uniform float fine = 1.;
 // 비가 오지 않는 안쪽
 uniform float dry = 0.;
+// 1이면 간판 불빛에 푸르게 반짝인다. 영상(Reel.gd)에서는 0
+uniform float neon = 1.;
 uniform vec4 roofed = vec4(-29.4, 190., -3.4, 4.3);
 varying vec2 uv;
 varying float fade;
@@ -44,7 +46,7 @@ void vertex() {
 		else p += side * (UV.x - .5) * .25 + vec3(0., (.5 - UV.y) * .16, 0.);
 		VERTEX = p * fade;
 		// 간판 가까이를 지날 때만 그 색으로 반짝인다.
-		pick = kind == 1 ? clamp(1.3 - length(p - vec3(-31., 6.5, .6)) / 8., 0., 1.) : pick;
+		pick = kind == 1 ? clamp(1.3 - length(p - vec3(-31., 6.5, .6)) / 8., 0., 1.) * neon : pick;
 	}
 }
 uniform sampler2D drop0 : filter_nearest;

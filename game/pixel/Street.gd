@@ -544,7 +544,7 @@ func rain() -> void:
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
 		many.mesh = quad
-		many.instance_count = (4200 if gloomy else 2600) if kind==1 else 260
+		many.instance_count = (12000 if "--reel" in OS.get_cmdline_user_args() else 4200 if gloomy else 2600) if kind==1 else 260
 		var dice := RandomNumberGenerator.new()
 		dice.seed = 5
 		for i in many.instance_count:

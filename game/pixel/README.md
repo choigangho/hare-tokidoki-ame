@@ -85,3 +85,9 @@
 
 - `--longer` 는 거리 끝을 189m 까지 이어 보이게 하고(`Longer.gd`), `--gloom` 은 비 오는 초저녁으로 바꾼다(`Street.gd` 의 `air()`·`soak()`, `dusk.gdshaderinc` 의 `px_gloom`). 비 맞는 행인은 우산을 편다.
 - X 비교 영상은 `--fixed-fps 30 … -- --film 폴더 x_enter|x_walk 처음 끝 1 --longer --gloom`. 처음+1 장부터 끝-1 장까지 남고(8.4초=252장, 13초=390장), 나눠 찍어도 이어진다. 클라우드에서는 1280x720 으로 한 장에 4초쯤, 한 벌이 램 4.5GB 라 둘까지 나란히.
+
+## X 에 올릴 30초 영상(Reel.gd)
+
+- 컷마다 초점·등·사람·불티를 따로 꾸며 찍는다. 놀 때는 쓰이지 않는다. 컷은 `Reel.gd` 의 `CUTS`, 우산을 쥔 걸음은 `tools/pixel/own/reel.py`.
+- 찍기: `--fixed-fps 30 … -- --reel 폴더 rain:40 skewer:0-90 --gloom`. 어귀에서 안쪽이 보이는 컷은 `--longer`, 가게 안만 보이는 컷은 `--only=Skewer,Taiyaki,Shoe,Tea` 처럼 이웃만 켜면 한 장에 1분 반이면 나온다. `--longer` 는 한 벌만 돌린다(두 벌이면 램이 모자라 꺼진다).
+- 마무리: `python3 tools/pixel/reel.py 받을폴더 그림들`(빛 번짐과 색). 고도 4.8 로 찍는다(`tools/setup_godot.sh`).
