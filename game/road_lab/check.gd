@@ -631,6 +631,31 @@ func run() -> void:
 				fails += 1
 				print("RAIL AVENUE BLOCK ",route73[0]," ",direction)
 			route73.reverse()
+	# The north door sill straddles the reversed mid-link. Keep walking
+	# along the actual outer stones, then cross each threshold and grate.
+	var alley89paths := []
+	for t in [.04,.22,.5,.81,.973]:
+		var route89 := PackedVector3Array()
+		for key in ["road89:0","road89:2"]:
+			var lane89: Dictionary = by_id[key]
+			var north89: bool = key=="road89:0"
+			var seq89 := range(1,lane89.rows.size()) if north89 else range(lane89.rows.size()-2,0,-1)
+			for j in seq89:
+				route89.append(tread_point(lane89,j,1.0-t if north89 else t))
+		alley89paths.append(route89)
+	for pair89 in [["road89:0",9],["road89:0",15],["road89:2",23],
+				["road89:2",9],["road89:2",3]]:
+		var path89 := PackedVector3Array()
+		for t in [.02,.18,.56,.92,.983]:
+			path89.append(tread_point(by_id[pair89[0]],pair89[1],t))
+		alley89paths.append(path89)
+	for path89 in alley89paths:
+		for direction in 2:
+			turns += 1
+			if not walk_path(path89):
+				fails += 1
+				print("ALLEY THRESHOLD BLOCK ",path89[0]," ",direction)
+			path89.reverse()
 	# N166 corner approaches and N140 lowered crossing. Read the profiles
 	# from the drawn faces so every stop has an independent target height.
 	var gate166: Dictionary = by_id["road73:rail"]

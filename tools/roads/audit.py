@@ -203,6 +203,84 @@ def check_cross166(by,campus):
     check_relief('cross166',23,path,campus)
 
 
+def alley89_banks(by):
+    from cross166 import section
+    banks={k:[] for k in ['west','westLane','eastLane','toe','top','east']}
+    spans=[]
+    for name in ['road89:0','road89:2']:
+        edge=by[name]
+        forward=name=='road89:0'
+        seq=range(1,len(edge['rows'])) if forward else range(len(edge['rows'])-2,0,-1)
+        for i in seq:
+            row=section(edge,i)
+            if forward:row=row[::-1]
+            row[:,2]+=edge['rows'][i][2]
+            for k,v in zip(banks,row,strict=True):banks[k].append(v)
+            spans.append(row)
+    result={k:np.array(v)for k,v in banks.items()}
+    for k,a,b in [('stone',7,9),('brick',13,16),('wood',29,33)]:
+        for i in ('toe','top','east'):
+            result[k+'_'+i]=result[i][a:b+1]
+    result['grateN']=spans[-3][1:3]
+    result['grateS']=spans[-2][1:3]
+    result['exit']=spans[1][[0,-1]]
+    result['mouth']=spans[-1][[0,-1]]
+    return result
+
+
+def check_alley89(by,campus):
+    import csv
+    from avenue73 import local
+    from cross166 import section
+    lines=alley89_banks(by)
+    gate=cross166_banks(by)
+    lines.update(curveE=gate['east'],curveW=gate['west'])
+    check_banks('alley89_banks.csv','alley89',lines,campus,458,9)
+    a,b=by['road89:0'],by['road89:2']
+    assert np.allclose(section(a,-1),section(b,-1)[::-1])
+    assert b['cross_drains']==[3]
+    assert np.all(np.diff(local(lines['west'])[:,1])<0)
+    assert np.all(np.diff(local(lines['east'])[:,1])<0)
+    width=local(lines['eastLane'])[:,0]-local(lines['westLane'])[:,0]
+    assert 1.8<min(width)<1.9 and 2.6<max(width)<2.8
+    for e in a,b:
+        assert all(len(e[name])==len(e['rows']) for name in ('bank_cuts','bank_levels','side_heights'))
+        assert np.all(np.diff(np.c_[np.zeros(len(e['rows'])-1),e['bank_cuts'][1:],
+                                      np.ones(len(e['rows'])-1)],axis=1)>0)
+    for key in ('stone','brick','wood'):
+        top,toe=lines[key+'_top'],lines[key+'_toe']
+        assert np.all((top[:,2]-toe[:,2]>.13)&(top[:,2]-toe[:,2]<.22))
+        assert np.allclose(top[:,2],lines[key+'_east'][:,2])
+    # Keep the raw, separate image coordinates, even when the two
+    # sight lines disagree and there is no defensible metric position.
+    with Path(__file__).with_name('alley89_ties.csv').open(encoding='utf8') as f:
+        ties=list(csv.DictReader(f))
+    assert len(ties)==36
+    good=0
+    for tie in ties:
+        def ray(frame,field):
+            xy=[int(i)for i in tie[field].split()]
+            assert len(xy)==2 and 0<=min(xy)<=max(xy)<640
+            eye,(v,)=view_rays(campus['alley89',tie[frame]],xy)
+            return eye,v
+        p,u=ray('first','xy_px')
+        q,v=ray('second','other_px')
+        assert tie['first'][:4]!=tie['second'][:4]
+        t,m=np.linalg.lstsq(np.array([u,-v]).T,q-p,rcond=None)[0]
+        assert min(t,m)>0
+        left,right=p+u*t,q+v*m
+        gap=np.linalg.norm(left-right)
+        angle=np.degrees(np.arccos(u@v))
+        assert abs(gap-float(tie['separation_m']))<.000055 and abs(angle-float(tie['angle_deg']))<.00051
+        coord=[tie[k]for k in ['east_m','north_m','z_m']]
+        if gap>.10 or not 12<angle<168:
+            assert not any(coord) and '보류' in tie['use']
+        else:
+            good+=1
+            assert np.allclose((left+right)*.5,np.array(coord,float),atol=.000055,rtol=0)
+    assert good==21
+
+
 def check_locked_alley(by,campus):
     """Reproduce photo discrepancies without fitting or moving the protected road."""
     import csv
@@ -3003,6 +3081,7 @@ def check_photo_steps(by,houses):
     check_locked_alley(by,campus)
     check_avenue73(by,campus)
     check_cross166(by,campus)
+    check_alley89(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)

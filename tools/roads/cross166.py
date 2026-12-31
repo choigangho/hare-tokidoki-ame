@@ -30,7 +30,7 @@ def fit(by):
     by['railpass:s']['source']+=' / N140+N146 splayed landing. Flight not widened.'
     # The street narrows after the curve, beside B2595. Keep both
     # building footprints and the axis of the alley beyond this cut.
-    mouth[6],mouth[7]=plan(57.436,-7.053),plan(54.275,-7.411)
+    mouth[6],mouth[7]=plan(57.31,-7.555),plan(54.164,-7.597)
     spur=by['road89:0']
     connect(spur,6)
     spur['source']+=' / N166 corner, east toe constrained by B2595'
@@ -115,7 +115,7 @@ def fit(by):
         (59.41,-3.986,.044),(58.81,-4.016,.049),(58.403,-4.095,.042),
         (58.038,-4.232,.033),(57.75,-4.449,.026),(57.551,-4.71,.021),
         (57.424,-5.03,.018),(57.381,-5.339,.013),(57.379,-5.987,.011),
-        (57.432,-6.691,.008)],mouth[6])
+        (57.426,-6.591,.008)],mouth[6])
     panel(.64,*[a[-1] for a in north],*right,*left[::-1])
     owner.update(junction_parts=parts,junction_grays=grays,junction_rises=levels,
                  junction_skirt=skirt)
