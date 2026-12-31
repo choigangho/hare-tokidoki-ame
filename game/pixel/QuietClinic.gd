@@ -31,6 +31,7 @@ const ND := Vector3(.18561,0.,.98262)
 const LOW_ := 12.10        # 살림집 문 앞의 터
 # 길 끝의 높이. 서쪽 모퉁이에서 동쪽으로 잰 거리마다
 const FALL := [[-1.,14.56],[0.,14.55],[2.,14.53],[3.,14.49],[4.,14.42],[5.,14.20],[6.,13.98],[7.,13.73],[8.,13.48],[9.,13.24],[10.,13.0],[11.,12.75],[12.,12.5],[13.,12.28]]
+var roof_ := "mw_tileb"      # 네모지붕의 기와
 var facing := 0.           # 길 쪽을 보는 고개
 
 func face_(k: String) -> void:
@@ -301,10 +302,10 @@ func hip(a: float,b: float,f: float,k: float,y: float,peak: float) -> void:
 	var r := [kit.p(a+half,peak,f+half),kit.p(b-half,peak,k-half)]      # 마루는 u 를 따른다
 	var long := Vector2(half,peak-y).length()
 	var w := b-a
-	kit.quad("mw_tileb",[r[0],r[1],e[1],e[0]],[Vector2(half,0),Vector2(maxf(w-half,half+.01),0),Vector2(w,long),Vector2(0,long)])
-	kit.quad("mw_tileb",[r[1],r[0],e[3],e[2]],[Vector2(half,0),Vector2(maxf(w-half,half+.01),0),Vector2(w,long),Vector2(0,long)])
-	kit._tri("mw_tileb",[r[0],e[0],e[3]],[Vector2(half,0),Vector2(half*2.,long),Vector2(0,long)],(-kit.right*(peak-y)+Vector3.UP*half).normalized())
-	kit._tri("mw_tileb",[r[1],e[2],e[1]],[Vector2(half,0),Vector2(half*2.,long),Vector2(0,long)],(kit.right*(peak-y)+Vector3.UP*half).normalized())
+	kit.quad(roof_,[r[0],r[1],e[1],e[0]],[Vector2(half,0),Vector2(maxf(w-half,half+.01),0),Vector2(w,long),Vector2(0,long)])
+	kit.quad(roof_,[r[1],r[0],e[3],e[2]],[Vector2(half,0),Vector2(maxf(w-half,half+.01),0),Vector2(w,long),Vector2(0,long)])
+	kit._tri(roof_,[r[0],e[0],e[3]],[Vector2(half,0),Vector2(half*2.,long),Vector2(0,long)],(-kit.right*(peak-y)+Vector3.UP*half).normalized())
+	kit._tri(roof_,[r[1],e[2],e[1]],[Vector2(half,0),Vector2(half*2.,long),Vector2(0,long)],(kit.right*(peak-y)+Vector3.UP*half).normalized())
 	kit.flat("of_plank",a,b,f,k,y-.03,true)
 	for i in 4:
 		kit.beam("mn_trim",e[i]+Vector3.DOWN*.07,e[(i+1)%4]+Vector3.DOWN*.07,.13,.035)

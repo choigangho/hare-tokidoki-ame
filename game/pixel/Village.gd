@@ -64,7 +64,7 @@ func build(owner_in: Control) -> void:
 	if FileAccess.file_exists("res://pixel/art/frames/southwest.bin") and "--no-frames" not in OS.get_cmdline_user_args(): list = list.filter(func(h: Dictionary) -> bool: return h.id!="B2432")      # 본편은 20 m 높이라 뼈대 쪽이 맞다
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
-		if town.quiet and spec.id in ["B2393","B2394"]: continue      # 네거리 모퉁이의 의원(QuietClinic.gd), 골목의 격자문 집(QuietKoshi.gd)
+		if town.quiet and spec.id in ["B2393","B2394","B2383.2","B2395"]: continue      # 네거리 모퉁이의 의원(QuietClinic.gd), 골목의 집들(QuietKoshi.gd, QuietRow.gd)
 		home(spec)
 	trees()
 	gear()

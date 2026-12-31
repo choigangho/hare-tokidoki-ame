@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-112.,-77.,61.5,28.)
+const AREA := Rect2(-112.,-77.,61.5,44.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -104,7 +104,12 @@ func corner_(x: float,z: float,road: float,hill: float,sea: float) -> float:
 
 # 계단 골목의 윗부분과 격자문 집의 마당
 func koshi_(x: float,z: float) -> float:
-	if z>-50.2 or x<Koshi.WAY_W or x>-45.: return NAN
+	if z>-33.2 or x>-45.: return NAN
+	var lee := Koshi.lee_(z)
+	if z>Koshi.TURN:
+		var rim := Koshi.rim_(z)
+		return NAN if x<lee-.2 or x>rim+.5 else Koshi.path_y(z) if x>lee and x<rim else -INF
+	if x<lee: return NAN
 	var q: Vector2 = Koshi.local(x,z)
 	if x<Koshi.rim_(z)+.02: return Koshi.path_y(z)
 	if q.x>Koshi.OPEN_.x and q.x<Koshi.OPEN_.y and q.y<.16: return lerpf(Koshi.path_y(z),Koshi.YARD_,clampf((q.y+.5)/.3,0.,1.))
@@ -155,7 +160,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
 		for i in range(0,index.size() if index else v.size(),3):
 			var p := v[index[i]] if index else v[i]
-			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-48.: continue
+			if p.x<-116. or p.x>-49. or p.z<-81. or p.z>-33.: continue
 			var q := v[index[i+1]] if index else v[i+1]
 			var r := v[index[i+2]] if index else v[i+2]
 			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))

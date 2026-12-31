@@ -21,7 +21,7 @@ const KIT := Rect2(.55,11.80,1.5,.97)
 const ENT := Rect2(2.75,FLR,1.5,1.98)
 const LIV := Rect2(4.80,11.30,1.62,1.62)
 # 골목 바닥: [z, 높이, 다음까지의 단 수(0 이면 비탈)]
-const WAY_ := [[-60.76,11.76,0],[-59.0,11.62,6],[-57.08,10.62,0],[-53.6,10.40,5],[-51.9,9.56,0],[-50.2,9.50,0]]
+const WAY_ := [[-60.76,11.76,0],[-59.0,11.62,6],[-57.08,10.62,0],[-53.6,10.40,5],[-51.9,9.56,0],[-50.2,9.50,13],[-46.2,7.27,0],[-44.6,7.24,20],[-38.9,3.70,0],[-34.4,3.62,5],[-33.2,2.82,0]]
 
 static func path_y(z: float) -> float:
 	for i in range(WAY_.size()-2,-1,-1):
@@ -31,7 +31,10 @@ static func path_y(z: float) -> float:
 		var t := clampf((z-a[0])/(b[0]-a[0]),0.,1.)
 		return lerpf(a[1],b[1],minf(floorf(t*a[2])+1.,a[2])/a[2] if a[2] else t)
 	return 0.
-static func rim_(z: float) -> float: return O_.x+.1889*(z-O_.z)-.42      # 골목의 동쪽 끝. 그 너머는 물길
+const TURN := -50.2       # 여기서부터 큰길까지는 좁은 돌계단
+static func mid_(z: float) -> float: return -58.03-.14*(z-TURN)
+static func rim_(z: float) -> float: return O_.x+.1889*(z-O_.z)-.42 if z<TURN else mid_(z)+.82      # 골목의 동쪽 끝. 그 너머는 물길
+static func lee_(z: float) -> float: return lerpf(WAY_W,mid_(TURN)-.78,clampf((z+51.9)/1.7,0.,1.)) if z<TURN else mid_(z)-.78      # 서쪽 끝
 static func local(x: float,z: float) -> Vector2: return Vector2(Vector3(x-O_.x,0.,z-O_.z).dot(SOUTH_),Vector3(x-O_.x,0.,z-O_.z).dot(EAST_))
 
 func go(o: Vector3,right: Vector3) -> void: kit.stand(o,atan2(-right.z,right.x))
@@ -50,6 +53,7 @@ func build(life_in: RefCounted) -> void:
 	dice.seed = 2394
 	start(life.village,O_,0.)
 	path()
+	brink()
 	fence_()
 	gate()
 	yard_()
@@ -71,24 +75,49 @@ func path() -> void:
 			var y1: float = lerpf(a[1],b[1],float(j+1)/n)
 			tread_(z0,z1,y0,y1,a[2]>0,maxf(0.,(a[1]-b[1])/n) if a[2] else 0.,j)
 
+# 넓은 데가 끝나는 턱과 좁은 계단의 난간
+func brink() -> void:
+	var a := mid_(TURN)+1.08
+	var b := rim_(TURN-.01)+.42
+	go(Vector3(a,0.,TURN),Vector3.RIGHT)
+	kit.punched("ot_granite",0.,b-a+.5,6.8,9.42,.0,[],9.42)
+	kit.box("mw_cope",-.02,b-a+.5,9.42,9.56,-.04,.22)
+	pipes([Vector3(a+.05,9.55,TURN-.12),Vector3((a+b)*.5,9.55,TURN-.12),Vector3(b+.1,9.55,TURN-.12)],.86)
+	for k: Array in [[-50.0,-46.3,3],[-46.0,-44.7,2],[-44.4,-39.0,4]]:      # 서쪽 턱 위의 손잡이
+		var ps := []
+		for i in int(k[2]):
+			var z := lerpf(k[0],k[1],float(i)/(k[2]-1))
+			ps.append(Vector3(lee_(z)-.07,path_y(z)+.20,z))
+		pipes(ps,.74,false)
+
+func pipes(ps: Array,high: float,two := true) -> void:
+	for p: Vector3 in ps:
+		stick("mw_pipe",p,p+Vector3.UP*high,.045)
+		stick("mw_rust",p,p+Vector3.UP*.06,.056)
+	for i in ps.size()-1:
+		for y: float in ([1.,.5] if two else [1.]): stick("mw_pipe",ps[i]+Vector3.UP*high*y,ps[i+1]+Vector3.UP*high*y,.042)
+
 func tread_(z0: float,z1: float,y0: float,y1: float,step: bool,rise: float,j: int) -> void:
-	var w := WAY_W
-	var a := rim_(z0)
-	var b := rim_(z1)
+	var low := z0>TURN-.01
+	var w := lee_(z0)
+	var x := lee_(z1)
+	var a := rim_(z0+.0005)
+	var b := mid_(z1)+.82 if low else rim_(z1-.0005)
 	var P := func(x: float,y: float,z: float) -> Vector3: return Vector3(x,y,z)
-	kit.quad("hu_conc",[P.call(w,y0,z0),P.call(a,y0,z0),P.call(b,y1,z1),P.call(w,y1,z1)],[Vector2(0,z0+70.),Vector2(a-w,z0+70.),Vector2(b-w,z1+70.),Vector2(0,z1+70.)])
+	kit.quad("hu_conc",[P.call(w,y0,z0),P.call(a,y0,z0),P.call(b,y1,z1),P.call(x,y1,z1)],[Vector2(w+70.,z0+70.),Vector2(a+70.,z0+70.),Vector2(b+70.,z1+70.),Vector2(x+70.,z1+70.)])
 	if step:      # 닳은 돌로 댄 코와 앞면. 앞면은 윗단의 것이라 z0 에 선다
 		kit.quad("hu_conc",[P.call(w,y0+rise,z0),P.call(a,y0+rise,z0),P.call(a,y0-.02,z0),P.call(w,y0-.02,z0)],[Vector2(0,0),Vector2(a-w,0),Vector2(a-w,rise),Vector2(0,rise)])
 		kit.beam("mw_cope",P.call(w,y0+rise-.045,z0-.02),P.call(a,y0+rise-.045,z0-.02),.10,.075)
 	# 물길: 골목보다 한 뼘 낮은 물. 담 밑을 따라 흐른다
-	var e := .42
+	var e := .26 if low else .42
 	kit.quad("kg_water0",[P.call(a,y0-.20,z0),P.call(a+e,y0-.20,z0),P.call(b+e,y1-.20,z1),P.call(b,y1-.20,z1)],[Vector2(0,z0+70.),Vector2(e,z0+70.),Vector2(e,z1+70.),Vector2(0,z1+70.)])
 	kit.quad("hu_conc",[P.call(a,y0,z0),P.call(b,y1,z1),P.call(b,y1-.3,z1),P.call(a,y0-.3,z0)],[Vector2(0,0),Vector2(z1-z0,0),Vector2(z1-z0,.3),Vector2(0,.3)])
 	kit.beam("mw_cope",P.call(a-.05,y0-.03,z0+.004),P.call(b-.05,y1-.03,z1-.004),.085,.11)
 	if step: kit.quad("hu_conc",[P.call(a,y0+rise,z0),P.call(a+e,y0+rise-.2,z0),P.call(a+e,y0-.22,z0),P.call(a,y0-.22,z0)],[Vector2(0,0),Vector2(e,0),Vector2(e,.3),Vector2(0,.3)])
 	# 서쪽의 낮은 턱
-	kit.beam("hu_conc",P.call(w-.07,y0-.4+.07,z0),P.call(w-.07,y1-.4+.07,z1),1.,.14)
-	kit.beam("mw_cope",P.call(w-.07,y0+.19,z0+.004),P.call(w-.07,y1+.19,z1-.004),.06,.17)
+	kit.beam("hu_conc",P.call(w-.07,y0-.4+.07,z0),P.call(x-.07,y1-.4+.07,z1),1.,.14)
+	kit.beam("mw_cope",P.call(w-.07,y0+.19,z0+.004),P.call(x-.07,y1+.19,z1-.004),.06,.17)
+	if low: kit.beam("hu_conc",P.call(a+e+.06,y0-.42,z0),P.call(b+e+.06,y1-.42,z1),1.,.12)
 	if j%2: town.loose("mw_weed%d"%(dice.randi()%4),P.call(w+.03,y0,(z0+z1)*.5)).scale = Vector3.ONE*dice.randf_range(.35,.7)
 	if j%2==0: town.loose("qt_fern",P.call(b+e-.06,y1-.18,(z0+z1)*.5)).scale = Vector3.ONE*dice.randf_range(.3,.5)
 
