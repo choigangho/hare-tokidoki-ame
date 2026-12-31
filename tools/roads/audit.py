@@ -405,11 +405,52 @@ def frontage_banks(by):
     return out
 
 
+def sill_heights(campus):
+    """Independent top and foot x, with the toe on the apron reference plane."""
+    import csv
+    z0=3.686
+    with Path(__file__).with_name('lip318.csv').open(encoding='utf8') as f:
+        traces=list(csv.DictReader(f))
+    for top,toe in zip(traces[::2],traces[1::2],strict=True):
+        key=top['view']
+        assert key==toe['view'] and top['bank'].replace('_top','_toe')==toe['bank']
+        x,y,z,yaw,pitch,roll=campus['arc49',key]
+        h,p,r=np.radians([yaw,pitch,roll])
+        right=np.array([np.cos(h),-np.sin(h),0])
+        forward=np.array([np.sin(h)*np.cos(p),np.cos(h)*np.cos(p),np.sin(p)])
+        up=np.cross(right,forward)
+        def rays(v):
+            u,w=(np.array([list(map(float,q.split())) for q in v['pixels'].split('|')])/320-1).T
+            return (forward+np.outer(u*np.cos(r)+w*np.sin(r),right)
+                    +np.outer(u*np.sin(r)-w*np.cos(r),up))
+        for i,(t,b) in enumerate(zip(rays(top),rays(toe),strict=True)):
+            assert b[2]<t[2]<0
+            foot=b*((z0-z)/b[2])
+            point=t*(t[:2]@foot[:2])/(t[:2]@t[:2])
+            gap=np.linalg.norm(point[:2]-foot[:2])
+            yield (key,top['bank'].split('_')[0],i,z0,*np.round(
+                [x+foot[0],y+foot[1],z+point[2]-z0,gap],4))
+
+
 def check_frontage(by,campus):
     import csv
     from station_lane import along
     lines=frontage_banks(by)
     check_banks('frontage_banks.csv','arc49',lines,campus,291,4)
+    # The end of the exposed front and the start of the shaded return
+    # are separate observations, with no match through the worn corner.
+    apron={tag+'_'+k:lines['lip_'+k][ix] for k in ('top','toe')
+           for tag,ix in [('front',slice(0,2)),('return',slice(1,5))]}
+    check_banks('lip318.csv','arc49',apron,campus,92,3.6)
+    cuts=np.asarray(by['w958107797-1']['rows'])[2:8,5:7]
+    clear=np.linalg.norm(cuts-lines['lip_toe'][1:,:2],axis=1)
+    assert min(clear)>.70 and max(clear)<1.02
+    with Path(__file__).with_name('lip318_heights.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    measurements=list(sill_heights(campus))
+    assert table==[list(map(str,r)) for r in measurements]
+    assert len(table)==46 and max(r[-1] for r in measurements)<.03
+    assert .09<apron['front_top'][0,2]-apron['front_toe'][0,2]<.12
     banks=[along(lines[k][:,:2]) for k in ('shop','track')]
     assert all(np.all(np.diff(b[:,0])>=0) for b in banks)
     with Path(__file__).with_name('frontage_widths.csv').open(encoding='utf8') as f:

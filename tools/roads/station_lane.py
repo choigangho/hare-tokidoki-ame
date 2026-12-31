@@ -66,19 +66,21 @@ def north_shopfront(by):
     shop['source']=src
     by['road49:0']['source']=src
     by['road37']['source']+=' / N338 sweep shared with road49'
-    # Only the left apron is raised. Keep the through part at gutter level.
+    # N318: fit the front and return of the low left sill separately.
+    # Its sunlit corner is worn away. Leave the right channel open and
+    # take out the upstand gradually where B2411 cuts off the sightline.
     path=by['w958107797-1']
     z=path['rows'][1][2]
     rows=[section(cross[5],cross[6],z)]
     for a,b,c,d,h in [
-            (28.00,3.50,29.98,3.52,z),(28.02,3.79,29.85,3.8,3.688),
-            (28.04,4.16,29.70,4.17,3.69),(28.08,4.72,29.68,4.69,3.69),
+            (28.01,3.397,30.00,3.365,z-.016),(28.02,3.80,29.85,3.79,3.679),
+            (28.04,4.16,29.70,4.17,3.688),(28.08,4.72,29.68,4.69,3.69),
             (28.13,5.14,29.69,5.12,3.69),(28.18,5.64,29.7,5.54,3.69)]:
         rows.append(section(plan(a,b),plan(c,d),h))
     path.update(rows=path['rows'][:1]+rows+path['rows'][4:],
-                source='field: N318 corner returns and low doorstep / turn beyond shop estimated',
-                paved_strip=dict(first=3,last=7,side='left',fractions=[.385,.434,.465,.46,.44,.4],
-                                 raised_m=[.104,.122,.118,.109,.054,0.]))
+                source='field: N318 270/315 lip and toe, one panorama / gutter slope, back passage and return estimated',
+                paved_strip=dict(first=3,last=7,side='left',fractions=[.504,.56,.57,.55,.477,.4],
+                                 raised_m=[.097,.107,.109,.103,.052,0.]))
     parking_mouth(by)
 
 
