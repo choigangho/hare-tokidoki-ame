@@ -2455,6 +2455,31 @@ def farm_banks(by):
     return lines
 
 
+def check_wall143(by,campus):
+    # Use the eye shared with the stair approach. The leaf line is an
+    # exposed strip of paving, not a measurement of the full lane width.
+    edge=by['LN143']
+    rows=np.array(edge['rows'])
+    v=rows[1:27]
+    cuts=np.array(edge['bank_cuts'][1:27])
+    assert cuts.shape==(26,2) and len(edge['bank_shades'])==3
+    assert 0<cuts.min() and cuts.max()<1 and (np.diff(cuts,axis=1)>0).all()
+    sides={'wall':rows[1:31,[3,4,2]]}
+    for j,name in enumerate(('pale','leaves')):
+        sides[name]=np.c_[v[:,3:5]+cuts[:,j:j+1]*(v[:,5:7]-v[:,3:5]),v[:,2]]
+    check_banks('wall143.csv','wall143',sides,campus,198,3.5)
+    for view,corner in [('N171_h045_p-25',[353,549]),('N171_h090_p-25',[194,588]),
+                        ('N178_h090_p-25',[401,299]),('N178_h135_p-25',[147,316])]:
+        p=campus['wall143',view]
+        near=view.startswith('N171')
+        if near:
+            assert p[:3]==campus['gate167','N171_h000_p-25'][:3]
+        else:
+            assert p==campus['fern178',view]
+        uv=photo_pixels(sides['wall'][0],p[:3],*p[3:5],roll=p[5])
+        assert np.linalg.norm(uv-corner)<(2 if near else 17), (view,uv)
+
+
 def check_switch71(by,campus):
     # The wall foot and both edges of bare pavement are distinct traces.
     # Four frames here share one physical eye, tied to the LN134 stairs.
@@ -2797,6 +2822,7 @@ def check_photo_steps(by,houses):
     check_turn136(by,campus,houses)
     check_apron119(by,campus,houses)
     check_fern178(by,campus)
+    check_wall143(by,campus)
     check_switch71(by,campus)
     assert {i for k,i,v,*_ in status if k=='LN136' and v=='가림'}==set(range(2,95))
     assert all(('LN136','N243_h000_p-25',i) in secondary for i in range(100,112))
@@ -6319,20 +6345,10 @@ def check_ridge_steps(by):
     assert low!=high and low==by['LN119']['nodes'][0]==by['LN143']['nodes'][0]
     assert high==by['LN071']['nodes'][1]==by['LN134']['nodes'][0]
     assert by['bank171:steps']['steps']==6
-    # N171: project the same block corner from the stair camera into
-    # the oblique and side views. Pixel coordinates scaled to 640.
     rail=np.array(by['LN143']['rows'][1:14])
-    dx,dy=rail[0,3:5]-[126.49,134.80]
-    pitch=np.radians(25)
-    for bearing,foot in [(19,[352,544]),(64,[193,583])]:
-        yaw=np.radians(bearing)
-        right=dx*np.cos(yaw)-dy*np.sin(yaw)
-        forward=dx*np.sin(yaw)+dy*np.cos(yaw)
-        depth=forward*np.cos(pitch)+1.55*np.sin(pitch)
-        uv=320+320*np.array([right,1.55*np.cos(pitch)-forward*np.sin(pitch)])/depth
-        assert np.linalg.norm(uv-foot)<8
     rail_width=np.linalg.norm(rail[:,3:5]-rail[:,5:7],axis=1)
-    assert .65<min(rail_width)<.80 and rail_width[-1]>1.3
+    assert .65<min(rail_width)<.68 and 1.28<rail_width[-1]<1.31
+    assert np.argmin(rail_width)==4 and np.all(np.diff(rail_width[4:])>0)
     for guide in (rail,np.array(by['LN071']['rows'][1:19])):
         delta=np.diff(guide[:,:2],axis=0)
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(delta[:,1],delta[:,0])))))<np.radians(12)
