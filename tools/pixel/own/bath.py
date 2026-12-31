@@ -119,6 +119,188 @@ def inside():
     c = Canvas(40, 26, "s5", 113, scale=S); c.edge(0, 0, 40, 26, "w4", "w2", 1.); c.rect(1.4, 1.4, 37, 19, "b5", 60); c.fade(1.4, 1.4, 20, 19, 1, .8, 0, across=True); c.rect(1.4, 20.6, 37, 4, "s6"); c.text("理容しおかぜ　　みさき薬局　　あまやどり", 20, 22.6, 1.7, "r2"); c.save("ba_mirror", .8)
 
 
+def mural(name, seed, light=False):
+    """탕의 벽 하나를 채우는 타일 그림. 섬 사이의 바다와 소나무, 하나는 등대"""
+    W_, H_ = 138, 52; c = Canvas(W_, H_, "b4", seed, scale=S); d = c.d; H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; sky = 29
+    c.fade(0, 0, W_, 26, 1, 0., 1.); c.rect(0, 22, W_, 7, "s6"); c.fade(0, 20, W_, 6, -1, .9, 0.); c.a[y >= sky] = STEP["b3"]
+    for cx, cy, w in ((22, 8, 15), (30, 10.4, 11), (92, 6, 20), (102, 8.6, 12), (66, 12.4, 9)):      # 뭉게구름
+        for i in range(7): c.ring(cx + (i - 3) * w * .15, cy - 1.5 * math.cos((i - 3) * .5), w * (.13 - .012 * abs(i - 3)), "s6", "s6")
+        c.rect(cx - w * .55, cy + .6, w * 1.1, .8, "b5")
+    for cx, w, h, k, k2 in ((16, 34, 9, "b2", "b1"), (58, 40, 6, "b2", "b1"), (122, 42, 11, "b2", "b1"), (40, 22, 12, "t3", "t2"), (100, 20, 9, "t3", "t2"), (134, 18, 16, "t2", "t1")):
+        top = h * np.exp(-((x - cx) / w * 2.4) ** 2) * (1 + .10 * np.sin(x * 1.1 + cx) + .05 * np.sin(x * 2.9)); m = (y < sky) & (y > sky - top) & (top > .7); c.a[m] = STEP[k]
+        c.a[m & (x > cx + 1) & (y > sky - top * .72 + np.sin(x * 1.7) * .8)] = STEP[k2]; c.a[m & (y > sky - .5)] = STEP["s5"]
+    for j in range(16):      # 물결은 가까울수록 굵고 길다
+        yy = sky + .8 + (j / 15) ** 1.4 * 21
+        for _ in range(16): l = d.uniform(2, 5) * (.6 + j * .09); c.shift(d.uniform(-2, W_), yy + d.uniform(-.5, .5), l, T * (1 + j // 6), d.choice([1, 1, -1]))
+    c.rect(60, sky + .4, 9, .3, "o5"); [c.rect(64.5 - w / 2, sky + 1.2 + i * 1.5, w, .35, "o5") for i, w in enumerate((8, 6, 7, 4, 5, 3, 3.4, 2))]; c.ring(64.5, 20.6, 4.2, "o4", "o5")
+    for bx, by, s in ((82, 41, 1.3), (24, 36, .8), (112, 34, .6)):      # 돛단배
+        poly(c, [(bx + .3 * s, by - 11 * s), (bx + 5.4 * s, by - .6), (bx + .3 * s, by - .6)], "s6"); poly(c, [(bx - .5, by - 9.6 * s), (bx - .5, by - .6), (bx - 4 * s, by - .6)], "s5"); [c.line(bx + .4 * s, by - q * s, bx + (5 - q * .45) * s, by - q * s, "b4", None, .2) for q in (3, 5.4, 7.8)]
+        poly(c, [(bx - 5.4 * s, by), (bx + 6.6 * s, by), (bx + 4.6 * s, by + 2.2 * s), (bx - 4.2 * s, by + 2.2 * s)], "w3"); c.rect(bx - 5 * s, by, 11 * s, .35, "w5"); c.shift(bx - 5 * s, by + 2.4 * s, 11 * s, .9, -1)
+    if light:
+        poly(c, [(0, 52), (0, 36), (9, 34), (20, 38), (27, 44), (31, 52)], "k3"); poly(c, [(0, 36), (9, 34), (20, 38), (12, 38), (6, 40), (0, 40)], "t3"); poly(c, [(8, 35), (9.2, 17), (13.8, 17), (15, 35)], "s6"); c.shift(12.6, 17, 2, 18, -1); c.rect(8.8, 22, 5.6, 3.4, "r3"); c.rect(8.4, 28.6, 6.3, 3.4, "r3"); c.rect(8.4, 16, 6.2, 1.1, "k3"); c.rect(9.8, 12.8, 3.4, 3.2, "o5", 90); poly(c, [(9, 12.8), (11.5, 10.4), (14, 12.8)], "r3")
+    else:
+        poly(c, [(138, 52), (138, 38), (128, 37), (118, 42), (110, 48), (107, 52)], "k3"); poly(c, [(138, 38), (128, 37), (118, 42), (126, 41), (138, 43)], "t3")
+        for px, py, s in ((130, 38, 1.), (121, 42, .75)):
+            c.line(px, py, px - 2.4 * s, py - 9 * s, "w3", None, 1.); c.line(px - 2.4 * s, py - 9 * s, px + .6 * s, py - 16 * s, "w3", None, .8)
+            for ox, oy, w in ((-6.4, -9, 8), (2.6, -12, 8), (-3, -15.4, 7), (1, -18.4, 5)): [c.ring(px + (ox + q * w * .3) * s, py + (oy + .5 * abs(q)) * s, 1.8 * s, "t1", "t2") for q in (-1, 0, 1)]; c.rect(px + (ox - w * .4) * s, py + (oy - 1.7) * s, w * .7 * s, .4, "t3")
+    for i in range(0, 70): c.shift(i * 2, 0, T, H_, -1)
+    for j in range(0, 27): c.shift(0, j * 2, W_, T, -1)
+    for _ in range(26): i, j = d.randrange(69), d.randrange(26); c.shift(i * 2 + T, j * 2 + T, 2 - T, 2 - T, d.choice([1, -1]))
+    c.g[:] = 34; c.save(name, .7)
+
+
+def water_rooms():
+    """탕과 씻는 자리"""
+    mural("ba_mural_a", 201); mural("ba_mural_b", 202, True)
+    c = Canvas(160, 64, "t3", 203, scale=S); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; d = c.d      # 더운물. 한 장이 5 m 라 되풀이가 안 보인다
+    from brush import mottle
+    c.a[:] = STEP["b3"]; n = mottle(H, W, .010, .022, 5) + .5 * mottle(H, W, .03, .06, 9); q = np.random.default_rng(8).random((H // 2, W // 2)).repeat(2, 0).repeat(2, 1); c.a[n > .86 + .22 * q] = STEP["b4"]; c.a[n < .52 - .2 * q] = STEP["b2"]
+    r = np.abs(mottle(H, W, .022, .075, 21) + .22 * mottle(H, W, .09, .2, 33) - .6); c.a[(r < .05) & (n > .5)] = STEP["b4"]; c.a[(r < .022) & (n > .66)] = STEP["b5"]
+    c.g[:] = 26; c.save("ba_water", .35)
+    c = Canvas(48, 24, "k3", 204, scale=S); d = c.d      # 탕 둘레의 잔 타일
+    for j in range(16):
+        for i in range(32): c.rect(i * 1.5 + T, j * 1.5 + T, 1.5 - T * 1.5, 1.5 - T * 1.5, d.choice(["b3", "b3", "b2", "b4", "t3", "b3"])); c.shift(i * 1.5 + T, j * 1.5 + T, 1.2, T, 1)
+    c.save("ba_mosaic", .7)
+    c = Canvas(12, 16, "b5", 205, scale=S); c.fade(0, 0, 12, 16, -1, 0, .7); poly(c, [(1, 9), (7, 1), (9, 1), (1, 12)], "s6"); poly(c, [(6, 14), (11, 7), (11, 9), (7.4, 14)], "s6"); c.specks(0, 11, 12, 5, 24, 1); c.specks(0, 13, 12, 3, 16, -1); c.edge(0, 0, 12, 16, "s6", "s3", .4); c.save("ba_glass", .3)      # 물때 앉은 낮은 거울
+    c = Canvas(138, 8, "s6", 206, scale=S)      # 벽화 밑의 동네 가게 광고판
+    for i, (a, b, bg, ink) in enumerate((("あさせ豆腐店", "朝六時から", "s6", "b2"), ("理容しおかぜ", "坂の上", "r3", "s6"), ("みさき薬局", "かぜ・腰痛に", "o5", "t1"), ("あまやどり", "珈琲と軽食", "t2", "o5"), ("朝霧町内会", "火の用心", "b2", "s6"))):
+        x = i * 27.6; c.rect(x + .4, .4, 26.8, 7.2, bg); c.text(a, x + 13.8, 3, 3.3, ink, None, "min", bold=.5); c.text(b, x + 13.8, 6.2, 1.7, ink); c.edge(x + .4, .4, 26.8, 7.2, None, "k3", T); [c.rect(x + q, .9, .5, .5, "s3") for q in (.9, 26.2)]
+    c.specks(0, 0, 138, 8, 60); c.g[:] = 20; c.save("ba_ads", .7)
+    c = Canvas(6, 12, "s6", 207, scale=S); c.edge(0, 0, 6, 12, "w4", "w2", .5); c.rect(2.7, 2.6, .6, 7, "s4"); c.rect(2.7, 5, .6, 4.6, "r3"); c.ring(3, 9.8, .8, "r3", "r3"); [c.rect(3.6, 3 + i * 1.1, 1, .16, "k1") for i in range(6)]; c.text("42", 1.7, 1.7, 1.6, "r3"); c.save("ba_therm", .3)
+    c = Canvas(48, 16, "w5", 208, scale=S)      # 김 빼는 높은 창. 저녁 하늘이 비친다
+    for i in range(6): c.rect(i * 8 + .6, .8, 6.8, 14.4, "o5", 130); c.fade(i * 8 + .6, .8, 6.8, 9, 1, .7, 0); c.fade(i * 8 + .6, 7, 6.8, 8, -1, 0, .6); c.shift(i * 8 + .6, 7.6, 6.8, .5, -3); c.edge(i * 8 + .6, .8, 6.8, 14.4, "w3", "s6", .3)
+    c.save("ba_high", .5)
+    c = Canvas(64, 64, "s5", 209, scale=S); d = c.d      # 탕의 널 천장. 물방울 자국
+    for i in range(16): c.shift(i * 4, 0, T * 1.5, 64, -2); c.shift(i * 4 + T * 1.5, 0, T, 64, 1); d.random() < .4 and c.shift(i * 4 + .4, 0, 3.4, 64, -1)
+    for _ in range(26): c.ring(d.uniform(0, 64), d.uniform(0, 64), d.uniform(.5, 2.2), "s4", None, None, .25)
+    c.specks(0, 0, 64, 64, 70); c.save("ba_boards", .9)
+    c = Canvas(16, 16, "o4", 212, scale=S); c.specks(0, 0, 16, 16, 10); c.specks(0, 0, 16, 16, 6, 1); c.save("ba_yellow", .6)      # 노란 바가지와 의자
+    c = Canvas(20, 8, "s6", 210, scale=S); c.edge(0, 0, 20, 8, "s6", "b3", .4); c.text("ふかい", 10, 4, 4, "b2", None, "min"); c.save("ba_deep", .3)
+    c = Canvas(20, 8, "s6", 211, scale=S); c.edge(0, 0, 20, 8, "s6", "b3", .4); c.text("あさい", 10, 4, 4, "r3", None, "min"); c.save("ba_low", .3)
+
+
+def dressing():
+    """탈의실: 등나무 바닥과 바구니, 큰 거울, 알림"""
+    c = Canvas(48, 48, "w5", 220, scale=S); d = c.d      # 등나무를 엮은 바닥
+    for j in range(48):
+        for i in range(-1, 17): c.rect(i * 3 + (j % 2) * 1.5 + T, j + T, 2.7, .72, d.choice(["w5", "w6", "o3", "w5", "w5"])); c.shift(i * 3 + (j % 2) * 1.5 + T, j + .62, 2.7, T, -1)
+    c.specks(0, 0, 48, 48, 40); c.save("ba_rush", .8)
+    c = Canvas(24, 12, "w3", 221, scale=S); d = c.d      # 바구니의 겉
+    for j in range(12):
+        for i in range(-1, 13): c.rect(i * 2 + (j % 2), j + T, 1.7, .74, d.choice(["o3", "w5", "o4", "w5"])); c.shift(i * 2 + (j % 2), j + .6, 1.7, T, -1)
+    c.rect(0, 0, 24, 1, "w5"); [c.shift(i * 1.2, 0, .4, 1, -1) for i in range(20)]; c.save("ba_wick", .6)
+    c = Canvas(44, 40, "b5", 222, scale=S)      # 큰 거울. 마을 사람들이 보탠 것
+    c.fade(0, 0, 44, 40, -1, .1, .7); poly(c, [(3, 26), (22, 1), (28, 1), (3, 34)], "s6"); poly(c, [(24, 38), (42, 14), (42, 18), (28, 38)], "s6"); c.rect(1, 33, 42, 6, "b4"); c.fade(1, 31, 42, 4, -1, 0, .8); c.specks(1, 34, 42, 5, 20, -1); c.text("寄贈　朝霧町内会", 22, 3.6, 2.2, "o2", None, "min"); c.edge(0, 0, 44, 40, "w4", "w2", 1.1); c.edge(1.1, 1.1, 41.8, 37.8, "o3", "s3", .3); c.save("ba_big", .4)
+    c = Canvas(15, 22, "s6", 223, scale=S); d = c.d; c.rect(0, 0, 15, 9.6, "b4"); poly(c, [(0, 9.6), (0, 6), (4, 3.4), (8, 7), (11, 5), (15, 8), (15, 9.6)], "t2"); c.ring(11.4, 2.6, 1.2, "o5", "s6"); c.text("七月", 3.6, 11.7, 2.4, "r3", None, "min")      # 달력
+    for j in range(5):
+        for i in range(7):
+            if 3 <= j * 7 + i < 34: c.rect(1.2 + i * 1.9, 14 + j * 1.5, .9, .7, "r3" if i == 0 else "b2" if i == 6 else "k2")
+    c.ring(8.2, 17.4, .9, "r3"); c.text("あさせ豆腐店", 10, 11.7, 1.3, "k1"); c.rect(0, 0, 15, .5, "s3"); c.edge(0, 0, 15, 22, None, "s3", T); c.save("ba_cal", .3)
+    for n, (w, h, ls, ink) in enumerate(((16, 10, ("貴重品は", "番台へ"), "r3"), (16, 10, ("足もとに", "ご用心"), "b1"), (12, 13, ("ドライヤー", "三分", "十円"), "k1"), (12, 15, ("忘れもの", "あずかって", "います"), "t1"))):
+        c = Canvas(w, h, "s6", 224 + n, scale=S); [c.text(q, w / 2, (i + .75) * h / (len(ls) + .4), 2.5 if n < 2 else 1.7, ink, None, "min") for i, q in enumerate(ls)]; c.edge(0, 0, w, h, "s5", "s3", .25); [c.rect(q, .4, .7, .7, "r3") for q in (.7, w - 1.4)]; c.fade(0, h * .5, w, h * .5, -1, 0, .35); c.save(f"ba_note{n}", .4)
+    c = Canvas(14, 14, None, 228, scale=S); c.ring(7, 7, 6.6, "s3", "k2", thick=.6); [poly(c, [(7, 7), (7 + 5.6 * math.cos(a), 7 + 5.6 * math.sin(a)), (7 + 5.6 * math.cos(a + 1.1), 7 + 5.6 * math.sin(a + 1.1))], "b4") for a in (0.3, 2.4, 4.5)]      # 벽 선풍기
+    [c.line(7, 7, 7 + 6.4 * math.cos(q), 7 + 6.4 * math.sin(q), "s5", None, .22) for q in np.linspace(0, math.tau, 19)[:-1]]; [c.ring(7, 7, r, "s5", None, None, .3) for r in (2.6, 4.6, 6.6)]; c.ring(7, 7, 1.5, "b3", "s6"); c.save("ba_fan", .3)
+    c = Canvas(30, 18, "b4", 229, scale=S); [c.rect(0, 2 + i * 3, 30, 1, "s6" if i % 2 else "b5") for i in range(5)]; c.specks(0, 0, 30, 18, 80, -1); [c.rect(q, 0, .5, 18, "s5") for q in (.0, 29.5)]; c.save("ba_mat", 1.)
+    c = Canvas(32, 32, "w2", 230, scale=S); [(c.shift(0, j * 8, 32, .5, -1), c.shift(0, j * 8 + 1.2, 32, 1.2, 1), c.shift(0, j * 8 + 1.7, 32, .3, 1)) for j in range(4)]; c.specks(0, 0, 32, 32, 26); c.save("ba_vinyl", .7)
+    c = Canvas(32, 32, "s5", 231, scale=S); d = c.d      # 수건 천
+    for j in range(64): c.shift(0, j * .5, 32, T, 1 if j % 2 else 0)
+    c.rect(0, 5, 32, .8, "b3"); c.rect(0, 6.6, 32, .5, "b3"); c.specks(0, 0, 32, 32, 60); c.save("ba_cloth", .8)
+    c = Canvas(12, 30, "s6", 232, scale=S); c.rect(0, 0, 12, 3, "b3"); [c.rect(0, 5 + i * .9, 12, .3, "b4") for i in range(3)]; c.text("朝霧湯", 6, 17, 3.4, "b2", None, "min", down=True); c.rect(0, 27, 12, .7, "b3"); [c.fade(i * 4 + 1, 0, 1.2, 30, -1, .1, .5) for i in range(3)]; c.save("ba_towel", .5)
+
+
+def hall():
+    """현관과 番台 둘레"""
+    c = Canvas(44, 34, "b1", 240, scale=S); d = c.d; c.light(0, 0, 44, 34, 40)      # 유리장: 수건, 비누, 면도기
+    for j in range(3):
+        y = 1.4 + j * 10.4; c.rect(1, y, 42, 9.4, "w4", 70); c.rect(1, y, 42, 1, "o5", 150); x = 2
+        while x < 39:
+            k = d.randrange(4) if j else 0
+            if k == 0: [c.rect(x, y + 7.8 - i * 1.7, 6.6, 1.5, ("s6", "b4", "s6", "p2", "o5")[(i + j + int(x)) % 5], 60) for i in range(4 if j else 3)]; x += 7.4
+            elif k == 1: c.rect(x, y + 2.8, 2.6, 6.6, d.choice(["r3", "t3", "b3"]), 60); c.rect(x + .5, y + 1.6, 1.6, 1.3, "s6", 60); c.rect(x + .3, y + 4.6, 2, 2.2, "s6", 60); x += 3.2
+            elif k == 2: [(c.rect(x, y + 7.4 - i * 2, 4, 1.8, ("p2", "s6", "o5")[i], 60), c.edge(x, y + 7.4 - i * 2, 4, 1.8, "s6", "k2", T)) for i in range(3)]; x += 4.6
+            else: c.rect(x, y + 3.4, 5, 6, "s6", 60); [c.rect(x + .6 + i * 1.1, y + 4.2, .5, 4.4, ("b3", "p2", "t3", "o3")[i], 60) for i in range(4)]; x += 5.6
+        c.rect(1, y + 9.4, 42, 1, "s5")
+    poly_ = [(4, 32), (18, 2), (20, 2), (6, 32)]; m = shape(c, poly_); c.move((slice(None), slice(None)), 1, m); c.edge(0, 0, 44, 34, "w5", "w2", 1.); c.rect(21.6, 1, .8, 32, "w4"); [c.ring(q, 17, .7, "o3", "k1") for q in (20.4, 23.6)]; c.save("ba_case", .4)
+    c = Canvas(40, 46, "s6", 245, scale=S); d = c.d; c.edge(0, 0, 40, 46, "w4", "w2", .9); c.rect(1.4, 1.4, 37.2, 43.2, "o5"); c.text("朝霧湯常連番付", 20, 4.4, 3.4, "k1", None, "min", bold=.5)      # 단골 번호표. 이름은 모두 지어낸 것
+    c.text("東", 9, 9, 3., "r3", None, "min"); c.text("西", 31, 9, 3., "r3", None, "min"); c.rect(19.8, 7.6, .4, 36, "k2")
+    names = "豆腐屋の父 理髪の旦那 坂上の祖母 薬局の先生 郵便の若衆 船宿の主 角の煙草屋 三番の姉さん 大工の留 猫の隠居 パン屋の娘 駅長さん 魚屋の辰 写真館の弟 八百屋の嫁 町会長".split()
+    for i, q in enumerate(names):
+        s = i % 2; j = i // 2; size = (2.5, 2.1, 1.8, 1.6)[min(j // 2, 3)]; c.text(q, (17.3 if s == 0 else 37) - (j % 4) * 4.2, 19 + (j // 4) * 17, size, "k1", None, "min", down=True, gap=-1.5)
+    c.save("ba_rank", .4)
+    for n, (w, bg, ink) in enumerate((("福", "s6", "k0"), ("湯", "s6", "b1"), ("笑", "o5", "r2"))): c = Canvas(8.6, 9.6, bg, 246 + n, scale=S); c.text(w, 4.3, 4.6, 6.4, ink, None, "min", bold=1); c.rect(6.6, 7.4, 1, 1, "r3"); c.edge(0, 0, 8.6, 9.6, "o4", "o3", .3); c.save(f"ba_shiki{n}", .3)
+    for n in range(3):      # 아이들 그림
+        c = Canvas(13, 9.6, "s6", 250 + n, scale=S)
+        if n == 0: c.rect(1, 6, 11, 2.6, "b4"); [c.ring(3.4 + i * 3.2, 5.6, 1.1, "k2", "o5") for i in range(3)]; [c.line(3 + i * 3.2, 5.7, 3.8 + i * 3.2, 5.7, "r3", None, .3) for i in range(3)]; [c.line(3 + i * 3, 3.6, 3.6 + i * 3, 1.4, "s3", None, .3) for i in range(3)]
+        if n == 1: c.rect(4, 1, 1.6, 7.6, "r3"); c.rect(6.4, 5, 5, 3.6, "b3"); c.ring(10.6, 2.2, 1.2, "o4", "o4"); [c.ring(4.8 + i * 1.2, 1.2 + i * .1 - i * .3, .9, "s4") for i in range(3)]; c.rect(.8, 8.6, 11.4, .4, "g3")
+        if n == 2: c.ring(5, 5, 2.6, "o3", "o4"); poly(c, [(3, 3.2), (3.4, 1), (5, 2.6)], "o4"); poly(c, [(5.4, 2.6), (6.8, 1), (7, 3.4)], "o4"); c.rect(4, 4.4, .5, .6, "k1"); c.rect(5.8, 4.4, .5, .6, "k1"); c.line(4.6, 6, 5.6, 6, "r3", None, .3); c.text("ねこ", 10.4, 4.6, 2, "b2", None, "min", down=True)
+        [c.rect(q, .2, 1.4, .6, "o4") for q in (.6, 11)]; c.edge(0, 0, 13, 9.6, None, "s4", T); c.save(f"ba_kid{n}", .3)
+    c = Canvas(30, 20, "w3", 254, scale=S); c.edge(0, 0, 30, 20, "w5", "w1", .7)      # 못에 건 신발장 나무패
+    for i in range(18):
+        x, y = 2 + (i % 6) * 4.5, 1.6 + (i // 6) * 6; c.rect(x + 1.3, y, .5, .6, "s4")
+        if i in (2, 7, 13, 16): continue
+        c.rect(x, y + .8, 3.2, 4.2, "w6"); c.edge(x, y + .8, 3.2, 4.2, "o5", "w3", .25); c.text(num(i + 1), x + 1.7, y + 3, 1.7 if len(num(i + 1)) > 1 else 2.4, "k0", None, "min")
+    c.save("ba_tags", .4)
+    c = Canvas(17, 12, "s5", 255, scale=S); c.rect(.6, .6, 15.8, 2.6, "s6"); c.text("海辺新聞", 5, 1.9, 1.9, "k1", None, "min"); c.rect(9.6, 3.6, 6.4, 4, "k3"); poly(c, [(9.6, 7.6), (12, 5), (14, 6.6), (16, 5.6), (16, 7.6)], "s4"); [c.rect(.8, 4 + i * .75, 8.2, .25, "s3") for i in range(10)]; [c.rect(9.6, 8.4 + i * .75, 6.4, .25, "s3") for i in range(4)]; c.edge(0, 0, 17, 12, "s6", "s4", .2); c.save("ba_news", .4)
+    c = Canvas(9, 9, "p1", 256, scale=S); c.edge(0, 0, 9, 9, "p2", "p0", .4); c.ring(4.5, 5, 3, "s5", "s6"); [c.ring(4.5 + 2 * math.cos(a), 5 + 2 * math.sin(a), .34, "k1", "k1") for a in np.linspace(.4, 5.6, 10)]; c.rect(3.8, 4.4, 1.4, 1.2, "s4"); c.rect(6.6, 1, 1.4, .3, "k0"); c.save("ba_dial", .3)
+    c = Canvas(21, 29, "b2", 257, scale=S); d = c.d; c.rect(0, 17, 21, 12, "b1")      # 불꽃 그림
+    for x, y, r, k in ((7, 8, 6, "o5"), (15, 11, 4.4, "r5"), (12, 4, 2.8, "s6")): [c.line(x + r * .3 * math.cos(a), y + r * .3 * math.sin(a), x + r * math.cos(a), y + r * math.sin(a), k, 40, .25) for a in np.linspace(0, math.tau, 17)[:-1]]
+    c.text("港の花火", 10.5, 20.6, 4., "o5", None, "min", bold=.5); c.text("八月一日　夜八時", 10.5, 25, 1.9, "s6"); c.edge(0, 0, 21, 29, None, "k1", T); c.save("ba_fire", .4)
+
+
+def outer():
+    """바깥의 얼룩과 이끼, 기와 끝, 계량기 옆의 것들. 바탕이 비치는 그림은 그늘 점만 찍는다"""
+    from brush import mottle
+    def stain(name, w, h, k, f, seed, big=(.05, .08)):
+        c = Canvas(w, h, None, seed, scale=S); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; n = mottle(H, W, *big, seed) * .75 + mottle(H, W, big[0] * 5, big[1] * 5, seed + 2) * .25; q = np.random.default_rng(seed).random((H // 2 + 1, W // 2 + 1)).repeat(2, 0).repeat(2, 1)[:H, :W]
+        c.a[f(x / w, y / h, n) > .30 + .62 * q] = STEP[k]; return c
+    c = stain("ba_splash", 128, 20, "k3", lambda x, y, n: (y ** 1.6) * (.25 + 1.1 * n), 260, (.03, .05)); c.save("ba_splash", .5)      # 벽 밑에 튄 흙물
+    c = stain("ba_drip", 128, 44, "s3", lambda x, y, n: (1 - y) ** 1.1 * (n - .30) * 1.9, 261, (.10, .004)); c.save("ba_drip", .5)      # 처마에서 흐른 물때
+    c = stain("ba_wet", 96, 36, "b1", lambda x, y, n: (1 - (2 * y - 1) ** 2) * (1 - (2 * x - 1) ** 4) * (n * 2.1 - .35), 262, (.018, .012)); m = c.a != CLEAR; H, W = c.a.shape; r = mottle(H, W, .012, .05, 77); c.a[m & (r > .70)] = STEP["b2"]; c.save("ba_wet", .3)
+    c = stain("ba_damp", 96, 36, "s3", lambda x, y, n: (1 - (2 * y - 1) ** 2) * (1 - (2 * x - 1) ** 4) * (n * 1.9 - .45), 267, (.018, .012)); c.save("ba_damp", .3)      # 탕 바닥에 넘친 물
+    c = stain("ba_moss", 128, 6, "g2", lambda x, y, n: y * .7 + n * .9 - .35, 263, (.05, .06)); m = c.a != CLEAR; H, W = c.a.shape; r = mottle(H, W, .2, .2, 5); c.a[m & (r > .55)] = STEP["g3"]; c.a[m & (r > .8)] = STEP["g4"]; c.save("ba_moss", .8)
+    c = Canvas(4, 4, None, 264, scale=S); c.ring(2, 2, 1.9, "s1", "s3", thick=.5); [c.ring(2 + .55 * math.cos(a), 2 + .55 * math.sin(a), .42, "s1", "s1") for a in (0.3, 2.4, 4.5)]; c.save("ba_tomoe", .3)      # 기와 끝의 소용돌이
+    c = Canvas(10, 14, "w5", 265, scale=S); c.edge(0, 0, 10, 14, "w6", "w2", .5); c.text("傘", 5, 4, 4, "k1", None, "min"); c.text("お忘れなく", 5, 10, 1.7, "k1", None, "min"); c.save("ba_kasa", .4)
+    c = Canvas(18, 26, "k2", 266, scale=S); c.edge(0, 0, 18, 26, "w4", "w1", .8); c.text("本日のお湯", 9, 3.8, 2.4, "s6", None, "min"); c.text("ゆず湯", 9, 10, 4.6, "o5", None, "min", bold=.5); c.text("四十二度", 9, 16, 2.4, "s6", None, "min"); c.ring(6, 21.4, 1.8, "o4", "o4"); c.ring(11, 21.8, 1.5, "o4", "o4"); c.rect(6, 19.2, 1.2, .5, "g4"); c.save("ba_today", .5)
+
+
+def fire_yard():
+    """불 때는 마당"""
+    from brush import mottle
+    c = Canvas(96, 80, "w2", 270, scale=S); d = c.d      # 물때 낀 세로 널벽. 밑은 젖어 검고 위는 볕에 바랬다
+    x = 0
+    while x < 96:
+        w = d.uniform(5, 7.6); k = d.choice(["w2", "w3", "w2", "s2", "w2"]); c.rect(x, 0, w, 80, k); [c.shift(x + d.uniform(.3, w - .5), d.uniform(0, 60), T, d.uniform(10, 40), d.choice([-1, -1, 1])) for _ in range(9)]; c.rect(x, 0, T * 2, 80, "k0"); c.shift(x + T * 2, 0, T, 80, 1)
+        for y in (6, 40, 74): c.rect(x + w * .3, y, .4, .4, "k1"); c.rect(x + w * .7, y, .4, .4, "k1"); c.shift(x + w * .3, y + .4, .4, d.uniform(1, 4), -1)
+        x += w
+    c.fade(0, 48, 96, 32, -1, 0, 1.); c.fade(0, 66, 96, 14, -1, 0, .9); c.fade(0, 0, 96, 20, 1, .6, 0); c.save("ba_board", .9)
+    c = Canvas(64, 44, "s3", 271, scale=S); d = c.d      # 아연 물통
+    [(c.shift(0, y, 64, .5, 1), c.shift(0, y + .5, 64, .4, -2)) for y in (3, 15, 27, 39)]; [c.rect(i * 4 + 1, y - 1, .4, .4, "s5") for i in range(16) for y in (3, 39)]; c.drips(0, 4, 64, 16, 22); c.specks(0, 0, 64, 44, 60)
+    for _ in range(9): x, y = d.uniform(0, 60), d.choice([3.6, 15.6, 27.6]); c.rect(x, y, d.uniform(.4, 1.6), d.uniform(2, 8), "o1"); c.rect(x + .2, y, .4, d.uniform(2, 6), "o2")
+    c.save("ba_tank", .9)
+    c = Canvas(7, 7, None, 272, scale=S); c.ring(3.5, 3.5, 3.2, "o3", "s6", thick=.7); [c.line(3.5 + 2 * math.cos(a), 3.5 + 2 * math.sin(a), 3.5 + 2.5 * math.cos(a), 3.5 + 2.5 * math.sin(a), "k1", None, .2) for a in np.linspace(2.4, 7, 9)]; c.line(3.5, 3.5, 5, 2, "r3", None, .4); c.ring(3.5, 3.5, .5, "k1", "k1"); c.save("ba_gauge", .2)
+    c = Canvas(20, 27, None, 273, scale=S); m = poly(c, [(7.6, 1), (12.4, 1), (15.6, 2), (19, 13), (16.6, 14.2), (15, 9), (15.6, 26), (4.4, 26), (5, 9), (3.4, 14.2), (1, 13), (4.4, 2)], "b2")      # 벽에 건 작업복
+    for a, b in ((7, 6), (9, 8.6), (12.6, 13.4)): q = c.a.copy(); c.line(a, 8, b, 25.6, "b1", None, .5); c.line(a + .5, 9, b + .5, 25, "b3", None, .3); c.a[~m] = q[~m]
+    c.rect(9.8, 2, .5, 24, "b1"); [c.rect(9.8, 4 + i * 4, .6, .6, "s5") for i in range(5)]; c.edge(11.4, 8, 3, 3.4, "b3", "b0", .25); c.rect(5.4, 17, 3.2, 3.6, "b1"); c.rect(8.6, .6, 2.8, 1.2, "b1"); c.save("ba_coat", .6)
+    c = Canvas(9, 10, None, 274, scale=S)      # 목장갑
+    for x, k in ((.4, "s6"), (4.6, "s5")): c.rect(x + .5, 1, 3, 5.4, k); c.rect(x + .5, 0, 3, 1.2, "o4"); [c.rect(x + .5 + i * .8, 6.2, .66, 2.2 + (i in (1, 2)) * .8, k) for i in range(4)]; c.rect(x + 3.3, 3.4, .7, 2.6, k); c.rect(x + .7, 3.4, 2.6, 4, "s4" if k == "s5" else "s5")
+    c.save("ba_glove", .6)
+    c = Canvas(24, 7, None, 275, scale=S); poly(c, [(0, 2.6), (16, .8), (16, 5.4), (0, 4)], "s4"); [poly(c, [(i * .9, 4 + i * .09), (i * .9 + .9, 4 + i * .09), (i * .9 + .45, 5 + i * .09)], "s4") for i in range(17)]; c.rect(16, 2.2, 7.6, 2.2, "w4"); c.rect(16, 2.2, 7.6, .4, "w5"); c.save("ba_saw", .5)
+    c = Canvas(96, 64, None, 276, scale=S); d = c.d      # 톱밥과 부스러기
+    H, W = c.a.shape; n = mottle(H, W, .012, .014, 9) + .3 * mottle(H, W, .06, .06, 12); q = np.random.default_rng(3).random((H // 3 + 1, W // 3 + 1)).repeat(3, 0).repeat(3, 1)[:H, :W]; y, x = np.mgrid[0:H, 0:W]; rim_ = np.minimum(np.minimum(x, W - x) / W, np.minimum(y, H - y) / H) * 4
+    v = n * np.clip(rim_, 0, 1); c.a[v > .42 + .75 * q] = STEP["w5"]; c.a[v > .62 + .9 * q] = STEP["o4"]
+    for _ in range(150): x, y, a, l = d.uniform(3, 93), d.uniform(3, 61), d.uniform(0, 3.14), d.uniform(.6, 2.2); c.line(x, y, x + l * math.cos(a), y + l * math.sin(a), d.choice(["w5", "o4", "w4", "w2", "w6"]), None, d.choice([.3, .5]))
+    c.save("ba_dust", .6)
+    c = Canvas(48, 8, "w4", 277, scale=S); d = c.d      # 장작의 자른 면 여섯 가지. 가운데가 나무의 심
+    for i in range(6):
+        k = ("w5", "o3", "w4", "w6", "o3", "w5")[i]; c.rect(i * 8, 0, 8, 8, k); ox, oy = i * 8 + 4 + d.uniform(-1.6, 1.6), 4 + d.uniform(-1.6, 1.6); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; m = (x >= i * 8) & (x < i * 8 + 8); r = np.hypot((x - ox) * d.uniform(.9, 1.1), y - oy) + .3 * mottle(H, W, .06, .06, i); b = np.zeros_like(m); b[:] = m & ((r % .9) < .24); c.move((slice(None), slice(None)), -1, b); c.a[m & (r < .3)] = STEP["w2"]
+        for _ in range(3): a = d.uniform(0, 6.3); l = d.uniform(1.4, 3.4); c.line(ox, oy, ox + l * math.cos(a), oy + l * math.sin(a), "w2", None, .2)
+        c.fade(i * 8, 0, 8, 8, -1, .15, .15)
+    c.save("ba_end", .6)
+    c = Canvas(64, 32, "w2", 278, scale=S); d = c.d      # 나무껍질과 쪼갠 면
+    for j in range(32): k = d.choice(["w1", "w2", "w3", "w2", "k2"]); c.rect(0, j, 64, 1, k); [c.shift(d.uniform(0, 60), j + d.uniform(0, .8), d.uniform(3, 12), T, d.choice([1, -1])) for _ in range(6)]
+    c.save("ba_bark", 1.)
+
+
 KIT = dict(milk="f2ece0", cocoa="b8875c", cap="3a5a8a", towel="8fb4be", tub="e0b040", uchi="e8e4d8", uchi2="c04a40", logw="b88a58", coin="c8b070", pail="8a9aa0")
 def neck_towel(c, X):      # 목에 건 수건. 납작한 천이 가슴에 눕고 두 자락의 길이가 다르다
     n = X.neck; o = X.out
@@ -176,4 +358,4 @@ CLIPS = {
 }
 
 
-def draw(): tiles(); fronts(); inside()
+def draw(): tiles(); fronts(); inside(); water_rooms(); dressing(); hall(); outer(); fire_yard()
