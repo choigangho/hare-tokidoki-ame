@@ -162,7 +162,7 @@ def fit(g,nodes,houses):
     rows.append(s([148.305,103.384],[147.046,103.191],23.664))
     cap(nodes,north,ring,8,rows)
     set_rows(north,north['rows'],'N167/171/178 + GSI / '+src+
-             ' / N178 visible middle only, N231 upper 10 candidate lips, N228/231/236 lower 9 + sloped last toe, outline and scale estimated, hidden stretch estimated')
+             ' / N178 paired with N171 door, exposed margins only, rows 8/22 uncertain, level and scale estimated, N231 upper 10 candidate lips, N228/231/236 lower 9 + sloped last toe, outline and scale estimated, hidden stretch estimated')
     cuts=north['rows']
     faces=[0]+[round(abs(b[2]-a[2]),3) if b[7] else 0
                for a,b in zip(cuts,cuts[1:])]

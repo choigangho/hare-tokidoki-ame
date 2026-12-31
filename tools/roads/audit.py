@@ -2353,7 +2353,7 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN136':'turn136','LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN119':'fern178','LN136':'turn136','LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
@@ -2380,7 +2380,8 @@ def check_rail_pass(by,campus):
     assert {i for key,i in rows if key=='F060:rock'}=={12}
     assert {i for key,i in rows if key=='LN144'}==set(range(10,24))
     assert {i for key,i in rows if key=='LN136'}=={95,96}
-    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144','LN136')}
+    assert {i for key,i in rows if key=='LN119'}=={8,22}
+    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144','LN136','LN119')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -2452,6 +2453,53 @@ def farm_banks(by):
     for bank,ix in [('s_house',3),('s_rail',5)]:
         lines[bank]=far[last:-1,[ix,ix+1,2]]
     return lines
+
+
+def check_fern178(by,campus):
+    # Anchor the pair at the door rather than adjusting the doorway to
+    # this flight. Two headings of N178 are still only one station.
+    marks,errs=arcade_controls('fern178',campus)
+    assert len(marks)==8 and len(errs)==16 and max(errs)<1.1
+    for h in (225,270,315):
+        assert campus['fern178',f'N171_h{h}_p-25'][:3]==[126.49,134.8,42.572]
+    key='LN119'
+    e=by[key]
+    r=np.array(e['rows'])
+    cuts=e['bank_cuts']
+    assert len(cuts)==23 and all(cuts[i] is None for i in (0,6,7))
+    assert len(e['odd_tread_shades'])==len(e['bank_shades'])==3
+    assert all(0<c[0]<c[1]<1 for c in cuts if c)
+    low,high=r[1:6,3:5],r[1:6,5:7]
+    edges={}
+    for j,name in enumerate(('field','wall')):
+        f=np.array(cuts[1:6])[:,j:j+1]
+        edges[name]=np.c_[low+f*(high-low),r[1:6,2]]
+    # The end of the bare strip and a leaf silhouette don't coincide.
+    # Keep all mismatches against the estimated ground plane on record.
+    check_banks('fern178.csv','fern178',edges,campus,96,19)
+    from photo_status import read
+    seen=[v for name in ('photo_steps','foot_views','candidate_steps')
+          for v in read(name) if v['edge']==key and v['view'].startswith('N178_')]
+    assert len(seen)==28
+    for i in [8,*range(10,23)]:
+        points=[]
+        for v in seen:
+            if int(v['row'])!=i:continue
+            cam=campus['fern178',v['view']]
+            a,b=r[i,3:7].reshape(2,2)
+            segment=np.c_[[a,b],[r[i-1,2]]*2]
+            uv=visible_line(segment,cam[:3],*cam[3:])
+            # Only use projected limits to test coverage. The hidden
+            # ends are not two additional observed contour points.
+            lip=sh.LineString(uv)
+            inner=segment[0]+(segment[1]-segment[0])*np.array(cuts[i])[:,None]
+            visible=sh.LineString(visible_line(inner,cam[:3],*cam[3:]))
+            p=v.get('upper_px') or v['upper_candidate_px']
+            q=sh.points([list(map(int,u.split())) for u in p.split('|')])
+            assert max(sh.distance(q,lip))<3
+            assert max(sh.distance(q,visible))<4
+            points.append(v['view'])
+        assert sorted(points)==['N178_h180_p-25','N178_h225_p-25']
 
 
 def check_apron119(by,campus,houses):
@@ -2565,8 +2613,6 @@ def check_photo_steps(by,houses):
            'N171_h000_p-25':((126.49,134.8,42.572),334,-27.5709,9),
            'N167_h045_p-25':((124.7051,137.2307,43.1126),-24.0956,-24.3323,8),
            'N167_h180_p-25':((124.7051,137.2307,43.1126),110.9044,-26.7184,10),
-           'N178_h180_p-25':((123.698,132.632,42.24),128,-25,3),
-           'N178_h225_p-25':((123.698,132.632,42.24),173,-25,3),
            'N231_h000_p+00':((146.148,103.891,25.702),5.656,0,5),
            'N231_h000_p-25':((146.148,103.891,25.702),5.656,-25,6),
            'N231_h315_p-25':((146.148,103.891,25.702),320.656,-25,6),
@@ -2720,6 +2766,7 @@ def check_photo_steps(by,houses):
     check_park433(by,campus)
     check_turn136(by,campus,houses)
     check_apron119(by,campus,houses)
+    check_fern178(by,campus)
     assert {i for k,i,v,*_ in status if k=='LN136' and v=='가림'}==set(range(2,95))
     assert all(('LN136','N243_h000_p-25',i) in secondary for i in range(100,112))
     assert all(('LN136','N243_h315_p+00',i) in secondary for i in range(100,109))
@@ -2851,6 +2898,8 @@ def check_photo_steps(by,houses):
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         if key=='LN136' and o['view'] in ('N243_h000_p-25','N243_h315_p+00'):
             region='turn136'
+        if key=='LN119' and 10<=i<=21:
+            region='fern178'
         if key=='LN119' and i>=105:
             region='drain119'
         camera=campus.get((region,o['view']))
@@ -2908,6 +2957,7 @@ def check_photo_steps(by,houses):
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
+                if region=='fern178':limit=3
                 if region=='turn136':limit=6
                 if region=='drain119':limit=8 if 'h135' in o['view'] else 5
                 if region=='pot255':limit=4 if o in observations else 5
@@ -6248,22 +6298,13 @@ def check_ridge_steps(by):
     assert max(ramp_grades(turn[1:7]))<.23
     assert [r[7] for r in turn[7:11]]==[1,1,0,1]
     assert max(ramp_grades(turn[8:10]))<.24
-    # N178: both headings see the same descending flight. The high side
-    # of a descending nose is at the PREVIOUS cut's height (roads.gd).
+    # check_fern178 reprojects all samples at native size with roll.
     cuts=np.asarray(turn[9:22])
     assert cuts[1:,7].all()
-    endpoints=cuts[1:,3:7].reshape(-1,2,2)-[123.698,132.632]
-    height=cuts[:-1,2:3]-42.24
-    expected=np.array([458,440,424,412,401,392,383,372,362,353,342,333])
-    for heading,col in [(128,317),(173,173)]:
-        yaw,pitch=np.radians([heading,-25])
-        d=endpoints@[np.sin(yaw),np.cos(yaw)]
-        depth=d*np.cos(pitch)+height*np.sin(pitch)
-        x=244+244*(endpoints@[np.cos(yaw),-np.sin(yaw)])/depth
-        y=244-244*(height*np.cos(pitch)-d*np.sin(pitch))/depth
-        t=(col-x[:,0])/(x[:,1]-x[:,0])
-        assert np.all((t>0)&(t<1))
-        assert max(abs(y[:,0]+t*(y[:,1]-y[:,0])-expected))<5
+    for j in (0,3,5):
+        delta=np.diff(np.asarray(turn[2:10])[:,j:j+2],axis=0)
+        yaw=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert max(abs(np.diff(yaw)))<np.radians(23)
     run=np.diff(cuts[:,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(run[:,1],run[:,0])))))<np.radians(5)
     panels=[]

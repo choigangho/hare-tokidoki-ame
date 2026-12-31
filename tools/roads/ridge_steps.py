@@ -198,22 +198,46 @@ def fit(g,nodes,net,houses):
     flight.update(paving=ring,paving_center=r[-1][:3],paving_sides=[1,3,5])
 
 
-def n178_flight(rows):
-    """Fit the visible run without inferring width from the gap in foliage."""
+def n178_flight(edge):
+    """N178 relative to the N171 door. Both headings share one optical centre."""
     from east_elbows import follow_bend
-    span=np.asarray(rows[9:29])
-    assert np.allclose(span[0,:2],[123.685,131.63]) and span[1:,7].all()
-    mid=(span[:,3:5]+span[:,5:7])/2
-    run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]
-    # Distances from the last unstepped cut. N178 h180/h225 overlap:
-    # 12 likely lips, then an estimated return to the surveyed lower run.
-    stations=[.374,.570,.800,1.023,1.252,1.487,1.719,1.981,2.407,
-              2.728,3.071,3.556,4.005,4.432,4.834,5.216,5.577,5.928]
-    for row,d in zip(rows[10:28],stations,strict=True):
-        a,b=np.array([np.interp(d,run,span[:,k]) for k in range(3,7)]).reshape(2,2)
-        row[:]=section(a,b,row[2],1)
-    follow_bend(rows[5:16])
-    follow_bend(rows[20:33])
+    rows=edge['rows']
+    # Observed parts of the noses run obliquely. Keep the two intersections
+    # with the surveyed banks independent. Row 22 is a candidate only.
+    # Rows 23-28 blend back into the hidden section without extra steps.
+    ends=[
+        (124.805,131.696,123.289,130.410),
+        (124.916,131.518,123.394,130.235),
+        (125.053,131.333,123.544,130.019),
+        (125.198,131.146,123.678,129.827),
+        (125.342,130.962,123.828,129.613),
+        (125.503,130.758,123.949,129.440),
+        (125.649,130.572,124.105,129.217),
+        (125.810,130.368,124.273,128.977),
+        (126.093,130.008,124.512,128.635),
+        (126.289,129.760,124.723,128.334),
+        (126.534,129.447,124.874,128.119),
+        (126.820,129.084,125.243,127.591),
+        (127.111,128.713,125.489,127.239),
+        (127.335,128.428,125.660,126.994),
+        (127.546,128.159,125.823,126.762),
+        (127.737,127.916,125.989,126.524),
+        (127.896,127.701,126.170,126.280),
+        (128.053,127.514,126.405,126.049),
+        (128.228,127.294,126.621,125.831)]
+    for row,(x,y,u,v) in zip(rows[10:29],ends,strict=True):
+        assert row[7]
+        row[:]=section((x,y),(u,v),row[2],1)
+    follow_bend(rows[7:16])
+    follow_bend(rows[18:33])
+    # Only the exposed dirt / stone. Neither the navigable width nor the
+    # stair count is set from the gap in the foliage. No stripe at the blind
+    # bend under the tripod. Row 9 interpolates across the small ramp.
+    edge.update(bank_shades=[.56,.67,.56],odd_tread_shades=[.50,.61,.50],bank_cuts=[
+        None,[.543,.862],[.624,.864],[.530,.808],[.546,.787],[.669,.914],
+        None,None,[.166,.293],[.194,.355],[.201,.371],[.209,.366],
+        [.219,.386],[.234,.392],[.214,.378],[.160,.398],[.146,.402],
+        [.131,.434],[.123,.451],[.105,.473],[.082,.372],[.061,.356],[.055,.322]])
 
 
 def tree_landing(g,nodes,by):
@@ -312,12 +336,12 @@ def tree_landing(g,nodes,by):
     south['rows']=cuts([
         (125.43,133.50,124.57,134.58,40.42,0),
         (124.86,133.16,123.87,134.19,40.33,0),
-        (124.52,132.91,123.12,133.78,40.25,0),
-        (124.37,132.73,122.64,133.31,40.204,0),
-        (124.32,132.60,122.45,132.68,40.18,0),
-        (124.34,132.49,122.52,132.14,40.016,1),
-        (124.44,132.26,122.71,131.49,39.848,1),
-        (124.53,132.10,122.84,131.16,39.813,0)])+south['rows'][9:]
+        (124.555,132.842,123.101,133.612,40.250,0),
+        (124.458,132.654,122.738,133.130,40.204,0),
+        (124.435,132.533,122.573,132.597,40.180,0),
+        (124.457,132.326,122.657,131.490,40.016,1),
+        (124.636,131.908,123.120,130.559,39.848,1),
+        (124.771,131.738,123.255,130.440,39.813,0)])+south['rows'][9:]
     landing(nodes,hi,[[124.112,137.013],[125.091,137.380],[125.493,137.326],
                       [124.994,136.632],[124.128,136.501],[123.865,137.075]],
             [(north,0),(link,2),(west,4)])
@@ -336,7 +360,7 @@ def tree_landing(g,nodes,by):
              [124.165,137.999],[124.336,138.075]]}
     north['riser_m']=[0,0]+[v[5] for v in flight]+[
         round(abs(b[2]-a[2])*b[7],3) for a,b in zip(r[18:],r[19:])]
-    n178_flight(south['rows'])
+    n178_flight(south)
     south['source']+=' / N178 h180,h225 visible nose spacing, camera and lower transition estimated'
     for e in (north,east,west,south):
         e.update(steps=sum(r[7] for r in e['rows']),estimated=True,source=e['source']+' / '+src)
