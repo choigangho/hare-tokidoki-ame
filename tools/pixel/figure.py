@@ -8,7 +8,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"nagi_shut nagi_open girl_shut girl_open mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry mu_lady_gaze mu_elder_broth mu_mate_laugh mu_father_noodle mu_mother_dig mu_waiter_walk mu_waiter_serve".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -173,6 +173,8 @@ def body(yaw, t, who, pose):
         toe = p.get("toe", (0, 0))[i]; tw = p.get("splay", .12) * sx; tip = ft + V(tw * .15, -.044 + toe, .112); c.part()
         c.rod(ft + V(0, .0, -.008), ft + V(0, .055 if fem else .02, -.006), .040 if fem and not bare else .037, .038 if fem and not bare else .035, "shoe")
         c.rod(ft + V(0, -.034, -.028), tip, .034, .026, "shoe", .03, flat=(V(0, 1, 0), .92)); c.rod(ft + V(tw * .06, -.030, .02), tip + V(0, .002, -.03), .030, .026, "shoe", .02)
+        if who.get("boots"):      # 장화와 목의 테
+            e = ft + (kn - ft) * .62; q = unit(kn - ft); c.part("shoe"); c.rod(ft + V(0, -.010, -.008), ft + (kn - ft) * .20, .042, .040, "shoe"); c.rod(ft + (kn - ft) * .20, e, .040, .052, "shoe", .01); c.part("shoe"); c.loft(e - q * .014, e + q * .016, [(0, .0555, .0555), (1, .0565, .0565)], V(0, .1, 1), "sole2", up=q)
         up_ = V(0, 1, 0); fw = unit(tip - ft - V(0, tip[1] - ft[1], 0)); sd = np.cross(up_, fw)
         if not fem:      # 끈 달린 운동화: 혀, 끈, 앞코, 뒤축
             c.rod(ft + V(0, .012, .030), ft + fw * .070 + V(0, -.022, 0), .020, .017, "shoe", .012)
@@ -185,6 +187,8 @@ def body(yaw, t, who, pose):
     mid = (knees[0] + knees[1]) / 2; spread = abs(knees[0][2] - knees[1][2]) / 2; swing = V((mid - hip)[0], 0, (mid - hip)[2])
     if low == "skirt":
         c.part()
+        if who.get("boots"):      # 겉옷이 없으면 엉덩이와 허벅지가 치마를 뚫고 보이니 치마 천으로 감싼다
+            for i, sx in enumerate((-1, 1)): a = hip + V(sx * .080 * fat, -.01, 0); c.rod(a, a + (knees[i] - a) * .62, .080, .066, "low", .03)
         if sit:
             c.loft(hip + V(0, .0, -.05), hip + V(0, -.02, .34), [(0, .15 * fat, .10), (.7, .165 * fat, .085), (1, .17 * fat, .075)], V(0, 1, 0), "low", up=V(0, 0, 1), amp=.004, freq=5, seed=3)
         else: c.loft(hip + V(0, -.36 * k, 0) + swing * .85, hip + V(0, .05, 0), [(0, .172, .128 + spread * .75), (.5, .152, .118 + spread * .3), (.85, .132 * fat, .102), (1, .108 * fat, .086)], fore, "low", up=V(0, 1, 0), amp=.007, freq=15, seed=seed, pleat=1.1)
@@ -294,6 +298,9 @@ def body(yaw, t, who, pose):
         arm = (p.get("arms") or {}).get(i)
         if arm:      # 걷는 팔: 손 자리가 아니라 어깨와 팔꿈치의 각으로. (어깨 각, 팔꿈치 굽힘, 벌림)
             g = lambda a, o: unit(out(sx * o, -math.cos(a), math.sin(a))); el = sh + g(arm[0], arm[2]) * .285 * k; hd = el + g(arm[0] + arm[1], arm[2] * .35) * .25 * k
+        go = (p.get("reach") or {}).get(i)
+        if go:      # 흔들리던 팔이 물건을 잡으러 갔다 온다. (얼마나, 손목 자리, 팔꿈치 쪽, 손바닥 쪽, 엄지 쪽)
+            mid = (sh + hd) / 2; far = el - mid; far = far / (np.linalg.norm(far) + 1e-6); hd = hd + (V(*go[1]) - hd) * go[0]; el, hd = bend(sh, hd, .285 * k, .25 * k, far + (unit(V(*go[2])) - far) * go[0])
         ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
             m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.20, ru * 1.20), (.10, ru * 1.17, ru * 1.17), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
@@ -315,7 +322,12 @@ def body(yaw, t, who, pose):
         thumb = None
         if arm: inward = out(-sx, 0, -.38); curl = max(curl, .62); thumb = fore
         elif i in grip: inward = out(-sx, .1, .25); thumb = V(*p.get("shaft", (0, 1, 0)))
+        if go: inward = inward + (V(*go[3]) - inward) * go[0]; curl = curl + (1.15 - curl) * go[0]; thumb = V(*go[4]) if go[0] > .5 else thumb
         hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14, thumb=thumb); ends.append((hd + u * .045, u))
+    if p.get("brolly"):      # 미리 볼 때만: 우산을 함께 빚는다(영상에서는 Reel.gd 의 우산)
+        at, up_, shut, long_, thin_, s0 = p["brolly"](ends[1][0]); up_ = unit(up_); q = lambda s_: at + up_ * (s_ - s0) * long_; R = (.62 + (.055 - .62) * shut) * thin_; drop = .27 + (.64 - .27) * shut; f0 = V(0, 0, 1) if abs(up_[2]) < .8 else V(0, 1, 0)
+        c.part("arm"); c.rod(q(-.19), q(.91), .010, .010, "shoe"); c.rod(q(-.19), q(-.19) - fwd * .03, .011, .011, "shoe"); c.part("arm"); c.loft(q(.88 - drop), q(.88), [(0, R, R), (.35, R * .86, R * .86), (.7, R * .52, R * .52), (1, .012, .012)], f0, "umr", up=up_, thick=.004 + .014 * (1 - shut), amp=.012 * shut, freq=8, pleat=.9)
+        if shut < .12: c.rod(q(.800), q(.802), R * .46, R * .46, "umr", flat=(up_, .05))
     # 찍기
     if "nagi" in who:      # 목과 팔의 살도 얼굴과 같은 색과 그늘로(77 이 그 표시)
         for q in c.p:
@@ -505,7 +517,7 @@ def F_young(who): return not who.get("old") and who["colors"]["hair"].lower() no
 
 def shot(job):
     """people.clip 과 같은 일을 더 촘촘한 칸으로. 다 그린 뒤 처음 크기로 돌려놓는다"""
-    S_ = 3 if job[0].startswith(("nagi", "chef")) else SCALE      # 주인공은 한 번 더 촘촘히
+    S_ = 3 if job[0].startswith(("nagi", "chef", "suit_eat")) else SCALE      # 주인공은 한 번 더 촘촘히
     keep = people.W, people.H, people.FOOT, people.PPM, people.body
     name, who, pose, n, fps, dirs, *wide = job; base = int((wide[0] if wide else keep[0]) * S_)
     people.W, people.H, people.FOOT, people.PPM = base, int(keep[1] * S_), int(keep[2] * S_), keep[3] * S_; people.body = body

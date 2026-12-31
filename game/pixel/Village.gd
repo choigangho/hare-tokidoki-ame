@@ -49,11 +49,15 @@ func build(owner_in: Control) -> void:
 	ground()
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
+	slope = load("res://pixel/Slope.gd").new(self)
+	slope.kit = load("res://pixel/Kit.gd").new().on(town)
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
 		home(spec)
 	trees()
 	gear()
+	slope.green(banks)
+	slope.crest()
 	load("res://pixel/Yard.gd").new().build(self)
 
 # --- 땅 -------------------------------------------------------------------
@@ -80,6 +84,12 @@ func coat(k: int) -> ShaderMaterial:
 			var im: Image = town.raw(t[1])
 			im.generate_mipmaps()
 			mat.set_shader_parameter(t[0],ImageTexture.create_from_image(im))
+	var earth: Image = town.raw("sl_earth")
+	if earth:
+		mat.set_shader_parameter("dots_e",Vector2(earth.get_size()))
+		earth.generate_mipmaps()
+		mat.set_shader_parameter("art_e",ImageTexture.create_from_image(earth))
+		mat.set_shader_parameter("earthy",true)
 	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
 	mat.set_shader_parameter("tread",.76 if k==6 else .86 if k==101 else 1.)
 	mat.set_shader_parameter("fine",float(town.fine))
@@ -132,6 +142,8 @@ func height(p: Vector3) -> float:
 
 # --- 집 -------------------------------------------------------------------
 
+var slope: RefCounted      # Slope.gd
+var banks: Array = []      # 시장 맞은편 돌축대의 끝선
 func home(spec: Dictionary) -> void:
 	var node := Node3D.new()
 	node.name = spec.id
@@ -144,6 +156,8 @@ func home(spec: Dictionary) -> void:
 	var file := "res://pixel/homes/%s.gd"%spec.id
 	if ResourceLoader.exists(file):
 		load(file).new().build(self,spec)
+	elif slope.takes(spec):      # 큰길에서 보이는 비탈. 겉만 원본처럼
+		slope.build(spec)
 	else:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = hash(spec.id)
@@ -251,7 +265,7 @@ func side(p: Vector2,q: Vector2,spec: Dictionary,low: float,eave: float,wall: St
 				continue
 			if dice.randf()<(.12 if street_side or big else .45):
 				continue
-			var lit := dice.randf()<.34
+			var lit := dice.randf()<.5
 			put(["hu_win","hu_winw","hu_bath"][dice.randi()%3] if lit else ["hu_wing","hu_wind","hu_slit"][dice.randi()%3],mid+d*s,n,y+(1.0 if level==0 else .75),x,1.)
 
 func put(title: String,at: Vector2,n: Vector2,y: float,x: Vector3,high: float) -> void:
@@ -312,6 +326,11 @@ func gear() -> void:
 		hull.home = plots[key][0]
 	for line: Array in data.rails:
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
+		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
+			plot.call(ps[ps.size()/2])
+			banks.append(ps)
+			load("res://pixel/Kit.gd").new().on(town).fence("pz_ivory",ps,1.05,1.8)
+			continue
 		for i in ps.size():
 			plot.call(ps[i])
 			town.crate("vg_pipe","vg_pipe",ps[i]+Vector3.DOWN*.2,.06,0.,true,Vector2(.06,1.12))
@@ -323,6 +342,35 @@ func gear() -> void:
 		for i in range(0,ps.size()-1,8):
 			plot.call(ps[i])
 			stripe(ps.slice(i,i+9),.15,"vg_line")
+	var kit: RefCounted = load("res://pixel/Kit.gd").new()
+	kit.town = town
+	kit.right = Vector3.RIGHT
+	# 시장 앞 큰길 건너: 철길을 따라 길턱과 흰 울타리
+	for line: Array in data.lines:
+		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2])).filter(func(q: Vector3) -> bool: return q.x>-78. and q.x<-8. and q.z<-11.8-(q.x+76.)*.2)
+		if ps.size()<4: continue
+		if ps[0].x>ps[-1].x: ps.reverse()
+		var back := func(far: float) -> Array: return ps.map(func(q: Vector3) -> Vector3: return q+Vector3(-.24,0,-.97)*far)
+		plot.call(ps[ps.size()/2])
+		kit.curb("pz_curb",back.call(.45))
+		kit.fence("rl_steel",back.call(.95),.80,1.9)
+		var spot := func(x: float,far: float) -> Vector3:      # 길가 선을 따라 x 인 자리
+			var row: Array = back.call(far)
+			for i in row.size()-1:
+				if row[i].x<=x and row[i+1].x>=x: return row[i].lerp(row[i+1],(x-row[i].x)/maxf(row[i+1].x-row[i].x,.001))
+			return row[0]
+		const WAY := .24      # 길이 놓인 방향
+		kit.busstop(spot.call(-40.1,.68),WAY)      # 원본 N296: 흰 이층집 오른쪽 끝 앞의 정류장
+		kit.halt(spot.call(-39.2,.62),WAY)
+		kit.bench(spot.call(-38.1,.40)+Vector3.UP*.10,WAY)
+		for x: float in [-52.5,-48.5]: kit.board(spot.call(x,.88),WAY)
+		kit.right = Vector3.RIGHT
+		stripe(back.call(-3.3).map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.03),.16,"rl_yellow")
+		var lane: Array = back.call(-6.7)
+		for i in range(0,lane.size()-1,3): stripe([lane[i]+Vector3.UP*.03,lane[i+1]+Vector3.UP*.03],.14,"vg_line")
+		var rail: RefCounted = load("res://pixel/Rail.gd").new()
+		rail.town = town
+		rail.build(ps,plot)
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]
@@ -337,11 +385,7 @@ func gear() -> void:
 				break
 		tops.append([p,way])
 		if i==KEPT: continue      # 어귀의 전봇대는 Outer.gd 가 둥글게 세운다
-		town.crate("vg_pole","vg_pole",p+Vector3.DOWN*.4,.26,way,true,Vector2(.26,POLE+.8))
-		for y: float in [POLE-.35,POLE-1.0]:
-			town.crate("hu_post","hu_post",p+Vector3.UP*y,.09,way,true,Vector2(1.5,.09))
-		if i%3==0:
-			town.crate("metal","metal",p+Vector3.UP*(POLE-2.3)+Basis(Vector3.UP,way).x*.34,.42,way,true,Vector2(.42,.72))
+		kit.post(p,POLE,way,i%3==0)
 		if i%2==0:      # 가로등
 			var o := Basis(Vector3.UP,way).x*(1. if i%4==0 else -1.)
 			bar(p+Vector3.UP*4.6,p+Vector3.UP*4.9+o*.8,.05)

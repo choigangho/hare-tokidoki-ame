@@ -581,7 +581,8 @@ func soak() -> void:
 		mat.set_shader_parameter("wet",ImageTexture.create_from_image(map))
 		mat.set_shader_parameter("mirror",below.get_texture())
 		mirrors.append(title)
-	skin("ar_pave").set_shader_parameter("polish",.72)
+	for title: String in load("res://pixel/Floor.gd").NAMES:
+		if title in skins: skin(title).set_shader_parameter("polish",.72)
 	for title: String in ["ar_glass","ar_clear"]:
 		skin(title).set_shader_parameter("tint",Vector3(.34,.44,.62))
 		skin(title).set_shader_parameter("shine",.30)
@@ -868,7 +869,7 @@ func refresh() -> void:
 		if not node.is_visible_in_tree():
 			continue
 		var to := eye.position-node.global_position
-		node.global_rotation = Vector3(0,atan2(to.x,to.z),0)
+		node.global_rotation = Vector3(0,atan2(to.x,to.z),node.get_meta("lean",0.))
 	for node in cast:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)

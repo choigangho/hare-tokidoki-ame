@@ -89,7 +89,10 @@ def tilewall(name, w, h, tw, th, tones, joint, seed, lift=1., stain=60, moss=Fal
 
 
 def walls():
-    tilewall("ot_tile", 120, 88, 7.5, 2.2, ["s4", "s4", "s5", "s4", "s4", "s5", "s4", "w5", "s4", "s3", "s4", "s4"], "s2", 40, stain=70)
+    # 은행 벽은 쉬는 면이다: 타일은 한 색, 줄눈은 옅게, 얼룩은 넓고 은은하게(사용자 12-31 "정신없음")
+    HUSH["ot_tile"] = (.62, .97, .75); w, h = 120, 88; c = Canvas(w, h, "s5", 40); [c.rect(0, q, w, .17, "s4") for q in np.arange(0, h, 4.4)]
+    for j, q in enumerate(np.arange(0, h, 4.4)): [c.rect(e + (j % 2) * 5, q, .17, 4.4, "s4") for e in np.arange(0, w, 10)]
+    c.move((slice(None), slice(None)), -1, noise(c, .025, .012, 42) * .8 + noise(c, .9, .9, 3) * .2 > .70); c.save("ot_tile", .25)
     tilewall("ot_tile_dark", 90, 44, 3.75, 3.67, ["b1", "b2", "t1", "b2", "b1", "t2"], "k1", 41, stain=30)
     # 갈아 낸 화강암 밑단
     c = Canvas(120, 26, "s2", 42); r = np.random.default_rng(5).random(c.a.shape); y, x = grid(c); ink(c, r > .62, "s3"); ink(c, r > .86, "s4"); ink(c, r > .965, "s5"); ink(c, r < .16, "s1"); ink(c, r < .05, "k2")
