@@ -69,7 +69,7 @@ void fragment() {
 		vec2 id = floor(lane);
 		float who = hash(id), side = length(fract(lane) - .5);
 		float along = fract(mid.y / dots * (.9 + who) + t * (.10 + .32 * who) + who * 9.);      // 위에서 아래로
-		float bead = smoothstep(.10, .0, along) + .32 * smoothstep(.55, .0, along);
+		float bead = .16 * smoothstep(.12, .0, along) + .34 * smoothstep(.55, .0, along);      // 물줄기 머리만 밝으면 옅은 조각이 떠 보인다
 		run = bead * step(side, .30) * step(.52, who) * smoothstep(.9, .5, abs(up)) * (kind == 3 && skin > 1. ? .35 : 1.);
 		float damp = wet * mix(.62, 1., puff(vec3(mid.x, mid.y * .3, mid.z) / dots * 11.));
 		col *= mix(1., .66, damp);
