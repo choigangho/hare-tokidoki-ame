@@ -1,0 +1,120 @@
+extends RefCounted
+# 한적한 자리의 발 디딜 높이와 막힘(Quiet.gd 가 부른다). 구운 자리표(village_walk.bin)는 옛 땅이라 새로 지은 데만 여기서 덮어쓴다.
+# 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
+# 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
+const CELL := .125
+const AREA := Rect2(-112.,-77.,51.2,17.)
+const LOW := .32       # 이보다 낮은 것은 넘어가고
+const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
+const Bath := preload("res://pixel/QuietBath.gd")
+const Tofu := preload("res://pixel/QuietTofu.gd")
+const HOUSE := Vector3(-91.03,0.,-74.25)
+const SHOP := Vector3(-61.07,0.,-66.93)
+var midway: GDScript = load("res://pixel/Midway1.gd")
+var town: Control
+var wide := roundi(AREA.size.x/CELL)
+var tall := roundi(AREA.size.y/CELL)
+var grid := PackedFloat32Array()      # NAN 이면 구운 자리표를 따른다
+var home_in: Transform3D
+var shop_in: Transform3D
+
+func build(quiet: RefCounted) -> void:
+	town = quiet.town
+	home_in = Transform3D(Basis(Vector3.UP,.2),HOUSE).affine_inverse()
+	shop_in = Transform3D(Basis(Vector3.UP,atan2(.2236,-.9747)),SHOP).affine_inverse()
+	var base := PackedFloat32Array()      # 막힘을 잴 바닥. 구운 땅도 함께
+	base.resize(wide*tall)
+	grid.resize(wide*tall)
+	for j in tall:
+		for i in wide:
+			var p := Vector3(AREA.position.x+(i+.5)*CELL,0.,AREA.position.y+(j+.5)*CELL)
+			var y := floor_(p.x,p.z)
+			grid[j*wide+i] = y
+			base[j*wide+i] = town.village.height(p) if is_nan(y) else y
+	var hit := PackedByteArray()
+	hit.resize(wide*tall)
+	for node: MeshInstance3D in quiet.life.node.find_children("*","MeshInstance3D",true,false): solid(node,base,hit)
+	for node: MeshInstance3D in quiet.life.stay: disc(node.position,.16,base,hit)
+	for k: Array in quiet.life.yard.bushes: disc(k[0],k[1]*.7,base,hit)
+	for j in tall:      # 몸의 반너비만큼 물러선다
+		for i in wide:
+			if not hit[j*wide+i]: continue
+			for b in range(maxi(j-1,0),mini(j+2,tall)):
+				for a in range(maxi(i-1,0),mini(i+2,wide)): grid[b*wide+a] = -INF
+
+# 자리표가 없는 데는 NAN
+func height(p: Vector3) -> float:
+	var i := floori((p.x-AREA.position.x)/CELL)
+	var j := floori((p.z-AREA.position.y)/CELL)
+	return grid[j*wide+i] if i>=0 and j>=0 and i<wide and j<tall and grid else NAN
+
+# --- 바닥 -----------------------------------------------------------------
+func floor_(x: float,z: float) -> float:
+	if x<-92. or x>midway.E: return NAN
+	var road: float = midway.road(x)
+	var hill: float = midway.hill(x)
+	var sea: float = midway.sea(x)
+	if z<hill+.30:
+		var h := home_in*Vector3(x,0.,z)
+		var d := -h.z      # 앞벽 안쪽이 양수
+		if x>-91.4 and x<-90.1 and z>hill-.45: return lerpf(18.,road,clampf((z+76.6)/(hill+76.6),0.,1.))      # 도랑에 걸친 돌판으로 든다
+		if x<-91.7 or x>-75.2 or z>hill-.40 or d>-.16 and h.x>-.2: return -INF
+		return lerpf(18.,road,clampf((z+76.6)/(hill+76.6),0.,1.)) if x<-89.9 else 18.02
+	if x>Bath.EAST:      # 두부 가게
+		var s := shop_in*Vector3(x,0.,z)
+		var u := s.x
+		var d := -s.z
+		var low: float = midway.road(SHOP.x-.9747*u-.2236*Tofu.EDGE)
+		if d>Tofu.EDGE-.34 and d<=Tofu.EDGE and u>.35 and u<1.55: return midway.road(SHOP.x-.9747*.95-.2236*Tofu.EDGE)+.20      # 디딤돌
+		if d>Tofu.EDGE:
+			if u<.12 or d>(-.20 if u<Tofu.LONG+.2 else 3.1): return -INF
+			return lerpf(minf(low,Tofu.FL-.03),Tofu.FL-.03,clampf((d-Tofu.EDGE)/.17,0.,1.)) if low>Tofu.FL-.12 else Tofu.FL-.03
+		return road
+	if x>-76.79:      # 목욕탕: 앞마당, 신 벗는 바닥, 마루
+		var u := Bath.EAST-x
+		var d := z+67.95
+		if z<sea-.03: return road
+		if d<-.18: return lerpf(road,Bath.COURT,clampf((z-sea+.03)/.39,0.,1.)) if u<8.8 else -INF
+		if d<1.42: return Bath.DOMA if (u>2.7 and u<6.7 if d<.35 else u>.5 and u<8.9) else -INF
+		return Bath.UP if d<4.75 and u>.5 and u<8.9 else -INF
+	var top: float = midway.road(-87.)
+	var z0: float = midway.sea(-87.)-.03
+	var foot := z0+.22+17*.245
+	if x>-87.38 and x<-86.60 and z>sea-.2 and z<foot: return lerpf(top,Bath.LOW,clampf((z-z0-.1)/(foot-z0-.1),0.,1.))      # 불 때는 마당으로 내려가는 계단
+	if x>-Bath.WEST+.15 and x<-Bath.NEAR-.15 and z>=foot-.02 and z<-60.4: return Bath.LOW+maxf(0.,.205*floorf((z+61.7)/.24+1.))
+	return road if z<sea-.17 else -INF
+
+# --- 막힘 -----------------------------------------------------------------
+func mark(p: Vector3,base: PackedFloat32Array,hit: PackedByteArray) -> void:
+	var i := floori((p.x-AREA.position.x)/CELL)
+	var j := floori((p.z-AREA.position.y)/CELL)
+	if i<0 or j<0 or i>=wide or j>=tall: return
+	var up := p.y-base[j*wide+i]
+	if up>LOW and up<TALL: hit[j*wide+i] = 1
+
+func disc(o: Vector3,r: float,base: PackedFloat32Array,hit: PackedByteArray) -> void:
+	for a in range(-2,3):
+		for b in range(-2,3):
+			if Vector2(a,b).length()*CELL<=r+.01: mark(o+Vector3(a*CELL,.6,b*CELL),base,hit)
+
+func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -> void:
+	if not node.mesh or not node.is_visible_in_tree(): return
+	var at := node.global_transform
+	var box: AABB = at*node.get_aabb()
+	if not AREA.intersects(Rect2(box.position.x,box.position.z,maxf(box.size.x,.01),maxf(box.size.z,.01))): return
+	if node in town.boards:      # 나를 따라 도는 그림(화분, 우산): 밑동만 막는다
+		if box.size.y>LOW: disc(at.origin,minf(box.size.x*.35,.2),base,hit)
+		return
+	for n in node.mesh.get_surface_count():
+		var a := node.mesh.surface_get_arrays(n)
+		var v: PackedVector3Array = at*(a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
+		for i in range(0,index.size() if index else v.size(),3):
+			var p := v[index[i]] if index else v[i]
+			if p.x<-116. or p.x>-56. or p.z<-81. or p.z>-56.: continue
+			var q := v[index[i+1]] if index else v[i+1]
+			var r := v[index[i+2]] if index else v[i+2]
+			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))
+			var k := clampi(ceili(long/.11),1,120)
+			for b in k+1:
+				for c in k+1-b: mark(p+(q-p)*(float(b)/k)+(r-p)*(float(c)/k),base,hit)

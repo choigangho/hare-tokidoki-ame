@@ -16,13 +16,14 @@ var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
 var vents: Array = []      # 김이 더 나는 자리(steam 의 줄과 같은 꼴)
 var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
+var node: Node3D
 
 func build(quiet_in: RefCounted) -> void:
 	quiet = quiet_in
 	village = quiet.town.village
 	dice.seed = 77
 	start(village,Vector3(-91.03,0.,-74.25),.2)
-	var node := Node3D.new()
+	node = Node3D.new()
 	node.name = "quiet_life"
 	town.street.add_child(node)
 	var was_: Array = [town.stage,town.bins]

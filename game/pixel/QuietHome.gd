@@ -6,6 +6,7 @@ const F := 18.02
 var dice := RandomNumberGenerator.new()
 var life: RefCounted
 var midway: GDScript = load("res://pixel/Midway1.gd")
+var bushes: Array = []    # 수국 포기: [밑동, 반너비]. 걸을 때 비켜 가게(QuietWalk.gd)
 var hung: Array = []      # 바람에 흔들리는 것: [마디, 처음 기울기, 세기, 엇갈림]
 
 func build(life_in: RefCounted) -> void:
@@ -312,6 +313,7 @@ func hedge() -> void:
 
 # 수국 한 포기: 넓은 잎이 겹겹이 바깥으로 눕고 그 위에 둥근 꽃송이가 얹힌다
 func hydrangea(o: Vector3,r: float,high: float,bloom: int,leaf: Array,balls: Array) -> void:
+	bushes.append([o,r])
 	for i in int(150*r/.35):
 		var a := dice.randf()*TAU
 		var t := sqrt(dice.randf())

@@ -193,6 +193,9 @@ func sea() -> void:
 
 # 발 디딜 높이. 없으면 -INF
 func height(p: Vector3) -> float:
+	if town and town.quiet and town.quiet.walk:      # 한적한 자리에 새로 지은 바닥과 물건(QuietWalk.gd)
+		var own: float = town.quiet.walk.height(p)
+		if not is_nan(own): return own
 	var i := roundi((p.x-corner.x)/ROAD)
 	var j := roundi((p.z-corner.y)/ROAD)
 	if i<0 or j<0 or i>=wide or j>=tall:

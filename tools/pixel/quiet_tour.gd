@@ -1,0 +1,132 @@
+extends SceneTree
+# 한적한 자리를 걸으며 찍거나 잰다(맥에서 창 없이. 켜는 법은 game/pixel/README.md).
+#   -- --quiet … --tour=폴더       길을 자판으로 걸으며 장마다 png(--fixed-fps 30 과 함께)
+#   -- --quiet … --still=폴더      느린 걸음과 고개 돌리기를 90장씩(자글거림 견주기)
+#   -- --quiet … --fps             정한 자리마다 3초씩 장 시간을 잰다(--fixed-fps 없이)
+#   -- --quiet … --looks=폴더      LOOKS 의 자리를 한 장씩
+# 점: x, z, 멈춰 볼 곳(x, 높이, z)과 초. 집 마당 → 길 → 목욕탕 마루 → 두부 가게
+const PATH := [[-86.6,-73.9],[-89.4,-73.7],[-90.7,-73.2],[-90.4,-71.9],[-86.,-71.8],[-82.,-71.6],[-78.,-71.4],[-74.3,-71.],[-72.3,-70.2],[-72.3,-68.6],[-72.3,-67.2],[-72.3,-66.1,[-72.2,16.9,-63.],2.],[-72.3,-67.3],[-72.2,-69.2],[-70.5,-70.4],[-67.4,-69.9],[-65.2,-69.7,[-64.6,16.6,-66.6],2.5],[-62.4,-69.2]]
+const STILLS := {"road":[[-88.,-71.8],[-86.4,-71.7],0.],"wall":[[-82.,-71.2],[-80.9,-71.2],55.],"yard":[[-86.8,-73.9],[-88.,-73.85],-30.],"lobby":[[-72.3,-67.2],[-72.3,-66.1],0.],"bath":[[-74.4,-71.4],[-73.2,-71.2],-60.],"tofu":[[-66.4,-69.9],[-65.4,-69.7],-70.]}
+const LOOKS := {"c_yu":[-74.6,17.3,-59.9,-74.6,16.7,-55.],"c_yu2":[-73.3,17.2,-59.8,-76.6,16.3,-57.6],"c_wear":[-70.2,17.3,-62.7,-70.3,16.6,-57.],"c_wear2":[-75.6,17.2,-62.7,-72.6,16.6,-60.6],"c_fire":[-87.,15.9,-67.2,-86.6,15.1,-63.5],"c_fire2":[-86.9,15.7,-62.6,-86.9,15.1,-66.],"c_desk":[-72.5,17.2,-67.2,-72.5,16.9,-62.],"c_rest":[-70.,17.3,-64.6,-75.6,16.8,-64.],"c_rest2":[-74.6,17.3,-64.6,-68.4,16.8,-65.4],"c_out":[-72.5,17.1,-71.6,-72.5,17.0,-67.9],"c_out2":[-75.6,17.1,-71.2,-76.6,16.8,-67.9],"c_out3":[-69.6,17.,-70.8,-68.2,16.8,-67.9],"c_roof":[-79.8,20.8,-60.,-72.5,18.8,-58.8],"c_east":[-66.2,17.,-69.4,-67.8,16.8,-67.],"b_front":[-73.4,17.,-72.3,-72.3,16.9,-68.],"b_west":[-76.9,17.4,-71.6,-71.5,16.6,-68.2],"b_east":[-68.6,17.1,-71.2,-73.4,16.6,-68.],"b_porch":[-72.3,17.2,-69.3,-72.3,16.6,-63.],"b_desk":[-72.4,17.3,-66.5,-71.8,16.7,-63.],"b_left":[-72.,17.3,-66.,-76.,16.4,-63.6],"b_right":[-73.,17.3,-66.,-68.4,16.5,-63.6],"b_back":[-72.6,17.3,-63.9,-71.8,16.5,-68.],"b_men":[-74.8,17.3,-63.4,-74.6,16.5,-58.],"b_wall":[-86.6,15.9,-68.6,-86.9,15.3,-62.],"yard":[-90.6,19.75,-73.3,-83.,18.8,-75.6],"yard2":[-80.5,19.6,-74.6,-88.,18.7,-74.8],"stair":[-87.,19.05,-71.4,-87.,14.8,-64.5],"stoke":[-87.1,15.9,-66.6,-87.1,15.6,-60.4],"court":[-76.2,17.2,-71.2,-70.,16.6,-68.],"lobby":[-72.3,17.3,-67.6,-72.2,16.8,-63.],"tofu":[-67.2,17.05,-70.4,-63.6,16.5,-67.4],"east":[-65.5,17.,-70.,-57.,16.2,-68.5],"gap":[-68.4,17.1,-70.8,-67.2,16.4,-67.6],"west":[-62.2,16.8,-69.4,-72.,17.,-71.]}
+var town: Control
+var folder := ""
+func key(down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_W
+	e.keycode = KEY_W
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func ask(k: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(k): return a.trim_prefix(k)
+	return ""
+
+func shot(title: String) -> void:
+	await RenderingServer.frame_post_draw
+	town.get_viewport().get_texture().get_image().save_png("%s/%s.png"%[folder,title])
+
+func _init() -> void:
+	var t0 := Time.get_ticks_msec()
+	town = load("res://pixel/Street.tscn").instantiate()
+	root.add_child(town)
+	await process_frame
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	town.below.render_target_update_mode = SubViewport.UPDATE_DISABLED      # 젖은 상점가 바닥은 여기서 안 보인다
+	print("켜기 %.1f초"%((Time.get_ticks_msec()-t0)/1000.))
+	if ask("--tour="): await tour(ask("--tour="))
+	if ask("--still="): await stills(ask("--still="))
+	if ask("--looks="): await looks(ask("--looks="))
+	if "--fps" in OS.get_cmdline_user_args(): await pace()
+	OS.kill(OS.get_process_id())
+
+func settle() -> void:
+	for i in 40: await process_frame
+
+func start_(x: float,z: float) -> void: town.eye.position = Vector3(x,town.village.height(Vector3(x,0,z))+1.6,z)
+
+func aim(at: Vector3) -> Vector2:
+	var d: Vector3 = at-town.eye.position
+	return Vector2(atan2(-d.x,-d.z),atan2(d.y,Vector2(d.x,d.z).length()))
+
+func toward(want: Vector2,much: float) -> void:
+	town.turn.x = lerp_angle(town.turn.x,want.x,much)
+	town.turn.y = lerpf(town.turn.y,want.y,much)
+
+func tour(out: String) -> void:
+	folder = out
+	start_(PATH[0][0],PATH[0][1])
+	town.turn = aim(Vector3(PATH[1][0],town.eye.position.y-.12,PATH[1][1]))
+	await settle()
+	var n := 0
+	for k in range(1,PATH.size()):
+		var p: Array = PATH[k]
+		var stuck := 0
+		key(true)
+		while stuck<20:
+			var d := Vector2(p[0]-town.eye.position.x,p[1]-town.eye.position.z)
+			if d.length()<.35: break
+			var far := Vector2(p[0],p[1])      # 모퉁이를 둥글게: 다 와 가면 다음 점을 섞어 본다
+			if k+1<PATH.size() and p.size()==2: far = far.lerp(Vector2(PATH[k+1][0],PATH[k+1][1]),clampf(1.-d.length()/1.6,0.,.5))
+			toward(aim(Vector3(far.x,town.eye.position.y-.10*Vector2(far.x-town.eye.position.x,far.y-town.eye.position.z).length(),far.y)),.10)
+			var was: Vector3 = town.eye.position
+			await shot("t_%04d"%n)
+			n += 1
+			stuck = stuck+1 if was.distance_to(town.eye.position)<.008 else 0
+		key(false)
+		if stuck>=20: print("BAD 멈춤 ",town.eye.position)
+		if p.size()>2:
+			for i in int(p[3]*30.):
+				toward(aim(Vector3(p[2][0],p[2][1],p[2][2])),.07)
+				await shot("t_%04d"%n)
+				n += 1
+	print("장 ",n)
+
+# 느린 걸음 90장, 제자리에서 고개만 30도 90장. 도트 한 점이 png 한 점(640×360)
+func stills(out: String) -> void:
+	folder = out
+	for title: String in STILLS:
+		if ask("--spot=") and title not in ask("--spot=").split(","): continue
+		var s: Array = STILLS[title]
+		start_(s[0][0],s[0][1])
+		var way := atan2(-(s[1][0]-s[0][0]),-(s[1][1]-s[0][1]))+deg_to_rad(s[2])
+		town.turn = Vector2(way,-.03)
+		await settle()
+		for i in 90:
+			var q := Vector2(s[0][0],s[0][1]).lerp(Vector2(s[1][0],s[1][1]),i/90.)
+			start_(q.x,q.y)
+			await RenderingServer.frame_post_draw
+			town.world.get_texture().get_image().save_png("%s/%s_walk_%03d.png"%[folder,title,i])
+		for i in 90:
+			town.turn.x = way+deg_to_rad(30.)*i/90.
+			await RenderingServer.frame_post_draw
+			town.world.get_texture().get_image().save_png("%s/%s_turn_%03d.png"%[folder,title,i])
+
+func looks(out: String) -> void:
+	folder = out
+	for title: String in LOOKS:
+		if ask("--spot=") and title not in ask("--spot=").split(","): continue
+		var k: Array = LOOKS[title]
+		town.eye.position = Vector3(k[0],k[1],k[2])
+		town.turn = aim(Vector3(k[3],k[4],k[5]))
+		for i in 25: await process_frame
+		await shot(title)
+
+func pace() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for title: String in STILLS:
+		var s: Array = STILLS[title]
+		start_(s[0][0],s[0][1])
+		town.turn = Vector2(atan2(-(s[1][0]-s[0][0]),-(s[1][1]-s[0][1])),0.)
+		await settle()
+		var list := []
+		var last := Time.get_ticks_usec()
+		var from := last
+		while Time.get_ticks_usec()-from<3000000:
+			town.turn.x += .004
+			await process_frame
+			var now := Time.get_ticks_usec()
+			list.append((now-last)/1000.)
+			last = now
+		list.sort()
+		print("%s  평균 %.1f fps  느린 장 %.0f ms  그림 %d MB  그리는 묶음 %d  세모 %d만"%[title,list.size()/3.,list[int(list.size()*.99)],Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)/10000.])
