@@ -704,6 +704,10 @@ class Graph:
         alley89.fit(by)
         import arcade196
         arcade196.fit(by,houses)
+        import entry233
+        entry233.fit(by,houses)
+        import lot222
+        lot222.fit(by,self.edges,houses,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

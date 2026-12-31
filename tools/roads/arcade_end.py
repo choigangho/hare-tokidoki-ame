@@ -10,8 +10,8 @@ def xy(a,s):
 
 
 def rear(poly):
-    # Only the 3.62 m recess of EastStreet.parking_screen. Keep the
-    # unsurveyed back building between the parking floor and the avenue.
+    # Provisional mask for the initial trim. lot222.fit replaces it
+    # with the surveyed awning footprint after the avenue is ready.
     mask=Polygon([xy(a,s) for a,s in [(74,-7.92),(86,-7.92),(86,-20),(74,-20)]])
     return np.round((Polygon(poly)&mask).exterior.coords,3).tolist()
 
@@ -45,8 +45,8 @@ def connect(g):
         g.edges.append(e)
         return e
 
-    # N222: the floor behind the screen stops before the rear wall.
-    # It does not connect to the street behind B2539.
+    # Seed the arcade mouth. lot222.fit reuses the provisional end
+    # node to join the rail street once its crossfall has been set.
     parking=junction(g,xy(80.45,.08)+[3.502],
         [xy(75,4.10),xy(75,-3.88),xy(77.22,-4.1),xy(83.94,-4.1),
          xy(86,-4.12),xy(86,4.21)],

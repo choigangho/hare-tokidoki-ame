@@ -70,11 +70,23 @@ def view_rays(camera,xy):
     return camera[:3],d/np.linalg.norm(d,axis=1)[:,None]
 
 
+def road73_west(by):
+    # Restore the pre-split ordering for all curb, height and crossing
+    # regressions. The road at the lot is split at an existing sample.
+    west,mid=by['road73'],by['road73:parking']
+    assert west['nodes'][1]==mid['nodes'][0]==by['parking-screen']['nodes'][1]
+    tab=dict(west)
+    for key in ['rows','side_heights','bank_levels','bank_cuts']:
+        assert west[key][-1]==mid[key][0]
+        tab[key]=west[key]+mid[key][1:]
+    return tab
+
+
 def avenue73_banks(by):
     names=['grass','drain','north_back','north_top','north','south','south_top','threshold']
     points={k:[] for k in names}
     for name in ['road73','road73:rail']:
-        e=by[name]
+        e=road73_west(by) if name=='road73' else by[name]
         indices=range(1,len(e['rows'])) if name=='road73' else range(len(e['rows'])-2,0,-1)
         for i in indices:
             r=e['rows'][i]
@@ -91,7 +103,7 @@ def check_avenue73(by,campus):
     from avenue73 import local
     lines=avenue73_banks(by)
     check_banks('avenue73_banks.csv','avenue73',lines,campus,773,2)
-    west,east=by['road73'],by['road73:rail']
+    west,east=road73_west(by),by['road73:rail']
     assert west['side_heights'][-1]==east['side_heights'][-1][::-1]
     assert west['bank_levels'][-1]==east['bank_levels'][-1][::-1]
     assert np.allclose(west['bank_cuts'][-1],1-np.array(east['bank_cuts'][-1][::-1]))
@@ -198,7 +210,7 @@ def check_cross166(by,campus):
         assert lo<np.linalg.norm(np.subtract(lip[3:5],lip[5:7]))<hi
     assert banks['north_top'][4,2]-banks['north'][4,2]>.19
     assert np.max(banks['north_top'][7:12,2]-banks['north'][7:12,2])<.04
-    path=np.array(by['road73']['rows'][1:]+e['rows'][-2:0:-1]+by['road88']['rows'][1:]
+    path=np.array(road73_west(by)['rows'][1:]+e['rows'][-2:0:-1]+by['road88']['rows'][1:]
                   +by['road88:east']['rows'][1:2]+by['road90']['rows'][1:])
     check_relief('cross166',23,path,campus)
 
@@ -283,6 +295,103 @@ def check_intersections(campus,region,total,limit,accepted):
             good+=1
             assert np.allclose((left+right)*.5,np.array(coord,float),atol=.000055,rtol=0)
     assert good==accepted
+
+
+def entry233_banks(by):
+    # The two mats, door recesses and drive interrupt the outer street
+    # line. Keep those breaks when projecting the visible thresholds.
+    road,west,park=[by[k] for k in ('road80','road80:west','parking-screen')]
+    groups={k:[] for k in ('north','seamN','seamS','south')}
+    for e,seq in [(road,range(1,len(road['rows']))),(west,[1])]:
+        for i in seq:
+            row=e['rows'][i]
+            a,b=np.array(row[3:7]).reshape(2,2)
+            t=e['bank_cuts'][i]
+            pts=a+np.array([0,np.mean(t[:2]),np.mean(t[2:]),1])[:,None]*(b-a)
+            for key,p in zip(groups,pts if e is road else pts[::-1]):
+                groups[key].append([*p,row[2]])
+    z=west['rows'][0][2]
+    for k,i in [('seamN',1),('seamS',3)]:
+        a,b=np.split(np.array(west['junction_parts'][i]),2)
+        for p in ((a+b[::-1])/2)[1:]:
+            groups[k].append([*p,z])
+    groups['south'].append([*west['junction'][5],z])
+    groups['north'].extend([*p,z] for p in west['junction'][2:5])
+    out={k:np.asarray(v) for k,v in groups.items()}
+    r=np.array(park['rows'])[1:-1]
+    out['lotW']=r[:,[3,4,2]]
+    out['lotE']=r[:,[5,6,2]]
+    out['grate']=np.stack([out['lotW'][1:3].mean(0),out['lotE'][1:3].mean(0)])
+    out['rail']=np.array(park['apron'][2:-1])
+    return out
+
+
+def check_entry233(by,campus):
+    import csv
+    from entry233 import in_shop
+    lines=entry233_banks(by)
+    check_banks('entry233_banks.csv','entry233',lines,campus,292,5)
+    check_intersections(campus,'entry233',32,.18,15)
+    for view in ['N161_h135_p-25','N161_h180_p-25','N162_h180_p-25','N158_h135_p-25']:
+        assert np.array_equal(campus['entry233',view],campus['avenue73',view])
+    lot=by['parking-screen']
+    road=road73_west(by)
+    a=lot['apron']
+    assert a[2:-1]==[r[5:7]+[h[1]] for r,h in zip(road['rows'][40:77],road['side_heights'][40:77])]
+    assert by['road73:parking']['flush_start'] and by['road73']['flush_end']
+    assert lot['shared_end'] and lot['rows'][-1][:3]==road['rows'][65][:3]
+    s=sh.Polygon(np.array(a)[:,:2])
+    assert s.is_valid and s.area>8
+    pieces=[sh.Polygon(np.array([a[0],p,q])[:,:2]) for p,q in zip(a[1:],a[2:])]
+    assert abs(sum(p.area for p in pieces)-s.area)<1e-6
+    assert sh.union_all(pieces).symmetric_difference(s).area<1e-6
+    section=in_shop(lines['lotE'])-in_shop(lines['lotW'])
+    assert 5.7<section[:,0].min()<5.95 and 16<section[:,0].max()<16.55
+    assert min(np.diff(lines['lotW'][:,2]))>=0
+    edge=by['road80']
+    shoulder=edge['first_bank']
+    bands=[]
+    for i in range(1,len(edge['rows'])):
+        a,b=np.array(edge['rows'][i][3:7]).reshape(2,2)
+        bands.append([a,a+edge['bank_cuts'][i][0]*(b-a)])
+    strip=sh.Polygon([p for p,q in bands]+[q for p,q in bands[::-1]])
+    patches=[sh.Polygon(np.asarray(p)[:,:2]) for _,p in shoulder['panels']]
+    floor=[p for p in patches if p.area>1e-9]
+    assert abs(sum(p.area for p in floor)-strip.area)<1e-5
+    assert sh.union_all(floor).symmetric_difference(strip).area<1e-5
+    seen={}
+    with Path(__file__).with_name('entry233_steps.csv').open(encoding='utf8') as f:
+        for item in csv.DictReader(f):
+            k,i=item['opening'],int(item['index'])-1
+            key=item['view']
+            assert item['edge']=='road80' and key.startswith('N233_')
+            flight=shoulder['stairs'][k]
+            fronts=np.asarray(flight['fronts'])
+            front=fronts[i]
+            base=front.copy()
+            base[:,2]=fronts[i-1,0,2] if i else flight['grade']
+            h=front[0,2]-base[0,2]
+            runs=np.linalg.norm(fronts[i+1,:,:2]-front[:,:2],axis=1)
+            metrics=[h,*runs,np.linalg.norm(front[0]-front[1])]
+            assert 0<h<=.30 and min(runs)>.18
+            assert np.allclose(metrics,[float(item[t]) for t in ('rise_est_m','west_run_est_m','east_run_est_m','span_est_m')],atol=.000051,rtol=0)
+            cam=campus['entry233',key]
+            state=flight['observed'][i]
+            assert item['visible']=={'occluded':'가림·후보 제외','uncertain':'경계 불확실','partial':'부분'}[state]
+            hidden=state=='occluded' or (state=='uncertain' and key.endswith('+00'))
+            assert bool(item['lower_px'])!=hidden and item['limits']
+            residuals=[]
+            for face,label in [(front,'upper_or_candidate_px'),(base,'lower_px')]:
+                if not item[label]:continue
+                pts=np.array([list(map(int,p.split())) for p in item[label].split('|')])
+                assert len(pts)>=2 and pts.min()>=0 and pts.max()<640
+                segment=sh.LineString(visible_line(face,cam[:3],*cam[3:]))
+                residuals.extend(sh.distance(sh.points(pts),segment))
+            assert abs(max(residuals)-float(item['max_px']))<.0051
+            assert abs(np.median(residuals)-float(item['median_px']))<.0051
+            seen.setdefault((k,i),set()).add(key)
+    assert set(seen)=={(t,i) for t,n in [('recess',6),('tile',3)] for i in range(n)}
+    assert all(len(v)==4 for v in seen.values())
 
 
 def arcade196_banks(by):
@@ -3160,6 +3269,7 @@ def check_photo_steps(by,houses):
     check_cross166(by,campus)
     check_alley89(by,campus)
     check_arcade196(by,campus)
+    check_entry233(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -4270,7 +4380,7 @@ def check_east_ferry(by):
 def check_waterfront(by_id):
     # The first section of a shared arm is a routing guide only.
     keys=('rail:deck','osm_1463673880.0:3','osm_680062762.0','osm_123166858.0:1','osm_123166858.0:0',
-          'road73','road73:rail','road88','road88:east','road89:0','road90','road91:2',
+          'road73','road73:parking','road73:rail','road88','road88:east','road89:0','road90','road91:2',
           'osm_1033108545.0:11','osm_1463673881.0','rail:front','rail:approach','rail:carriageway',
           'rail:cross','osm_1463673880.0:2','osm_1033108545.0:10','osm_307662536.0',
           'road63:1','road63:quay','road64','road84','road84:plaza','road62',
@@ -4289,6 +4399,8 @@ def check_waterfront(by_id):
         patches=list(bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None])
         if 'junction' in e:
             patches.append(sh.Polygon(e['junction']))
+        if k=='parking-screen':
+            patches.append(sh.Polygon(np.array(e['apron'])[:,:2]))
         if k=='LN093':
             patches.append(sh.Polygon(np.array(e['paving'])[:,:2]))
             assert abs(sum(sh.area(patches))-sh.union_all(patches).area)<1e-6
@@ -4301,7 +4413,7 @@ def check_waterfront(by_id):
                 ('osm_308680085.0','bank:south'),('osm_403816087.0:0','bank:west'),
                 ('osm_307662542.0','deck:court'),('osm_307662536.0', 'deck:ramp'), ('osm_307662531.0', 'deck:turn'), ('osm_680062757.0', 'osm_307662527.0'), ('rail:alley', 'osm_307858878.0:2'),
                 ('osm_1033108545.0:10', 'rail:deck'), ('osm_1463673880.0:2', 'osm_1463673880.0:3'), ('osm_680062762.0', 'osm_123166858.0:1'), ('osm_307662540.0', 'osm_307662547.0'),
-                ('rail:carriageway','rail:cross'),('road73', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
+                ('rail:carriageway','rail:cross'),('road73:parking', 'road73:rail'), ('road88', 'road88:east'), ('road89:2', 'road89:0'), ('road91:1', 'road91:2'), ('road90', 'osm_1033108545.0:11'), ('rail:front', 'rail:approach'),
                 ('road80','road80:west'),('road80:front','road80:gate'),
                 ('road92','osm_465916998.0'),('road77:screen','road77'),('road81:coast','road81'),
                 ('road76:market','road76:2'),('road79:alley','road79'),('road85:entry','road85:0'),
@@ -4340,7 +4452,7 @@ def check_waterfront(by_id):
     seam=by_id['road92']['rows'][-1]
     assert seam[0]==380 and 7.7<np.linalg.norm(np.subtract(seam[3:5],seam[5:7]))<8
     assert by_id['road91:1']['rows'][1][3:7]==[384.61,124.6,385.35,124.97]
-    assert sum(by_id['parking-screen']['nodes'][1] in e['nodes'] for e in by_id.values())==1
+    assert sum(by_id['parking-screen']['nodes'][1] in e['nodes'] for e in by_id.values())==3
     paved=sh.union_all(list(surfaces.values()))
     rail=by_id['osm_1033108545.0:11']['footway']
     trace=next(p for p in base['paths'] if p['id']=='w1463673880')['pts'][:4]
@@ -7066,6 +7178,10 @@ def check(d):
     check_east_walk_bends(d['edges'])
     roads=d['edges']
     assert not audit(d)
+    lot=next((e for e in d['edges'] if e['id']=='parking-screen'),None)
+    if lot:
+        fan=sh.Polygon(np.array(lot['apron'])[:,:2])
+        assert not any(fan.intersects(sh.Polygon(h[2])) for h in d['houses'])
     assert len(set(e['id'] for e in roads))==len(roads)
     by_id={e['id']:e for e in roads}
     check_photo_steps(by_id,d['houses'])
@@ -8979,7 +9095,7 @@ def check(d):
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
             assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5,
-                                'road73:rail':103,'road80:gate':5,'osm_465916998.0':9}.get(owner['id'],2)
+                                'road73:rail':103,'road80:gate':5,'road80:west':5,'osm_465916998.0':9}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

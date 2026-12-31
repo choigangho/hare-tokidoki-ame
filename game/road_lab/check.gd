@@ -609,7 +609,7 @@ func run() -> void:
 	var avenue_paths := [PackedVector3Array(),PackedVector3Array()]
 	var transverse := [322.0,326.0,332.0,338.0,346.0,350.0,354.0]
 	var target73 := 0
-	for key in ["road73","road73:rail"]:
+	for key in ["road73","road73:parking","road73:rail"]:
 		var avenue: Dictionary = by_id[key]
 		var rear: bool = key == "road73:rail"
 		var route := range(avenue.rows.size()-2,0,-1) if rear else range(1,avenue.rows.size())
@@ -631,6 +631,47 @@ func run() -> void:
 				fails += 1
 				print("RAIL AVENUE BLOCK ",route73[0]," ",direction)
 			route73.reverse()
+	# From the arcade, cross the grating and pass the end of the awning.
+	# Turn both ways along the sidewalk and also cross the dropped kerb.
+	var aisle222: Dictionary = by_id["parking-screen"]
+	var spine222: Dictionary = by_id["road73"]
+	for i in 3:
+		var side222: float = [.09,.5,.91][i]
+		var crossing222 := PackedVector3Array([lab.point(aisle222.rows[0])])
+		for j in range(1,aisle222.rows.size()-1):
+			crossing222.append(tread_point(aisle222,j,side222))
+		if i == 1:
+			for t in [.95,.83,.71,.50]:
+				crossing222.append(tread_point(spine222,65,t))
+		elif i == 0:
+			for j in range(59,49,-1):
+				crossing222.append(tread_point(spine222,j,.92))
+		else:
+			for j in range(4,16):
+				crossing222.append(tread_point(by_id["road73:parking"],j,.92))
+		for direction in 2:
+			turns += 1
+			if not walk_path(crossing222):
+				fails += 1
+				print("LOT 222 BLOCK ",direction," ",side222)
+			crossing222.reverse()
+	# Enter the three recessed stalls from the sidewalk, without
+	# homing towards the central node or hopping to the road level.
+	for j in [42,48,54,75]:
+		var east222: bool = j>65
+		var road222: Dictionary = by_id["road73:parking"] if east222 else spine222
+		var row222: int = j-65 if east222 else j
+		var trail222 := PackedVector3Array([tread_point(road222,row222,.88),
+				tread_point(road222,row222,1.0)])
+		var side222: float = .94 if east222 else float(j-40)/36.0
+		for step222 in range(aisle222.rows.size()-2,12,-1):
+			trail222.append(tread_point(aisle222,step222,side222))
+		for direction in 2:
+			turns += 1
+			if not walk_path(trail222):
+				fails += 1
+				print("PARKING APRON BLOCK ",j," ",direction)
+			trail222.reverse()
 	# The north door sill straddles the reversed mid-link. Keep walking
 	# along the actual outer stones, then cross each threshold and grate.
 	var alley89paths := []
@@ -656,6 +697,29 @@ func run() -> void:
 				fails += 1
 				print("ALLEY THRESHOLD BLOCK ",path89[0]," ",direction)
 			path89.reverse()
+	# Enter each private threshold only from the street, once at
+	# the centre and once beside each jamb. Return down the same run.
+	var apron233: Dictionary = by_id["road80"].first_bank
+	for title233 in ["recess","tile"]:
+		var stair233: Dictionary = apron233.stairs[title233]
+		for t in [.18,.5,.82]:
+			var path233 := PackedVector3Array()
+			var lines233: Array = stair233.fronts
+			for j in lines233.size()-1:
+				var start233 := lab.point(lines233[j][0]).lerp(lab.point(lines233[j][1]),t)
+				var end233 := lab.point(lines233[j+1][0]).lerp(lab.point(lines233[j+1][1]),t)
+				end233.y = start233.y
+				if j==0:
+					var street233 := start233+(start233-end233).normalized()*.68
+					street233.y = stair233.grade
+					path233.append(street233)
+				path233.append(start233.lerp(end233,.5))
+			for direction in 2:
+				turns += 1
+				if not walk_path(path233):
+					fails += 1
+					print("N233 DOOR BLOCK ",title233," ",t," ",direction)
+				path233.reverse()
 	# N212 to N192. Follow each side of the paving across the seam,
 	# then approach the oblique grate from the offset bicycle passage.
 	var routes196 := []
@@ -1470,7 +1534,7 @@ func run() -> void:
 			["osm_308680085.0","bank:south"],["osm_403816087.0:0","bank:west"],
 			["osm_307662542.0","deck:court"],["osm_307662536.0", "deck:ramp"], ["osm_307662531.0", "deck:turn"], ["osm_680062757.0", "osm_307662527.0"], ["rail:alley", "osm_307858878.0:2"],
 			["osm_1033108545.0:10", "rail:deck"], ["osm_1463673880.0:2", "osm_1463673880.0:3"], ["osm_680062762.0", "osm_123166858.0:1"], ["osm_307662540.0", "osm_307662547.0"],
-			["rail:carriageway","rail:cross"],["road73", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
+			["rail:carriageway","rail:cross"],["road73:parking", "road73:rail"], ["road88", "road88:east"], ["road89:2", "road89:0"], ["road91:1", "road91:2"], ["road90", "osm_1033108545.0:11"], ["rail:front", "rail:approach"],
 			["road80","road80:west"],["road80:front","road80:gate"],
 			["road92","osm_465916998.0"],["road77:screen","road77"],["road81:coast","road81"],
 			["road76:market","road76:2"],["road79:alley","road79"],["road85:entry","road85:0"],["road85:mid","road85:1"],["road82","road82:bend"],["road86","road86:east"],
