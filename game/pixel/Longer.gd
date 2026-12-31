@@ -135,6 +135,7 @@ func borrow(town: Control,shops: Array) -> void:
 # 영상을 찍을 때의 무게 줄이기. 화면에 티가 나지 않는 것만: 먼 가게의 그림자와 비침, 먼 등불의 그림자, 바닥에 비친 먼 풍경
 func light(town: Control) -> void:
 	town.under.far = 70.
+	if town.skins.get("kp_plaster"): town.skins["kp_plaster"].set_shader_parameter("tint",Vector3(.80,.79,.78))      # 약방의 흰 벽이 등 바로 앞에서 하얗게 날아간다
 	print("등 ",town.stage.find_children("*","Light3D",true,false).size(),"개")      # 한 화면의 한도는 project.godot 의 max_clustered_elements. 넘치면 걷는 동안 먼 간판이 갑자기 밝아진다
 	for node: Node in town.stage.find_children("*","GeometryInstance3D",true,false):
 		if (node.global_transform*node.get_aabb()).position.x>30.:
