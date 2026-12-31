@@ -9,7 +9,7 @@ uniform sampler2D norm_soft : filter_linear_mipmap, repeat_disable;
 uniform vec2 dots;
 uniform float ppm = 96.;
 uniform float open_sky = 3.5;
-uniform float calm = 1.;      // 틈의 그늘을 얼마나 풀어 주나
+uniform float calm = 2.;      // 틈의 그늘을 얼마나 풀어 주나
 uniform float relief = 1.;
 uniform vec3 tint : source_color = vec3(1.);
 uniform float wet = 0.;
@@ -63,14 +63,14 @@ void fragment() {
 	c.rgb *= tint;
 	ALBEDO = c.rgb;
 	float open_ = smoothstep(.25, .95, gap);
-	EMISSION = c.rgb * shade(open_sky, w.y) * mix(mix(.18, .72, calm), 1., open_);
+	EMISSION = c.rgb * shade(open_sky, w.y) * mix(min(mix(.18, .72, min(calm, 1.)) + .28 * max(calm - 1., 0.), 1.), 1., open_);
 	float far = clamp((length(VERTEX) - 16.) / 240., 0., 1.);
 	EMISSION += HAZE * far;
 	ROUGHNESS = 1.;
 }
 
 void light() {
-	float a = clamp(dot(NORMAL, LIGHT) * 1.05, 0., 1.) * ATTENUATION * mix(mix(.35, .72, calm), 1., smoothstep(.3, .85, gap));
+	float a = clamp(dot(NORMAL, LIGHT) * 1.05, 0., 1.) * ATTENUATION * mix(min(mix(.35, .72, min(calm, 1.)) + .28 * max(calm - 1., 0.), 1.), 1., smoothstep(.3, .85, gap));
 	a = sqrt(clamp(a, 0., 2.5));
 	a = floor(a * 5. + mix(.5, grid4(cell), .35)) / 5.;
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
