@@ -75,10 +75,23 @@ def slope(west,flight,nodes,ring):
     flight['paving'][2:4]=[first[k:k+2]+[first[2]] for k in (5,3)]
 
 
-def fit(g,nodes):
+def fit(g,nodes,houses):
     by={e['id']:e for e in g.edges}
     if 'R44w' not in by:return
     west,north,east=[by[k] for k in ('R38','LN119','R44w')]
+    # N231 looks past the drain onto a landing between two houses.
+    # Limit the outline correction to the two corners facing the stairs.
+    blocks={house[0]:house for house in houses}
+    # N231 and N236 both see B2361 near eye level, not below R44w.
+    # Use the ridge elevation as the top of its clearance block.
+    blocks['B2361'][1]=25.35-5
+    roof=blocks['B2360'][2].copy()
+    roof[1:2]=[[148.659,102.835],[148.436,103.653],[147.514,105.829]]
+    blocks['B2360'][2]=roof
+    wall=blocks['B2351'][2]
+    tip=[145.456,106.325]
+    blocks['B2351'][2]=[tip,[145.472,105.690],[143.821,105.610],*wall[1:-1],
+                         [144.330,106.940],tip]
     j=east['nodes'][0]
     src='N228 h090 + N231 h000/045/090 + B2360 + DEM1 / drain and noses estimated'
     # The drain crosses the slope, not the upper landing. Join the two
@@ -87,7 +100,7 @@ def fit(g,nodes):
     ring=[[148.61,102.33],[148.38,100.76],[147.84,100.82],
           [147.29,101.00],[146.77,101.30],[146.34,101.68],
           [145.94,102.24],[147.03,103.03],[147.06,103.04],
-          [148.29,103.55],[148.37,103.03],[148.44,102.65]]
+          [148.337,103.190],[148.38,102.931],[148.44,102.65]]
     arm=junction(g,nodes[j],ring,src,[0,6,8])
     arm(east,0,east['rows'][32:],east['nodes'][1])
     set_rows(east,east['rows'],src+' / pilot GSI east')
@@ -126,32 +139,37 @@ def fit(g,nodes):
         (145.570,108.359,.520,.074,25.639),
         (145.610,108.094,.530,.086,25.475)]:
         rows.append(s((x+dx,y+dy),(x-dx,y-dy),z,1))
-    rows.extend([s([146.255,107.541],[145.091,107.214],25.400),
-                 s([146.562,106.785],[145.258,106.332],25.236),
-                 s([147.210,106.040],[145.860,105.450],25.120)])
+    rows.extend([s([146.526,107.541],[145.159,107.214],25.400),
+                 s([146.924,106.785],[145.534,106.332],25.236),
+                 s([147.286,106.040],[145.830,105.450],25.120)])
     # Clockwise downhill in map space. Each lip follows the house on
     # one side and the exposed stair stringer on the other.
-    # N231/N236 cross-view fit. Heights here are the TOPS of the
-    # lips, not the preceding floor. Preserve both surveyed tie-ins.
+    # The last face splays towards the house. N231 at 135° shows
+    # the corner beyond the stain visible at 45°. Its sill slopes up
+    # to the house in N236, with a triangular apron before the street.
     noses=[
-        ((147.429,105.769),(146.017,105.119),25.120,.150),
-        ((147.516,105.486),(146.147,104.887),24.970,.120),
-        ((147.612,105.212),(146.268,104.647),24.810,.113),
-        ((147.716,104.942),(146.387,104.406),24.643,.114),
-        ((147.817,104.697),(146.515,104.173),24.481,.114),
-        ((147.919,104.452),(146.637,103.947),24.304,.112),
-        ((148.031,104.215),(146.755,103.741),24.137,.116),
-        ((148.163,103.980),(146.871,103.550),23.966,.117),
-        ((148.310,103.743),(146.983,103.364),23.770,.130)]
+        ((147.433,105.769),(146.027,105.109),25.120,.125),
+        ((147.524,105.485),(146.140,104.887),24.969,.122),
+        ((147.617,105.212),(146.256,104.650),24.808,.111),
+        ((147.718,104.942),(146.376,104.404),24.645,.113),
+        ((147.821,104.693),(146.498,104.172),24.480,.120),
+        ((147.927,104.450),(146.626,103.939),24.309,.115),
+        ((148.041,104.216),(146.756,103.735),24.143,.118),
+        ((148.164,103.986),(146.886,103.543),23.976,.136),
+        ((148.273,103.565),(147.041,103.344),23.833,.145)]
     for a,b,top,face in noses:
         rows.append(s(a,b,top-face,1))
-    rows.append(s([148.25,103.63],[147.03,103.12],23.64))
+    rows.append(s([148.305,103.384],[147.046,103.191],23.664))
     cap(nodes,north,ring,8,rows)
     set_rows(north,north['rows'],'N167/171/178 + GSI / '+src+
-             ' / N178 visible middle only, N231 upper 10 candidate lips, N236 lower 9, hidden stretch estimated')
+             ' / N178 visible middle only, N231 upper 10 candidate lips, N228/231/236 lower 9 + sloped last toe, outline and scale estimated, hidden stretch estimated')
     cuts=north['rows']
     faces=[0]+[round(abs(b[2]-a[2]),3) if b[7] else 0
                for a,b in zip(cuts,cuts[1:])]
     faces[100:102]=[.118,.149]
     faces[-12:-3]=[q[3] for q in noses]
     north['riser_m']=faces
+    heights=[[row[2]]*2 for row in cuts]
+    heights[-4]=[23.723,23.653]
+    heights[-3]=[23.680,23.648]
+    north['side_heights']=heights

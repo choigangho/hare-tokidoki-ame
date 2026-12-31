@@ -2454,6 +2454,46 @@ def farm_banks(by):
     return lines
 
 
+def check_apron119(by,campus,houses):
+    import csv
+    marks,residual=arcade_controls('test119',campus)
+    assert len(marks)==17 and len(residual)==64
+    assert np.median(residual)<1.8 and max(residual)<10
+    roof,projection=arcade_controls('block236',campus)
+    assert max(projection)<9 and len(projection)==5
+    base=next(h for k,h,_,_ in houses if k=='B2361')
+    assert abs(roof['upper'][0][2]-base-5)<.01
+    assert roof['upper'][0][2]-roof['lower'][0][2]>1
+    # The alternate calibration above is a sensitivity test. Use the same
+    # coordinates as the adjoining R38 and R44w for the actual noses.
+    flight=by['LN119']
+    r=np.asarray(flight['rows'])
+    blocks={k:sh.Polygon(p) for k,_,p,_ in houses if k in ('B2351','B2360')}
+    apron=sh.union_all(bands(flight)[101:-1])
+    for block in blocks.values():
+        assert .05<block.distance(apron)<.12
+    assert np.linalg.norm(r[113,3:5]-r[112,3:5])>.42
+    assert .24<np.linalg.norm(r[113,5:7]-r[112,5:7])<.26
+    assert np.allclose(r[113,2]+flight['riser_m'][113]-
+                       np.array(flight['side_heights'][113]),[.11,.18])
+    with Path(__file__).with_name('drain119.csv').open(encoding='utf8') as f:
+        pairs=list(csv.DictReader(f))
+    assert [int(v['row']) for v in pairs]==list(range(105,114))
+    for row in pairs:
+        j=int(row['row'])
+        end=np.r_[r[j,5:7],r[j,2]+flight['riser_m'][j]]
+        measured=np.array([float(row[k]) for k in ('east_m','north_m','height_m')])
+        assert abs(np.linalg.norm(measured-end)-float(row['distance_to_fit_m']))<.00006
+        assert float(row['ray_gap_m'])<.054 and np.linalg.norm(measured-end)<.081
+        for h in ('090','045'):
+            key='n228_h'+h
+            if not row[key+'_u']:continue
+            c=campus['drain119','N228_h'+h+'_p-25']
+            pix=photo_pixels(end,c[:3],*c[3:5],roll=c[5])
+            err=np.linalg.norm(pix-[int(row[key+'_u']),int(row[key+'_v'])])
+            assert err<7.2 and abs(err-float(row['h'+h+'_error_px']))<.0051
+
+
 def check_turn136(by,campus,houses):
     # Reproject each observed corner sample twice. The second silhouette
     # is a vertical clearance block, not a fit of the inclined stone base.
@@ -2679,6 +2719,7 @@ def check_photo_steps(by,houses):
     check_bend460(by,campus)
     check_park433(by,campus)
     check_turn136(by,campus,houses)
+    check_apron119(by,campus,houses)
     assert {i for k,i,v,*_ in status if k=='LN136' and v=='가림'}==set(range(2,95))
     assert all(('LN136','N243_h000_p-25',i) in secondary for i in range(100,112))
     assert all(('LN136','N243_h315_p+00',i) in secondary for i in range(100,109))
@@ -2810,6 +2851,8 @@ def check_photo_steps(by,houses):
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         if key=='LN136' and o['view'] in ('N243_h000_p-25','N243_h315_p+00'):
             region='turn136'
+        if key=='LN119' and i>=105:
+            region='drain119'
         camera=campus.get((region,o['view']))
         if camera:
             eye=camera[:3]
@@ -2833,6 +2876,8 @@ def check_photo_steps(by,houses):
                 if key=='north-right':
                     front.insert(0,edge['rows'][i][3:5])
                 xyz=np.c_[front,np.full(len(front),z)]
+                if region=='drain119' and i==113 and name=='lower_px':
+                    xyz[:,2]=edge['side_heights'][i]
                 if key=='F345:tile':
                     xyz[:,2]=edge['side_heights'][i if name=='upper_px' else i-1]
                 if key=='side0' and i==2 and name=='lower_px':
@@ -2864,6 +2909,7 @@ def check_photo_steps(by,houses):
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
                 if region=='turn136':limit=6
+                if region=='drain119':limit=8 if 'h135' in o['view'] else 5
                 if region=='pot255':limit=4 if o in observations else 5
                 if region=='lawn391':limit=3 if o in observations else 7
                 if region=='station455':limit=4 if o in observations else 8
@@ -3315,15 +3361,17 @@ def check_bank_views(by):
     assert np.median(errors)<5 and max(errors)<23
 
 
-def check_drain_views(lower, faces):
+def check_drain_views(lower, faces, sides):
     """N231 h000/h045 share a pose. N236 h270 sees the opposite approach."""
     tops=lower[:,2]+faces
     for side,eye,heading,pitch,marks in [
         (5,(146.148,103.891,25.702),5.656,-25,
          [(263,323),(292,382),(329,463),(382,575)]),
+        # N231 h135 puts the terminal corner beyond the dark spot at
+        # h045 (521,472). The h090 view provides a third bearing.
         (3,(146.148,103.891,25.702),50.656,-25,
          [(229,260),(267,290),(306,315),(347,345),(383,369),
-          (422,399),(459,426),(495,445),(521,472)]),
+          (422,399),(459,426),(495,445),(562,488)]),
         (5,(149.203,102.285,25.266),275.65,0,
          [(547,330),(536,348),(522,365),(510,384),(498,405),
           (482,430),(472,454),(457,488),(441,523)])]:
@@ -3332,16 +3380,19 @@ def check_drain_views(lower, faces):
         assert error.mean()<3.5 and error.max()<14,(heading,error)
 
 
-    # The 315° view exposes the front faces. At column 269, the
-    # first two bases are too dark. The last face has a chipped corner.
+    # The first edge begins near x=270. Use x=279 there and x=269
+    # below it. Check both signs of the contrast against neighbouring
+    # columns. Row 113 meets a sloped toe, not a horizontal floor.
     eye=(149.203,102.285,25.266)
-    for z,observations in [(tops,[332.5,344.5,360.5,379.5,403.5,432.5,466.5,509.5,578.5]),
-                           (lower[:,2],[np.nan,np.nan,370.5,390.5,415.5,445.5,481.5,526.5,600.5])]:
-        a,b=[photo_pixels(np.c_[lower[:,i:i+2],z],eye,320.65,0)-.5 for i in (5,3)]
-        assert (a[:,0]<269).all() and (b[:,0]>269).all()
-        y=a[:,1]+(b[:,1]-a[:,1])*(269-a[:,0])/(b[:,0]-a[:,0])
+    sample=np.array([279]+[269]*8)
+    for z,observations in [(tops,[331,344,360,380,404,433,466,509,578]),
+                           (sides,[341,353,371,391,416,445,482,527,601])]:
+        a,b=[photo_pixels(np.c_[lower[:,i:i+2],z if z.ndim==1 else z[:,j]],eye,320.65,0)
+             for j,i in ((1,5),(0,3))]
+        assert (a[:,0]<sample).all() and (b[:,0]>sample).all()
+        y=a[:,1]+(b[:,1]-a[:,1])*(sample-a[:,0])/(b[:,0]-a[:,0])
         err=abs(y-observations)
-        assert np.nanmax(err[:-1])<2.5 and err[-1]<12,err
+        assert max(err)<2.5,err
 
 
 def ramp_grades(rows,side_heights=None):
@@ -8189,7 +8240,7 @@ def check(d):
     assert apron.contains(sh.Point(147.44,102.46))
     lower=np.asarray(steps['rows'][-12:-3])
     assert lower[:,7].sum()==9 and np.all(np.diff(lower[:,2])<0)
-    check_drain_views(lower,steps['riser_m'][-12:-3])
+    check_drain_views(lower,steps['riser_m'][-12:-3],np.array(steps['side_heights'][-12:-3]))
     assert all(not r[7] for r in steps['rows'][-15:-12])
     assert np.linalg.norm(np.subtract(steps['rows'][-13][:2],steps['rows'][-16][:2]))>1.4
     west_lip=sh.LineString(np.asarray(slope['rows'][-6:-1])[:,3:5])
