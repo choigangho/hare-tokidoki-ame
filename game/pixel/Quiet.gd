@@ -302,8 +302,8 @@ func up_card(title: String,o: Vector3,turn: float,big: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,turn)*big,o+Vector3.UP*town.extent(title).y*.5*big)
 
 # --- 걷기 -----------------------------------------------------------------
-# 서쪽에서 걸어와 나무 밑을 지나, 담 끝까지 가서 돌아본다. [초, x, 길을 가로지르는 자리 0 바다~1 산, 고개(도, + 왼쪽), 끄덕임(도)]
-const WALK := [[0.,-99.5,.45,0.,1.],[4.,-94.2,.45,-3.,1.],[7.,-90.2,.42,-6.,3.],[9.2,-87.6,.42,-10.,9.],[11.,-85.4,.45,4.,4.],[13.,-82.6,.45,22.,2.],[15.,-80.,.45,4.,1.],[17.4,-76.8,.45,0.,1.],[19.,-75.4,.45,70.,2.],[20.6,-75.,.45,150.,5.],[22.,-75.,.45,177.,7.],[24.,-75.,.45,178.,7.]]
+# 가정집 앞을 지나 목욕탕 앞마당을 거쳐 마루 앞까지. [초, x, 길을 가로지르는 자리 0 바다~1 산(음수는 앞마당과 안), 고개(도, + 왼쪽), 끄덕임(도)]
+const WALK := [[0.,-90.5,.45,14.,1.],[3.,-87.0,.45,26.,3.],[6.,-83.2,.45,24.,2.],[8.5,-80.0,.45,4.,0.],[11.,-77.2,.42,-10.,0.],[13.,-75.0,.40,-34.,0.],[15.,-73.2,.36,-72.,0.],[17.,-72.5,.20,-92.,0.],[19.5,-72.45,-.55,-92.,-2.],[22.,-72.4,-1.10,-90.,-3.],[24.,-72.35,-1.16,-88.,-3.],[26.5,-72.5,-1.12,-110.,-3.],[30.,-72.5,-1.12,-112.,-3.]]
 func place(t: float) -> void:
 	var i := 0
 	while i<WALK.size()-2 and t>WALK[i+1][0]: i += 1
@@ -320,7 +320,10 @@ func place(t: float) -> void:
 	var x: float = v[0]
 	var z := lerpf(midway.sea(x)-.1,midway.hill(x)+.5,v[1])
 	var ahead := Vector3(1.,midway.road(x+1.5)/1.5-midway.road(x)/1.5,(midway.sea(x+1.5)-midway.sea(x)+midway.hill(x+1.5)-midway.hill(x))/3.)
-	town.eye.position = Vector3(x,midway.road(x)+1.6+.018*sin(x*4.4),z)
+	var floor_y: float = midway.road(x)
+	if v[1]<0.: floor_y = lerpf(floor_y,15.60,smoothstep(-70.2,-68.1,z))      # 앞마당에서 신 벗는 바닥으로
+	floor_y -= .36*exp(-pow((z+68.88)/.42,2.))      # 포렴 밑으로 고개를 숙인다
+	town.eye.position = Vector3(x,floor_y+1.6+.018*sin((x+z)*4.4),z)
 	town.eye.fov = 66.
 	town.eye.rotation = Vector3(deg_to_rad(v[3])+atan(ahead.y)*.6*cos(deg_to_rad(v[2])),atan2(-ahead.x,-ahead.z)+deg_to_rad(v[2]),0.)
 

@@ -161,7 +161,7 @@ func shrine() -> void:
 # --- 길바닥 ----------------------------------------------------------------
 func road() -> void:
 	# 맨홀 둘, 길을 가로지르는 쇠살 배수구, 때운 자국
-	for k: Array in [["fl_pit",-85.7,.55],["fl_pit_s",-79.2,.35],["fl_pit",-96.8,.5],["fl_pit_s",-73.2,.55]]:
+	for k: Array in [["fl_pit",-85.7,.55],["fl_pit_s",-79.2,.35],["fl_pit",-96.8,.5],["fl_pit_s",-73.9,.13]]:
 		var s: Vector2 = town.extent(k[0])
 		lay(k[0],life.spot(k[1],k[2]),s)
 	for x: float in [-88.55,-77.6]:

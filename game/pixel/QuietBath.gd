@@ -197,9 +197,13 @@ func beyond() -> void:
 		town.lamp(kit.p((a+b)*.5,17.6,6.3),"ffc070",1.2,3.6)
 		# 탕: 타일 바닥, 물이 넘치는 둥근 턱, 섬 그림
 		kit.flat("ba_floor",a,b,7.8,10.8,UP-.06)
-		kit.box("ba_teal",g.position.x-1.,g.end.x+1.,UP-.06,UP+.42,9.1,9.25)
-		kit.flat("tk_blue",g.position.x-1.,g.end.x+1.,9.25,10.8,UP+.36)
-		board("ba_mural",Rect2(g.get_center().x-1.5,UP+.42,3.0,1.625),10.75)
+		kit.box("ba_teal",maxf(a,g.position.x-1.),minf(b,g.end.x+1.),UP-.06,UP+.42,9.1,9.25)
+		kit.box("ba_white",a,b,UP-.06,17.9,10.76,10.9)
+		kit.quad("sl_ivory",[kit.p(a,17.86,7.8),kit.p(b,17.86,7.8),kit.p(b,17.28,10.8),kit.p(a,17.28,10.8)],[Vector2(0,0),Vector2(b-a,0),Vector2(b-a,3),Vector2(0,3)])
+		for e: Array in [[a,g.position.x-1.],[g.end.x+1.,b]]:
+			if e[1]>e[0]: kit.box("ba_teal",e[0],e[1],UP-.06,UP+.42,9.1,10.8)
+		kit.flat("kg_water0",maxf(a,g.position.x-1.),minf(b,g.end.x+1.),9.25,10.8,UP+.36)
+		board("ba_mural",Rect2(clampf(g.get_center().x-1.3,a,b-2.6),UP+.42,2.6,1.41),10.74)
 		for j in 5: town.loose("ba_tub",kit.p(g.position.x+.25+(j%3)*.4,UP-.05+(j/3)*.15,8.6))
 		town.lamp(kit.p(g.get_center().x,17.6,9.2),"c8f0ea",1.5,3.6)
 
@@ -302,7 +306,9 @@ func stoke() -> void:
 	kit.quad("hu_seam",[kit.p(NEAR,LOW+2.55,-66.3),kit.p(NEAR,LOW+2.55,-62.6),kit.p(NEAR+1.75,LOW+2.12,-62.6),kit.p(NEAR+1.75,LOW+2.12,-66.3)],[Vector2(0,0),Vector2(3.7,0),Vector2(3.7,1.8),Vector2(0,1.8)])
 	kit.quad("hu_seam",[kit.p(NEAR,LOW+2.53,-62.6),kit.p(NEAR,LOW+2.53,-66.3),kit.p(NEAR+1.75,LOW+2.10,-66.3),kit.p(NEAR+1.75,LOW+2.10,-62.6)],[Vector2(0,0),Vector2(3.7,0),Vector2(3.7,1.8),Vector2(0,1.8)])
 	for z: float in [-66.2,-62.7]: kit.box("cf_beam",NEAR+1.66,NEAR+1.74,LOW,LOW+2.12,z-.04,z+.04)
-	kit.turn("cf_bulb",Vector3(-NEAR-1.3,0.,FIRE-1.),[[LOW+2.12,.0],[LOW+2.08,.05],[LOW+2.0,.055],[LOW+1.96,.0]],8)
+	kit.turn("cf_bulb",Vector3(-NEAR-1.3,0.,FIRE-1.),[[LOW+2.03,.0],[LOW+2.02,.022],[LOW+1.99,.036],[LOW+1.955,.040],[LOW+1.925,.030],[LOW+1.91,.0]],14)
+	kit.turn("cf_iron",Vector3(-NEAR-1.3,0.,FIRE-1.),[[LOW+2.09,.0],[LOW+2.09,.024],[LOW+2.02,.026]],10)
+	kit.beam("cf_iron",Vector3(-NEAR-1.3,LOW+2.08,FIRE-1.),Vector3(-NEAR-1.3,LOW+2.24,FIRE-1.),.01,.01)
 	# 나무: 서쪽 담에 길게 쌓은 것과 아궁이 옆의 것
 	var l: Vector2 = town.extent("ba_logs")
 	for i in 3:

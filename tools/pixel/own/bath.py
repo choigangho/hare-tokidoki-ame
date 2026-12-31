@@ -119,10 +119,10 @@ def inside():
     c = Canvas(40, 26, "s5", 113, scale=S); c.edge(0, 0, 40, 26, "w4", "w2", 1.); c.rect(1.4, 1.4, 37, 19, "b5", 60); c.fade(1.4, 1.4, 20, 19, 1, .8, 0, across=True); c.rect(1.4, 20.6, 37, 4, "s6"); c.text("理容しおかぜ　　みさき薬局　　あまやどり", 20, 22.6, 1.7, "r2"); c.save("ba_mirror", .8)
 
 
-KIT = dict(milk="f2ece0", cocoa="b8875c", cap="3a5a8a", towel="ece8dc", tub="e0b040", uchi="e8e4d8", uchi2="c04a40", logw="b88a58", coin="c8b070", pail="8a9aa0")
-def neck_towel(c, X):      # 목에 건 수건
+KIT = dict(milk="f2ece0", cocoa="b8875c", cap="3a5a8a", towel="8fb4be", tub="e0b040", uchi="e8e4d8", uchi2="c04a40", logw="b88a58", coin="c8b070", pail="8a9aa0")
+def neck_towel(c, X):      # 목에 건 수건. 납작한 천이 가슴에 눕고 두 자락의 길이가 다르다
     n = X.neck; o = X.out
-    for sx in (-1, 1): c.part(); c.cord([n + o(sx * .040, .005, -.055), n + o(sx * .070, -.030, .0), n + o(sx * .062, -.075, .062), X.hip + X.spine * .27 * X.k + o(sx * .062, 0, X.d * 1.12 + .024 + X.belly)], [.020, .022, .024, .026], "towel", .012, flat=(X.fore, .5))
+    for sx, low in ((-1, .30), (1, .40)): c.part(); c.cord([n + o(sx * .040, .005, -.055), n + o(sx * .074, -.030, .0), n + o(sx * .070, -.075, .058), X.hip + X.spine * low * X.k + o(sx * .078, 0, X.d * 1.10 + .012 + X.belly)], [.024, .032, .040, .044], "towel", .012, flat=(X.fore, .24))
 def wrap(c, X):      # 머리에 감아 올린 수건
     f = X.face; c.part("hat2"); c.loft(f(0, .60, -.014), f(0, 1.22, -.034), [(0, X.hw + .016, .104, -.010), (.35, X.hw + .024, .112, -.010), (.7, .070, .082, -.012), (1, .030, .034, -.01)], X.fwd, "towel", amp=.004, freq=9)
     c.cord([f(-.074, .76, .050), f(-.02, .86, .086), f(.050, 1.02, .060)], [.014, .017, .012], "towel", .012)
@@ -132,9 +132,9 @@ def bottle(tilt, k, i=1):
         h = ends[i][0] + V(0, .012, .018); u = V(0, math.cos(tilt), -math.sin(tilt)); f.limb(h - u * .060, h + u * .060, .031, .031, k); f.limb(h + u * .060, h + u * .105, .027, .017, k)
     return draw
 def gulp(t):
-    """한 손을 허리에 얹고 우유를 단숨에 마신다. 다 마시고 숨을 내쉰다"""
-    u = keys(t, (0, 0), (.14, 0), (.26, 1), (.62, 1), (.72, 0)); g = keys(t, (0, 0), (.70, 0), (.80, 1), (.92, 0)); b = S_(t, 2)
-    return dict(hip=(.0, .915, .03 * u), lean=.02 - .14 * u, nod=.06 - .52 * u + .10 * g, look=.35 * g, feet=((-.13, .075, .03), (.12, .075, -.02)), hands=((-.225, .985, .02), (.14 - .09 * u, 1.10 + .40 * u + .005 * b, .24 - .06 * u)), hold=[bottle(1.75 * u, "milk")], mouth=1 if .26 < t < .62 else 0, blink=.28 < t < .6 or .78 < t < .82, pole=(1., -.2, -.55))
+    """한 손을 허리에 얹고 우유를 단숨에 마신다. 커피 우유라 수건과 색이 갈린다"""
+    u = keys(t, (0, 0), (.06, 0), (.18, 1), (.66, 1), (.76, 0)); g = keys(t, (0, 0), (.70, 0), (.80, 1), (.92, 0)); b = S_(t, 2)
+    return dict(hip=(.0, .915, .03 * u), lean=.02 - .14 * u, nod=.06 - .52 * u + .10 * g, look=.35 * g, feet=((-.13, .075, .03), (.12, .075, -.02)), hands=((-.225, .985, .02), (.14 - .09 * u, 1.10 + .40 * u + .005 * b, .24 - .06 * u)), hold=[bottle(1.75 * u, "cocoa")], mouth=1 if .18 < t < .62 else 0, blink=.20 < t < .64 or .78 < t < .82, pole=(1., -.2, -.55))
 def fanning(t):
     """평상에 앉아 부채질을 하며 지나가는 사람을 본다"""
     w = S_(t, 8); g = keys(t, (0, 0), (.36, 0), (.46, 1), (.72, 1), (.84, 0)); 
