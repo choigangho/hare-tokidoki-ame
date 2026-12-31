@@ -5,6 +5,7 @@ extends RefCounted
 ## 집을 진짜로 바꿔 끼우기: game/pixel/homes/집이름.gd 를 두고 build(village, spec) 를 쓰면 그 집의 덩어리 대신 그것이 선다.
 ## 집 이름은 본편과 같다(B2371 같은 것). X 로 시작하는 것은 지도에 없던 집이고 뒤의 숫자가 자리다. 집 이름은 켜 둔 게임에서 T 로 볼 수 있다.
 ## spec: foot 땅에 묻힌 바닥, floor 문 앞 높이, front 길을 보는 앞면의 두 끝, blocks [{box:[가운데 x, z, 방향, 길이, 너비], eave 처마, ridge 용마루, roof, line 윤곽}]
+const Midway := preload("res://pixel/Midway1.gd")      # 중간길 실험 1구간
 const COATS := [["vg_grass","vg_wall",.76],["vg_tar","vg_conc",.5],["vg_tar","vg_conc",.5],["vg_conc","vg_wall",.5],["vg_conc","vg_conc",.5],["al_ballast","vg_wall",.5],["vg_step","vg_riser",.5]]
 # 선으로 새로 그은 구간(town_ways.py)만 쓰는 재료: 닳은 돌계단, 시멘트 옹벽
 const MORE := {101:["vg_worn","vg_worn",.5],102:["vg_conc","vg_form",.5]}
@@ -68,6 +69,7 @@ func build(owner_in: Control) -> void:
 	gear()
 	slope.green(banks)
 	slope.crest()
+	Midway.new().build(town)
 	load("res://pixel/Yard.gd").new().build(self)
 
 # --- 땅 -------------------------------------------------------------------
@@ -160,6 +162,9 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX])
+		a[Mesh.ARRAY_VERTEX] = left[0]
+		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:
 			a[Mesh.ARRAY_INDEX] = cut(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],int(k[0]))
 			if a[Mesh.ARRAY_INDEX].is_empty(): continue
@@ -344,7 +349,7 @@ func trees() -> void:
 		var key := Vector3i(int(k[0]),floori(k[1]/60.),floori(k[3]/60.))
 		if key not in piles:
 			piles[key] = []
-		piles[key].append(k)
+		if not Midway.inside(Vector3(k[1],k[2],k[3])): piles[key].append(k)
 	for key: Vector3i in piles:
 		var title: String = ART[key.x]
 		town.skin(title,"tree").set_shader_parameter("reach",reach)
@@ -383,7 +388,7 @@ func gear() -> void:
 		town.stage = plots[key][0]
 		town.bins = plots[key][1]
 		hull.home = plots[key][0]
-	for line: Array in data.rails:
+	for line: Array in Midway.trim(data.rails):
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])
@@ -435,7 +440,7 @@ func gear() -> void:
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]
-		var p := Vector3(k[0],k[1],k[2])
+		var p := Midway.pole(i,Vector3(k[0],k[1],k[2]))
 		plot.call(p)
 		var way := 0.
 		for w: Array in data.wires:

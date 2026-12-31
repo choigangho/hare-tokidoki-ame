@@ -230,6 +230,7 @@ func green(lines: Array) -> void:
 		piles["vg_tree0" if k[2]>3. else "vg_bush"].append([Vector3(k[0],v.specs["B2397"].floor-.9,k[1]),k[2]])
 	for i in 14: piles["vg_tree1" if i%2 else "vg_tree0"].append([Vector3(-94.+i*2.1,88.+dice.randf()*2.,-225.+dice.randf_range(-1.5,1.5)),dice.randf_range(7.,10.5)])      # 꼭대기 흰 건물의 발치
 	for title: String in piles:
+		piles[title] = piles[title].filter(func(k: Array) -> bool: return not v.Midway.inside(k[0]))      # 새로 지은 중간길 구간은 스스로 심는다
 		if piles[title].is_empty(): continue
 		var s: Vector2 = town.extent(title)
 		var tool := SurfaceTool.new()
