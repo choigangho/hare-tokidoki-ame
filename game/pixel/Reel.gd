@@ -162,6 +162,10 @@ func show_(folder: String,t: float,hop: int) -> void:
 		var n := int((u+k.get("from",0.)+k.get("still",0.))*RATE+.01)
 		n -= n%hop
 		while n>0 and not FileAccess.file_exists("%s/%s_%04d.png"%[folder,k.cut,n]): n -= 1
+		if k.has("mosaic"):
+			var wide := 0.
+			for g: Array in k.mosaic: if t>=g[0]: wide = g[1]
+			s[1].set_shader_parameter("mosaic",wide)
 		if k.has("pale") and k.pale is Array: s[1].set_shader_parameter("pale",ease_(k.pale,t))
 		if n==s[3]: continue
 		s[3] = n
@@ -459,7 +463,7 @@ func brighten(town: Control,u: float) -> void:
 	RenderingServer.global_shader_parameter_set("px_gloom",1.-u)
 	var sun: DirectionalLight3D = town.sunlight
 	sun.light_color = Color("86a0cc").lerp(Color("ffb884"),smoothstep(.15,.6,u))
-	sun.light_energy = lerpf(.07,2.,u*u)
+	sun.light_energy = lerpf(.07,2.*float(now_.get("sun",1.)),u*u)
 	sun.shadow_enabled = u>.02
 	sun.light_volumetric_fog_energy = lerpf(.3,1.1,u)
 	town.mood.volumetric_fog_albedo = Color("b9c6da").lerp(Color("e6d6cc"),u)
@@ -812,6 +816,13 @@ func play(town: Control,args: PackedStringArray) -> void:
 				a.dof_blur_near_transition = deep*.5
 				a.dof_blur_amount = keys_(cut.lens,i/RATE,3)
 			if cut.has("expose"): town.mood.tonemap_exposure = ease_(cut.expose,i/RATE)
+			if cut.has("vivid"):      # 전경의 힘: [때, 대비, 물든 정도, 안개, 바닥의 비침]
+				town.mood.adjustment_enabled = true
+				town.mood.adjustment_contrast = keys_(cut.vivid,i/RATE,1)
+				town.mood.adjustment_saturation = keys_(cut.vivid,i/RATE,2)
+				town.mood.volumetric_fog_density = keys_(cut.vivid,i/RATE,3)
+				for title: String in ["pz_slab","pz_fan","pz_tar","ar_pave"]: town.skin(title).set_shader_parameter("polish",keys_(cut.vivid,i/RATE,4))
+			else: town.mood.adjustment_enabled = false
 			if cut.has("grain"):      # 도트의 굵기: [때, 가로 점 수]. 0 이면 고운 화면
 				var wide := 0
 				for g: Array in cut.grain: if i/RATE>=g[0]: wide = int(g[1])
