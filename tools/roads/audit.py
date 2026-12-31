@@ -297,6 +297,52 @@ def check_intersections(campus,region,total,limit,accepted):
     assert good==accepted
 
 
+def turn022_banks(by):
+    lines={}
+    for k,edge,n in [('rail','N022:return',20),('drop','LN004',19),('rise','LN106:rise',14)]:
+        for side,j in [('L',3),('R',5)]:
+            pts=[]
+            for i,row in enumerate(by[edge]['rows'][1:n],1):
+                if row[7]:
+                    pts.append([*row[j:j+2],by[edge]['rows'][i-1][2]])
+                pts.append([*row[j:j+2],row[2]])
+            lines[k+side]=np.array(pts)
+    return lines
+
+
+def check_turn022(by,campus):
+    import csv
+    check_banks('turn022_banks.csv','turn022',turn022_banks(by),campus,114,4)
+    def rows(name):
+        with Path(__file__).with_name('turn022_'+name+'.csv').open() as f:
+            return list(csv.DictReader(f))
+    def points(data):
+        p=np.array([list(map(float,t.split()))for t in data.split('|')])
+        assert p.shape[1]==2 and p.min()>=0 and p.max()<640
+        return p
+    fragments=rows('fragments')
+    assert len(fragments)==46
+    for f in fragments:
+        assert f['accepted_riser']=='no' and ('turn022',f['view']) in campus
+        assert len(points(f['line_px']))>=2
+        if f['other_boundary_px']:assert len(points(f['other_boundary_px']))>=2
+    pairs=rows('vertical')
+    assert len(pairs)==5
+    for r in pairs:
+        camera=campus['turn022',r['view']]
+        i=int(r['row'])
+        top=by['LN106:rise']['rows'][i][2]
+        slopes=[]
+        for name in ('top_sample_px','toe_sample_px'):
+            eye,xyz=view_rays(camera,points(r[name]))
+            assert len(xyz)>=14
+            slopes.append(xyz[:,2]/np.linalg.norm(xyz[:,:2],axis=1))
+        diff=(slopes[1]/slopes[0]-1)*(eye[2]-top)
+        values=[float(r[name]) for name in ('median_rise_m','low_decile_m','high_decile_m')]
+        assert np.max(abs(np.quantile(diff,[.5,.1,.9])-values))<.0000051
+        assert values[1]<top-by['LN106:rise']['rows'][i-1][2]<values[2]+.003
+
+
 def pass012_banks(by):
     a=np.asarray(by['LN126']['rows'])[47:]
     lines={'wall':a[:,[3,4,2]],'edge':a[:,[5,6,2]]}
@@ -3554,6 +3600,7 @@ def check_photo_steps(by,houses):
     check_court330(by,campus)
     check_lobby316(by,campus)
     check_pass012(by,campus)
+    check_turn022(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -3801,7 +3848,7 @@ def check_photo_steps(by,houses):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'LN041':'pass012','N462:sill':'bend460','N462:wood':'bend460',
+        region={'LN106:rise':'turn022','LN041':'pass012','N462:sill':'bend460','N462:wood':'bend460',
                 'N255:door':'pot255','N391:east':'lawn391','N391:west':'lawn391',
                 'N455:stairs':'station455','N458:tiles':'station455',
                 'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
@@ -3886,6 +3933,8 @@ def check_photo_steps(by,houses):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='turn022':
+                    limit=8 if o in observations else (13 if o['view']=='N022_h180_p-25' else 7)
                 if region=='pass012':
                     limit=3 if o in observations else (12 if o['view']=='N012_h180_p-25' and i==64 else 8)
                 if key=='bridge-s':limit=6
@@ -8456,15 +8505,15 @@ def check(d):
     toe=np.array(by_id['LN106:rise']['rows'])
     assert np.flatnonzero(toe[:,7]).tolist()==[2,3]
     assert np.all(np.diff(toe[3:,2])>0)
-    # N022 225/-25. Constrain the two visible ends at the wall,
-    # not the unobserved heights and left ends independently.
-    yaw,pitch=np.radians([58.,25.])
-    x,y=toe[2:4,5:7].T-np.array([[298.26],[261.32]])
-    h=30.09-toe[2:4,2]
-    f=x*np.sin(yaw)+y*np.cos(yaw)
-    depth=f*np.cos(pitch)+h*np.sin(pitch)
-    uv=np.array([x*np.cos(yaw)-y*np.sin(yaw),h*np.cos(pitch)-f*np.sin(pitch)])
-    assert min(depth)>0 and np.max(abs(320+320*uv/depth-[[432,365],[557,456]]))<7
+    # Pixel anchors on the damaged wall side. Use the same survey
+    # frame as the two other arms, including the visible chipped tail.
+    lip=photo_pixels(toe[2:4,[5,6,2]],[297.64,260.9,30.09],59,-25)
+    assert np.max(abs(lip[0]-[435,551]))<4
+    toe_end=photo_pixels(np.array([[*toe[3,5:7],toe[2,2]]]),[297.64,260.9,30.09],59,-25)
+    assert np.max(abs(toe_end-[392,469]))<8
+    top=photo_pixels(np.array([*by_id['LN106:rise']['nose_cuts']['3'][-1],toe[3,2]])[None,:],
+                     [297.64,260.9,30.09],59,-25)
+    assert np.max(abs(top-[378,457]))<5
     assert min(r[0] for r in turn['rows'])<290.7
     assert not any(r[7] for r in turn['rows'][:10])
     # Preserve the surveyed west corner and the taper of the upper run.

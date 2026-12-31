@@ -2324,6 +2324,23 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# N022. Cross the red cover from either side of the two short
+	# lips. Include the drain-side curve in both walking directions.
+	for edge022 in ["LN106:rise","N022:return"]:
+		var spur022: Dictionary = by_id[edge022]
+		for side022 in [.22,.50,.80]:
+			var route022 := PackedVector3Array()
+			for j022 in range(14,0,-1):
+				route022.append(tread_point(by_id["LN004"],j022,side022))
+			route022.append(Vector3(297.64,28.49,-260.9))
+			for j022 in range(1,spur022.rows.size()-2):
+				route022.append(tread_point(spur022,j022,side022))
+			for dir022 in 2:
+				turns += 1
+				if not walk_path(route022):
+					fails += 1
+					print("TURN 022 BLOCK ",edge022," ",side022," ",dir022)
+				route022.reverse()
 	# N012/N010. Walk the outer parts of the patched six stones, then
 	# turn from the foot to either the wall path or the railing descent.
 	var high012: Dictionary = by_id["LN041"]
