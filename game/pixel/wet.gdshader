@@ -114,7 +114,7 @@ void fragment() {
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
 	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid(FRAGCOORD.xy)) / 8., far, fine);
-	EMISSION += HAZE * far * (1. - g * .7);
+	EMISSION += haze(VERTEX, INV_VIEW_MATRIX, far) * (1. - g * .7);
 	ROUGHNESS = 1.;
 }
 

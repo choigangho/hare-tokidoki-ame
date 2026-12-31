@@ -452,7 +452,7 @@ func gear() -> void:
 		tops.append([p,way])
 		if i==KEPT: continue      # 어귀의 전봇대는 Outer.gd 가 둥글게 세운다
 		kit.post(p,POLE,way,i%3==0)
-		if i%2==0:      # 가로등
+		if i%2==0 and not (town.quiet and Midway.inside(p)):      # 가로등. 한적한 자리의 것은 QuietYard.gd 가 단다
 			var o := Basis(Vector3.UP,way).x*(1. if i%4==0 else -1.)
 			bar(p+Vector3.UP*4.6,p+Vector3.UP*4.9+o*.8,.05)
 			town.crate("vg_lamp","vg_lamp",p+Vector3.UP*4.74+o*.95,.20,way,true,Vector2(.42,.14))

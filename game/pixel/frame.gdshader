@@ -94,7 +94,7 @@ void fragment() {
 	ALBEDO = c * dim * (1. - .8 * glow);
 	EMISSION = c * shade(3.2, up) * dim + c * glow * .80;
 	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
-	EMISSION += HAZE * far * (1. - glow * .7);
+	EMISSION += haze(VERTEX, INV_VIEW_MATRIX, far) * (1. - glow * .7);
 	ROUGHNESS = 1.;
 }
 void light() {

@@ -100,7 +100,7 @@ void fragment() {
 	// 마을 너머 산과 섬은 저녁 공기에 잠긴다
 	float deep = 1. - exp(-max(length(VERTEX) - 90., 0.) / 420.);
 	ALBEDO *= 1. - deep;
-	EMISSION = c.rgb * shade(open_sky, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y) * (1. - deep) + HAZE * far * (1. + deep * .9);
+	EMISSION = c.rgb * shade(open_sky, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y) * (1. - deep) + haze(VERTEX, INV_VIEW_MATRIX, far) * (1. + deep * .9);
 	ROUGHNESS = 1.;
 }
 

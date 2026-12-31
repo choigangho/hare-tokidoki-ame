@@ -1,6 +1,7 @@
 shader_type sky;
 // 비가 갠 뒤의 노을. 하늘도 점으로 찍고, 구름은 밑면부터 물든다.
 global uniform float px_gloom;
+global uniform vec4 px_low;
 uniform vec3 sun = vec3(-.93, .2, -.3);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float soft(vec2 p) {
@@ -53,5 +54,16 @@ void sky() {
 	float parted = mix(.86, .16, px_gloom);
 	float open_ = px_gloom > .995 ? 0. : px_gloom < .005 ? 1. : smoothstep(parted + .05, parted - .05, thick_ + speck * .04);
 	wet = mix(wet, wet * .7 + vec3(.46, .20, .10) * (.35 + near), (1. - px_gloom) * .8);
+	// 낮은 해(Quiet.gd): 해 쪽 지평선은 노랗게 타고, 머리 위와 등 뒤는 보랏빛으로 가라앉는다
+	if (px_low.w > .5) {
+		vec3 dusk = mix(vec3(.98, .56, .20), vec3(.60, .24, .20), smoothstep(.0, .30, up));
+		dusk = mix(dusk, vec3(.26, .12, .21), smoothstep(.20, .70, up));
+		dusk = mix(dusk, vec3(.085, .055, .125), smoothstep(.55, 1.3, up));
+		dusk = mix(dusk * vec3(.62, .60, .84), dusk, smoothstep(-.6, .7, dot(d, px_low.xyz)));
+		vec3 fluff = mix(vec3(.20, .095, .17), mix(vec3(.80, .32, .19), vec3(1., .66, .28), pow(near, 3.)), lit);
+		dusk = mix(dusk, fluff, on * .62);
+		dusk += vec3(.75, .42, .12) * (pow(near, 14.) * .35 + pow(near, 160.) * .8);
+		fair = mix(dusk, vec3(1.7, 1.35, .75), step(.9993, near));
+	}
 	COLOR = mix(wet, fair, open_);
 }

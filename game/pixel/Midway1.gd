@@ -156,7 +156,7 @@ func slab(x0: float,x1: float,title := "mw_cope") -> void:      # 도랑에 걸�
 
 # --- 돌담: 돌 하나하나가 줄눈보다 1~4 cm 튀어나온다
 func wall(part: Dictionary) -> void:
-	var title: String = "mw_wall_"+part.name
+	var title: String = ("qt_wall_" if preload("res://pixel/Quiet.gd").on() else "mw_wall_")+part.name      # 한적한 자리 시험은 조금 다듬은 네모 돌
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/%s.json"%title))
 	var line: Array = part.line
 	var s: Array = d.s

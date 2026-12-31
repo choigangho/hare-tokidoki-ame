@@ -111,7 +111,7 @@ void fragment() {
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
 	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
-	EMISSION += HAZE * far * (1. - g * .7);
+	EMISSION += haze(VERTEX, INV_VIEW_MATRIX, far) * (1. - g * .7);
 	// 김 서린 안쪽: 가까운 것은 어두운 그림자로, 깊은 곳은 불빛 밴 공기로 보인다.
 	vec2 m = murk(snapped);
 	m.x = mix(m.x, 1., g * .45);

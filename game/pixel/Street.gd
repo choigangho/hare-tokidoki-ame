@@ -130,6 +130,8 @@ func _ready() -> void:
 		if longer or "--lean" in OS.get_cmdline_user_args():
 			for node: Node in stage.get_children().slice(before): lean(node)
 	if gloomy: soak()
+	if load("res://pixel/Quiet.gd").on() and village:
+		quiet = load("res://pixel/Quiet.gd").new()
 	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
@@ -140,6 +142,7 @@ func _ready() -> void:
 		longer.build(self)
 		if filming: longer.light(self)
 	crowd()
+	if quiet: quiet.build(self)
 	var show := TextureRect.new()
 	show.texture = world.get_texture()
 	show.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -157,6 +160,14 @@ func _ready() -> void:
 	if "--reel" in args:
 		parade = true
 		await load("res://pixel/Reel.gd").new().play(self,args)
+		OS.kill(OS.get_process_id())
+	elif "--quiet-film" in args:      # --quiet 없이 쓰면 예전 모습을 같은 길로 찍는다
+		parade = true
+		var k := args.find("--quiet-film")
+		if not quiet:
+			quiet = load("res://pixel/Quiet.gd").new()
+			quiet.town = self
+		await quiet.film(args[k+1],int(args[k+2]),int(args[k+3]),float(args[k+4]))
 		OS.kill(OS.get_process_id())
 	elif "--talk" in args:      # 말풍선만 보는 짧은 컷
 		parade = true
@@ -882,6 +893,7 @@ func refresh() -> void:
 			pose(node,now)
 	lanes.tick(now)
 	if village and village.train: village.train.run(now)
+	if quiet: quiet.tick(now)
 	if passers: passers.pose()
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+node.get_meta("sway",.16)*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
@@ -890,6 +902,7 @@ func refresh() -> void:
 		node.material_override = skin(f[0][int(now*f[1])%f[0].size()])
 
 var mood: Environment
+var quiet: RefCounted      # 한적한 자리의 낮은 해와 감나무(Quiet.gd, --quiet)
 var sunlight: DirectionalLight3D
 var clock := 0.
 var stoop := 0.       # 지금 고개를 숙인 만큼(m)

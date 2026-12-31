@@ -92,7 +92,7 @@ void fragment() {
 	EMISSION = c * shade(open_sky, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y);
 	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
-	EMISSION += HAZE * far;
+	EMISSION += haze(VERTEX, INV_VIEW_MATRIX, far);
 	ROUGHNESS = 1.;
 }
 
