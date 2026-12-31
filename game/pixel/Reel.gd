@@ -6,7 +6,7 @@ const RATE := 30.
 const CUTS := {
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
-	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[]},
+	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[],"lamps":[[Vector3(-41.2,1.5,.9),"ffc288",.75,2.9],[Vector3(-39.2,1.9,-2.2),"8fb4f0",1.3,3.4],[Vector3(-37.9,2.3,-1.7),"ffb878",1.2,3.2]]},
 	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-28.7,1.2,.4),Vector3(-19.9,5.0,.4)],[2.4,Vector3(-26.1,2.1,.4),Vector3(-15.,4.5,.4)]],"cast":[]},
 	# 닫는 컷: 지붕 밑에서 비 오는 바깥을 내다본다. 한 사람이 우산을 펴며 나간다
 	"out":{"clock":49.6,"fov":40.,"focus":6.5,"depth":5.,"blur":.06,"glow":.6,"wet":true,"take":[[0.,Vector3(-22.6,.55,.9),Vector3(-36.,2.0,-.3)],[3.4,Vector3(-23.6,.75,.9),Vector3(-36.,2.15,-.3)]],
@@ -243,7 +243,7 @@ func puddles(town: Control) -> void:
 	soaked = true
 	var noise := FastNoiseLite.new()
 	noise.seed = 21
-	noise.frequency = .006
+	noise.frequency = .5*.006      # 바닥 그림이 1 m 에 192점이라 절반
 	for title: String in ["pz_slab","pz_fan","pz_tar"]:
 		var mat: ShaderMaterial = town.skin(title)
 		var size_: Vector2i = Vector2i(mat.get_shader_parameter("dots"))

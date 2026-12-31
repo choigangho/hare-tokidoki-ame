@@ -32,9 +32,21 @@ void sky() {
 	c = mix(c, vec3(1., .93, .70) * 1.5, step(.9988, near));
 	float l = dot(c, vec3(.3, .55, .15));
 	c = mix(vec3(l), c, .72);
-	// 비구름: 낮게 깔려 천천히 흐르는 잿빛 푸른 층
-	vec2 w = vec2(abs(a.x) * 1.7 + t * 2., a.y * 4.6);
-	float roll = floor((puff(w) * .7 + puff(w * 2.3 + 11.) * .3 + mess * .05) * 12.) / 12.;
-	vec3 wet = mix(vec3(.120, .150, .205), vec3(.245, .290, .365), smoothstep(.28, .72, roll)) * mix(1.25, .75, smoothstep(.0, .7, up));
+	// 비구름: 겹겹이 뭉친 층이 천천히 흐른다. 등은 어둡고, 엷은 틈과 뭉치의 밑자락에 저문 하늘빛이 걸린다
+	const float M = 620.;
+	vec2 b = floor(vec2(atan(EYEDIR.x, -EYEDIR.z), asin(clamp(EYEDIR.y, -1., 1.))) * M) / M;
+	float speck = hash(b * M) - .5;
+	float lift = 1. / (.22 + max(b.y, 0.));      // 머리 위는 크게, 지평선 쪽은 납작하게 깔린다
+	vec2 w = vec2(abs(b.x) * (1.2 + .5 * lift) + t * 3., lift * 1.5);
+	vec2 bend = vec2(puff(w * 1.3 + 3.), puff(w * 1.3 + 19.)) - .5;
+	float thick_ = puff(w * 1.5 + bend * 1.5) * .72 + puff(w * 5.2 + bend * 2.4 + 5.) * .28;
+	float below = puff((w + vec2(0., .10)) * 1.5 + bend * 1.5) * .72 + puff((w + vec2(0., .10)) * 5.2 + bend * 2.4 + 5.) * .28;
+	float relief = clamp((thick_ - below) * 4.2 + .5, 0., 1.);
+	float gap_ = smoothstep(.52, .30, thick_);
+	relief = floor(relief * 9. + speck * .9 + .5) / 9.; gap_ = floor(gap_ * 7. + speck * .9 + .5) / 7.;
+	vec3 wet = mix(vec3(.052, .066, .098), vec3(.205, .245, .315), relief * .85);
+	wet = mix(wet, vec3(.36, .42, .50), gap_ * .62);
+	wet = mix(wet, vec3(.30, .335, .39), smoothstep(.24, .0, b.y) * .55);
+	wet += vec3(.10, .062, .030) * smoothstep(.34, .0, b.y);      // 거리의 등이 낮은 구름에 번진 빛
 	COLOR = px_gloom > .5 ? wet : c * mix(vec3(.80, .84, .92), vec3(.86, .82, .78), near) * .8;
 }
