@@ -656,6 +656,38 @@ func run() -> void:
 				fails += 1
 				print("ALLEY THRESHOLD BLOCK ",path89[0]," ",direction)
 			path89.reverse()
+	# N212 to N192. Follow each side of the paving across the seam,
+	# then approach the oblique grate from the offset bicycle passage.
+	var routes196 := []
+	for t in [.084,.183,.794,.902]:
+		var profile196 := PackedVector3Array()
+		for k in ["road80:front","road80:gate","road92","osm_465916998.0","osm_465927337.0:2"]:
+			var arm196: Dictionary = by_id[k]
+			var rev196: bool = k=="road80:gate" or k=="osm_465916998.0"
+			var series196 := range(1,arm196.rows.size()-int(arm196.get("shared_end",false)))
+			if rev196:
+				series196.reverse()
+			for j in series196:
+				profile196.append(across(arm196.rows[j],1.0-t if rev196 else t))
+		routes196.append(profile196)
+	var link196: Dictionary = by_id["osm_465916998.0"]
+	var slot196: Dictionary = by_id["road91:1"]
+	var sea196: Dictionary = by_id["osm_308674462.0"]
+	for t in [.19,.50,.82]:
+		var path196 := PackedVector3Array()
+		for i in [3,2,1]:
+			path196.append(across(slot196.rows[i],.5))
+		path196.append(across(link196.rows[0],.5))
+		for i in range(1,10):
+			path196.append(across(sea196.rows[i],t))
+		routes196.append(path196)
+	for path196 in routes196:
+		for direction in 2:
+			turns += 1
+			if not walk_path(path196):
+				fails += 1
+				print("ARCADE DRAIN BLOCK ",path196[0]," ",direction)
+			path196.reverse()
 	# N166 corner approaches and N140 lowered crossing. Read the profiles
 	# from the drawn faces so every stop has an independent target height.
 	var gate166: Dictionary = by_id["road73:rail"]

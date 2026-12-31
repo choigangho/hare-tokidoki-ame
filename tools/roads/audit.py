@@ -229,7 +229,6 @@ def alley89_banks(by):
 
 
 def check_alley89(by,campus):
-    import csv
     from avenue73 import local
     from cross166 import section
     lines=alley89_banks(by)
@@ -253,15 +252,20 @@ def check_alley89(by,campus):
         assert np.allclose(top[:,2],lines[key+'_east'][:,2])
     # Keep the raw, separate image coordinates, even when the two
     # sight lines disagree and there is no defensible metric position.
-    with Path(__file__).with_name('alley89_ties.csv').open(encoding='utf8') as f:
+    check_intersections(campus,'alley89',36,.10,21)
+
+
+def check_intersections(campus,region,total,limit,accepted):
+    import csv
+    with Path(__file__).with_name(region+'_ties.csv').open(encoding='utf8') as f:
         ties=list(csv.DictReader(f))
-    assert len(ties)==36
+    assert len(ties)==total
     good=0
     for tie in ties:
         def ray(frame,field):
             xy=[int(i)for i in tie[field].split()]
             assert len(xy)==2 and 0<=min(xy)<=max(xy)<640
-            eye,(v,)=view_rays(campus['alley89',tie[frame]],xy)
+            eye,(v,)=view_rays(campus[region,tie[frame]],xy)
             return eye,v
         p,u=ray('first','xy_px')
         q,v=ray('second','other_px')
@@ -273,12 +277,85 @@ def check_alley89(by,campus):
         angle=np.degrees(np.arccos(u@v))
         assert abs(gap-float(tie['separation_m']))<.000055 and abs(angle-float(tie['angle_deg']))<.00051
         coord=[tie[k]for k in ['east_m','north_m','z_m']]
-        if gap>.10 or not 12<angle<168:
+        if gap>limit or not 12<angle<168:
             assert not any(coord) and '보류' in tie['use']
         else:
             good+=1
             assert np.allclose((left+right)*.5,np.array(coord,float),atol=.000055,rtol=0)
-    assert good==21
+    assert good==accepted
+
+
+def arcade196_banks(by):
+    '''Rebuild all the surveyed lines from the shipped geometry.'''
+    from arcade196 import WEST,GATE,EAST,FORK,SEA
+    traces={key:[] for key in ['north','seamN','seamS','south']}
+    def append(rows):
+        for key,values in zip(traces,rows,strict=True):
+            if traces[key]:
+                assert np.allclose(traces[key][-1],values[0],atol=2e-6,rtol=0),key
+                values=values[1:]
+            traces[key].extend(values)
+    def profile(e,reverse=False):
+        sections=[]
+        for row,f in zip(e['rows'][1:],e['bank_cuts'][1:],strict=True):
+            if not f:break
+            a,b=np.asarray(row[3:7]).reshape(2,2)
+            z=row[2]
+            pts=a+np.r_[0,np.mean(f[:2]),np.mean(f[2:]),1][:,None]*(b-a)
+            sections.append(np.c_[pts,np.full(4,z)])
+        v=np.asarray(sections)
+        if reverse:v=v[::-1,::-1]
+        append(v.transpose(1,0,2))
+    def fork(e):
+        edge=e['junction']
+        z=e['rows'][0][2]
+        def stripe(i):
+            p=np.asarray(e['junction_parts'][i])
+            l,r=np.split(p,2)
+            assert (.047<np.linalg.norm(l-r[::-1],axis=1)).all()
+            return (l+r[::-1])*.5
+        def level(pts):
+            return np.c_[pts,np.full(len(pts),z)]
+        append([level(edge[1:5]),level(stripe(1)),level(stripe(3)),level([edge[0]]+edge[5:][::-1])])
+    profile(by[WEST])
+    profile(by[GATE],True)
+    fork(by[GATE])
+    profile(by['road92'])
+    profile(by[FORK],True)
+    fork(by[FORK])
+    profile(by[EAST])
+    result={k:np.array(v) for k,v in traces.items()}
+    result['mouth']=np.array([p+[by[FORK]['rows'][0][2]] for p in by[FORK]['junction'][2:4]])
+    panel=np.array(by[FORK]['junction_parts'][6])
+    for key,a in [('grateIn',panel[:2]),('grateOut',panel[3:1:-1])]:
+        result[key]=np.c_[a,np.full(2,by[FORK]['rows'][0][2])]
+    result['grate']=(result['grateIn']+result['grateOut'])*.5
+    path=[]
+    for row,f in zip(by[SEA]['rows'],by[SEA]['bank_cuts'],strict=True):
+        if f is None:continue
+        a,b=np.asarray(row[3:7]).reshape(2,2)
+        path.append(np.c_[a+np.r_[0,f,1][:,None]*(b-a),np.full(4,row[2])])
+    for k,a in zip(('seaE','clearE','clearW','seaW'),np.asarray(path).transpose(1,0,2),strict=True):
+        result[k]=a
+    assert np.allclose(result['grateOut'],[result['clearW'][0],result['clearE'][0]],atol=.000001,rtol=0)
+    return result
+
+
+def check_arcade196(by,campus):
+    from avenue73 import local
+    lines=arcade196_banks(by)
+    check_banks('arcade196_banks.csv','arcade196',lines,campus,519,4)
+    check_intersections(campus,'arcade196',64,.15,56)
+    for view in ('N205_h000_p-25','N205_h315_p-25'):
+        assert np.array_equal(campus['arcade196',view],campus['alley89',view])
+    n,s=[local(lines[k]) for k in ['seamN','seamS']]
+    assert min(np.diff(n[:,0]))>0 and min(np.diff(s[:,0]))>0
+    width=n[:,1]-s[:,1]
+    assert 5.36<width.min()<5.45 and 5.69<width.max()<5.78
+    assert 1.43<np.linalg.norm(np.diff(lines['grate'],axis=0))<1.53
+    assert np.all(np.diff(lines['clearE'][:,2])<0)
+    assert min(np.linalg.norm(lines['clearW']-lines['clearE'],axis=1))>1.36
+    assert np.min(np.linalg.norm(lines['seaE']-lines['seaW'],axis=1))>2
 
 
 def check_locked_alley(by,campus):
@@ -3082,6 +3159,7 @@ def check_photo_steps(by,houses):
     check_avenue73(by,campus)
     check_cross166(by,campus)
     check_alley89(by,campus)
+    check_arcade196(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -8901,7 +8979,7 @@ def check(d):
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
             assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5,
-                                'road73:rail':103}.get(owner['id'],2)
+                                'road73:rail':103,'road80:gate':5,'osm_465916998.0':9}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

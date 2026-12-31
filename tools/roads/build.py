@@ -702,6 +702,8 @@ class Graph:
         cross166.fit(by)
         import alley89
         alley89.fit(by)
+        import arcade196
+        arcade196.fit(by,houses)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':
