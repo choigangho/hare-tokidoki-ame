@@ -40,6 +40,7 @@ func build(quiet_in: RefCounted) -> void:
 	bath.build(self)
 	tofu = load("res://pixel/QuietTofu.gd").new()
 	tofu.build(self)
+	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
 	town.bins = was_[1]
@@ -127,7 +128,10 @@ func hillside() -> void:
 		if x<-80.: top -= 1.5
 		while x<-2.:
 			var w := dice.randf_range(5.,8.5)
+			var kept: Dictionary = town.bins
+			if r==1 and x<-55. or midway.blocks(x,z,w*.5+1.5): town.bins = {}      # 네거리와 계단 골목을 막던 집은 세우지 않는다(주사위는 그대로 굴려 다른 집이 옮겨 가지 않는다)
 			hut(Vector3(x,top-3.1,z+dice.randfn()*.8),PI*0.+dice.randfn()*.10,w,dice.randf_range(4.5,6.),2.6+dice.randf()*.9,dice.randi())
+			town.bins = kept
 			x += w+dice.randf_range(1.2,3.2)
 	# 산 쪽: 집 너머로 위로 쌓인다
 	for r in 4:
@@ -146,6 +150,7 @@ func hillside() -> void:
 			var x := face.cross(Vector3(dice.randfn(),dice.randfn(),dice.randfn())).normalized()
 			var o: Vector3 = Vector3(g[0],g[1],g[2])+n*Vector3(1.1,.9,1.1)*g[3]*lump*dice.randf_range(.82,1.)
 			var tone := clampi(int(1.3+n.y*1.4+dice.randfn()*.3),0,2)
+			if midway.blocks(g[0],g[2],g[3]+.8): continue
 			puff[tone if g[4]==0 else 3+mini(tone,1)].append(Transform3D(Basis(x,face.cross(x).normalized(),face)*2.1,o))
 	for k in 3: quiet.scatter("qt_pine%d"%k,puff[k],false)
 	for k in 2: quiet.scatter("qt_leaf%d"%k,puff[3+k],false)

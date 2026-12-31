@@ -140,8 +140,11 @@ def green():
 def draw():
     d = json.load(open(ROOT / "game/pixel/midway1.json")); road = np.array(d["road"], float)
     road = np.r_[road[road[:, 0] < -67.79], np.array(d["east"]["road"], float)]
-    for k, p in enumerate(d["walls"] + [d["east"]["wall"]]):      # 뒤의 것은 목욕탕과 두부 가게 건너편
+    for k, p in enumerate(d["walls"] + [d["east"]["wall"], d["east"]["wall2"]]):      # 뒤의 것은 목욕탕과 두부 가게 건너편, 네거리 건너편
         line = np.array(p["line"], float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))]; xs = np.linspace(line[0, 0], line[-1, 0], 80); ry = np.interp(xs, road[:, 0], road[:, 1])
         p["low"] = float(ry.min()) - .42; p["road"] = (np.interp(xs, line[:, 0], s), ry); p["holes"] = [(float(np.interp(h[0], line[:, 0], s)), h[1]) for h in p.get("holes") or []]
         wall(p, 300 + k)
+    for k, p in enumerate(d["east"]["corner"]):      # 네거리 빈터를 받치는 축대. 밑은 길이 아니라 foot 의 두 높이를 잇는다
+        line = np.array(p["line"], float); long = float(np.hypot(*(line[-1, :2] - line[0, :2]))); p["low"] = min(p["foot"]) - .05; p["road"] = (np.array([0., long]), np.array(p["foot"]) + .35); p["holes"] = []
+        wall(p, 320 + k)
     green()

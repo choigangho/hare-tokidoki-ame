@@ -3,11 +3,12 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-112.,-77.,51.2,17.)
+const AREA := Rect2(-112.,-77.,57.25,17.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
 const Tofu := preload("res://pixel/QuietTofu.gd")
+const Corner := preload("res://pixel/QuietCorner.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -54,6 +55,7 @@ func floor_(x: float,z: float) -> float:
 	var road: float = midway.road(x)
 	var hill: float = midway.hill(x)
 	var sea: float = midway.sea(x)
+	if x>-60.9: return corner_(x,z,road,hill,sea)
 	if z<hill+.30:
 		var h := home_in*Vector3(x,0.,z)
 		var d := -h.z      # 앞벽 안쪽이 양수
@@ -84,6 +86,17 @@ func floor_(x: float,z: float) -> float:
 	if x>-Bath.WEST+.15 and x<-Bath.NEAR-.15 and z>=foot-.02 and z<-60.4: return Bath.LOW+maxf(0.,.205*floorf((z+61.7)/.24+1.))
 	return road if z<sea-.17 else -INF
 
+# 네거리: 레몬밭으로 오르는 계단, 길, 걸터앉을 돌이 있는 빈터, 아래로 내려가는 계단 골목
+func corner_(x: float,z: float,road: float,hill: float,sea: float) -> float:
+	if z<hill+.30:
+		if x>midway.STAIR[0]+.08 and x<midway.STAIR[1]-.08 and z>-72.2: return maxf(Corner.climb(z),road if z>Corner.FOOT else 0.)
+		return NAN if z<hill-.35 and (x>-58.9 or z<-72.2) else -INF
+	if z>-60.75: return NAN
+	if z<sea: return road
+	if x>Corner.A+.1 and x<Corner.B-.06: return Corner.down(z)
+	if x<Corner.A-.22 and z<Corner.BACK_-.2: return Corner.flat_y(x,z) if (shop_in*Vector3(x,0.,z)).x<-.1 else -INF
+	return road if x>Corner.B and z<-66.0 else -INF
+
 # --- 막힘 -----------------------------------------------------------------
 func mark(p: Vector3,base: PackedFloat32Array,hit: PackedByteArray) -> void:
 	var i := floori((p.x-AREA.position.x)/CELL)
@@ -111,7 +124,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array()
 		for i in range(0,index.size() if index else v.size(),3):
 			var p := v[index[i]] if index else v[i]
-			if p.x<-116. or p.x>-56. or p.z<-81. or p.z>-56.: continue
+			if p.x<-116. or p.x>-53.5 or p.z<-81. or p.z>-56.: continue
 			var q := v[index[i+1]] if index else v[i+1]
 			var r := v[index[i+2]] if index else v[i+2]
 			var long := maxf(p.distance_to(q),maxf(p.distance_to(r),q.distance_to(r)))

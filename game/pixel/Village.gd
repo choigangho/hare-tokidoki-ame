@@ -162,7 +162,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST] if town.quiet else [])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY] if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:
@@ -352,7 +352,7 @@ func trees() -> void:
 		var key := Vector3i(int(k[0]),floori(k[1]/60.),floori(k[3]/60.))
 		if key not in piles:
 			piles[key] = []
-		if not Midway.inside(Vector3(k[1],k[2],k[3])): piles[key].append(k)
+		if not Midway.inside(Vector3(k[1],k[2],k[3])) and not Midway.blocks(k[1],k[3],2.3): piles[key].append(k)
 	for key: Vector3i in piles:
 		var title: String = ART[key.x]
 		town.skin(title,"tree").set_shader_parameter("reach",reach)

@@ -90,6 +90,8 @@ func mass(spec: Dictionary,mid: Vector2,u: Vector2,w: Vector2,half: Vector2,eave
 		if dice.randf()<.7:      # 옥상의 물탱크
 			var o: Vector3 = at.call(half.x*.4,-half.y*.3,eave-.25)
 			kit.turn("sl_grey",o,[[1.35,.0],[1.3,.5],[.45,.5],[.45,.0]],9)
+			for e: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:      # 다리
+				kit.beam("sl_tin",o+Vector3(e.x*.30,-.05,e.y*.30),o+Vector3(e.x*.30,.47,e.y*.30),.06,.06)
 		return
 	# 박공지붕. 아래에서 기와가 보이게 처마 쪽이 길을 보고, 넷에 하나는 박공이 길을 본다
 	if (absf(u.x)<absf(w.x))!=(dice.randf()<.24):
@@ -230,7 +232,7 @@ func green(lines: Array) -> void:
 		piles["vg_tree0" if k[2]>3. else "vg_bush"].append([Vector3(k[0],v.specs["B2397"].floor-.9,k[1]),k[2]])
 	for i in 14: piles["vg_tree1" if i%2 else "vg_tree0"].append([Vector3(-94.+i*2.1,88.+dice.randf()*2.,-225.+dice.randf_range(-1.5,1.5)),dice.randf_range(7.,10.5)])      # 꼭대기 흰 건물의 발치
 	for title: String in piles:
-		piles[title] = piles[title].filter(func(k: Array) -> bool: return not v.Midway.inside(k[0]))      # 새로 지은 중간길 구간은 스스로 심는다
+		piles[title] = piles[title].filter(func(k: Array) -> bool: return not v.Midway.inside(k[0]) and not v.Midway.blocks(k[0].x,k[0].z,2.3))      # 새로 지은 중간길 구간은 스스로 심는다
 		if piles[title].is_empty(): continue
 		var s: Vector2 = town.extent(title)
 		var tool := SurfaceTool.new()

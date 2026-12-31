@@ -2,16 +2,19 @@ extends RefCounted
 # 중간길 동쪽의 서쪽 절반(실험 1구간, x -112.2 ~ -67.79). 길바닥, 도랑, 마름모 돌담, 흰 난간. 자리와 높이는 본편에서 잰 midway1.json, 그림은 own/midway.py.
 # 집은 homes/ 의 B2360·B2363·B2380·B2364, 아래쪽 지붕은 B2361·B2381.
 const W := -112.2
-static var E: float = -60.9 if preload("res://pixel/Quiet.gd").on() else -67.79      # 한적한 자리에서는 두부 가게 앞까지 잇는다(midway1.json 의 east)
+static var E: float = -55. if preload("res://pixel/Quiet.gd").on() else -67.79      # 한적한 자리에서는 네거리까지 잇는다(midway1.json 의 east)
 const DITCH := .30      # 도랑 안쪽 너비
 const DEEP := .27
 const LIP := .09
 # 옛 땅을 걷어 내는 네모(x0,x1,z0,z1)
 const OLD := [[W,-67.79,-76.6,-69.],[W,-108.,-69.,-67.9],[-86.4,-67.79,-69.,-60.4]]
 const EAST := [-67.79,-60.9,-73.3,-66.9]
+const CORNER := [-60.9,-55.,-72.1,-65.7]      # 두부 가게 동쪽의 네거리(QuietCorner.gd)
+const ALLEY := [-62.6,-55.2,-65.7,-60.75]      # 네거리에서 큰길로 내려가는 계단 골목의 위쪽
+const STAIR := [-60.62,-59.13]      # 윗마당으로 오르는 계단
 # 난간이 비는 자리: 목욕탕 뒤로 내려가는 샛길, 라디오 집으로 건너는 널
 const GATES := [[-87.5,-86.45],[-94.9,-93.85]]
-const BATH := [-76.85,-60.8]      # 한적한 자리에서 목욕탕과 두부 가게 앞마당이 길과 만나는 데(QuietBath.gd)
+const BATH := [-76.85,-54.9]      # 한적한 자리에서 목욕탕과 두부 가게 앞마당, 네거리가 길과 만나는 데(QuietBath.gd)
 const STOKE := [-88.35,-86.05,-71.1,-60.4]      # 한적한 자리에서 목욕탕의 불 때는 마당(QuietBath.gd)
 static var plan: Dictionary
 var town: Control
@@ -22,7 +25,7 @@ static func data() -> Dictionary:
 		plan = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/midway1.json"))
 		if E>-67.:
 			for k: String in ["road","hill","sea"]: plan[k] = plan[k].filter(func(p: Array) -> bool: return p[0]<=-67.79)+plan.east[k]
-			plan.walls.append(plan.east.wall)
+			plan.walls.append_array([plan.east.wall,plan.east.wall2])
 	return plan
 
 static func along(list: Array,x: float,k := 1) -> float:
@@ -32,10 +35,14 @@ static func along(list: Array,x: float,k := 1) -> float:
 static func road(x: float) -> float: return along(data().road,x)
 static func hill(x: float) -> float: return along(data().hill,x)
 static func sea(x: float) -> float: return along(data().sea,x)
-static func inside(p: Vector3) -> bool: return p.x>W and p.x<E and p.z>-76.6 and p.z<-60.4
+# 네거리에서 큰길로 내려가는 계단 골목의 가운데와, 그 골목을 막는 자리인지
+static func lane(z: float) -> float: return remap(clampf(z,-69.,-34.),-69.,-34.,-57.2,-60.)
+static func blocks(x: float,z: float,wide: float) -> bool: return E>-67. and z>-69. and z<-37. and absf(x-lane(z))<wide
+static func inside(p: Vector3) -> bool: return p.x>W and p.x<E and p.z>(-76.6 if p.x<-60.9 else -72.1) and p.z<-60.4
 
 # 전봇대는 도랑 안에 서지 않게 길 쪽으로 조금 비킨다
 static func pole(i: int,p: Vector3) -> Vector3:
+	if i==43 and E>-60.: return Vector3(-55.62,road(-55.62),-66.70)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
 	return Vector3(p.x,road(p.x),hill(p.x)+DITCH+LIP+.17) if i in [64,65] else p
 
 # 네모 밖에 남는 조각만 돌려준다. 걸친 세모는 네모의 네 변을 따라 자른다
@@ -106,6 +113,8 @@ func build(town_in: Control) -> void:
 	floor_()
 	ditch()
 	for part: Dictionary in data().walls: wall(part)
+	if E>-67.:
+		for part: Dictionary in data().east.corner: wall(part)      # 네거리 빈터를 받치는 축대
 	banks()
 	rails()
 	extras()
@@ -153,7 +162,7 @@ func ditch() -> void:
 		if not gates().any(func(g: Array) -> bool: return (a+b)*.5>g[0] and (a+b)*.5<g[1]):
 			quad("mw_cope",[s.call(b,0.,.13),s.call(a,0.,.13),s.call(a,0.,-.02),s.call(b,0.,-.02)],[Vector2(w,.02),Vector2(u,.02),Vector2(u,.17),Vector2(w,.17)])
 			quad("mw_cope",[s.call(a,0.,.13),s.call(b,0.,.13),s.call(b,.20,.13),s.call(a,.20,.13)],[Vector2(u,.1),Vector2(w,.1),Vector2(w,.3),Vector2(u,.3)])
-		quad("hu_conc",[s.call(a,.20,.13),s.call(b,.20,.13),s.call(b,.20,-3.6),s.call(a,.20,-3.6)],[Vector2(u,0),Vector2(w,0),Vector2(w,3.7),Vector2(u,3.7)])
+		if a<-60.95 or E<-60.: quad("hu_conc",[s.call(a,.20,.13),s.call(b,.20,.13),s.call(b,.20,-3.6),s.call(a,.20,-3.6)],[Vector2(u,0),Vector2(w,0),Vector2(w,3.7),Vector2(u,3.7)])
 
 func slab(x0: float,x1: float,title := "mw_cope") -> void:      # 도랑에 걸친 돌판
 	var y := road((x0+x1)*.5)
@@ -167,6 +176,9 @@ func wall(part: Dictionary) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/%s.json"%title))
 	var line: Array = part.line
 	var s: Array = d.s
+	var foot := func(x: float,u: float) -> float: return remap(u,0.,s[-1],part.foot[0],part.foot[1]) if "foot" in part else road(x)-.4
+	var way := Vector2(line[0][1]-line[-1][1],line[-1][0]-line[0][0]).normalized()
+	ahead = Vector3(way.x,0.,way.y)
 	var spot := func(u: float,y: float,out: float) -> Vector3:
 		for i in s.size()-1:
 			if u<=s[i+1] or i==s.size()-2:
@@ -187,8 +199,8 @@ func wall(part: Dictionary) -> void:
 			var x1: float = lerpf(line[i][0],line[i+1][0],float(j+1)/n)
 			var t0: float = lerpf(line[i][2],line[i+1][2],float(j)/n)
 			var t1: float = lerpf(line[i][2],line[i+1][2],float(j+1)/n)
-			var r0 := road(x0)-.4
-			var r1 := road(x1)-.4
+			var r0: float = foot.call(x0,a)
+			var r1: float = foot.call(x1,b)
 			quad(title,[spot.call(a,t0,0.),spot.call(b,t1,0.),spot.call(b,r1,0.),spot.call(a,r0,0.)],[uv.call([a,t0]),uv.call([b,t1]),uv.call([b,r1]),uv.call([a,r0])])
 			# 위 끝의 시멘트 마감. 살짝 내밀어 돌에 그늘을 떨군다
 			var c := [spot.call(a,t0,.055),spot.call(b,t1,.055),spot.call(b,t1-.11,.055),spot.call(a,t0-.11,.055)]
@@ -198,7 +210,7 @@ func wall(part: Dictionary) -> void:
 	for e: Array in [[0,-1.],[s.size()-1,1.]]:      # 토막의 옆 끝
 		var o: float = s[e[0]]
 		var t: float = line[e[0]][2]
-		var r := road(line[e[0]][0])-.4
+		var r: float = foot.call(line[e[0]][0],o)
 		var q := [spot.call(o,t,.05),spot.call(o,t,-.6),spot.call(o,r,-.6),spot.call(o,r,.05)]
 		if e[1]<0.: q = [q[1],q[0],q[3],q[2]]
 		quad(title,q,[Vector2(1.,.1),Vector2(1.65,.1),Vector2(1.65,t-r+.1),Vector2(1.,t-r+.1)])
@@ -229,9 +241,10 @@ func wall(part: Dictionary) -> void:
 		tube("ot_pot_clay",c-out*.05,c+out*.075,.045)
 		tube("cf_iron",c+out*.02,c+out*.077,.033)
 
+var ahead := Vector3.BACK      # 지금 쌓는 담이 보는 쪽
 func _tri(title: String,v: Array,t: Array) -> void:
 	var n: Vector3 = (v[1]-v[0]).cross(v[2]-v[0]).normalized()
-	if n.z<0. and absf(n.y)<.9: n = -n
+	if n.dot(ahead)<0. and absf(n.y)<.9: n = -n
 	if title not in town.bins:
 		town.bins[title] = SurfaceTool.new()
 		town.bins[title].begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -276,7 +289,7 @@ func banks() -> void:
 	land.call("vg_grass",wild)
 	if E>-67.:      # 두부 가게 건너편 담 위의 풀밭
 		var far := []
-		for k: Array in [[-67.79,18.1],[-66.6,18.0],[-65.76,17.5],[-64.91,17.05],[-64.07,16.6],[-63.31,16.2],[E,16.08]]: far.append(at.call(k[0],-73.3,k[1],along(data().east.wall.line,k[0],2)-.03))
+		for k: Array in [[-67.79,18.1],[-66.6,18.0],[-65.76,17.5],[-64.91,17.05],[-64.07,16.6],[-63.31,16.2],[-60.9,16.08]]: far.append(at.call(k[0],-73.3,k[1],along(data().east.wall.line,k[0],2)-.03))
 		land.call("vg_grass",far)
 	land.call("hu_conc",[at.call(W,-76.6,20.8,20.8),at.call(-102.1,-76.6,20.8,20.8)])
 	land.call("hu_conc",[at.call(-100.6,-76.6,19.6,19.6),at.call(-91.7,-76.6,19.6,19.55)])
@@ -341,7 +354,7 @@ func green() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7044
 	var x := W+1.7
-	while x<E:
+	while x<minf(E,-60.9):
 		if not gates().any(func(g: Array) -> bool: return x>g[0]-.2 and x<g[1]+.2):
 			for i in 1+dice.randi()%3: tuft("mw_weed%d"%(dice.randi()%4),Vector3(x+dice.randfn()*.10,road(x),sea(x)-.015),dice.randf_range(.14,.30),dice.randf_range(.07,.20),dice.randf()*3.)
 		x += 3.6
@@ -361,7 +374,7 @@ func green() -> void:
 		tuft("sl_dry" if dry else "sl_lush",Vector3(u,lerpf(low,18.,t)-.04,z),dice.randf_range(.5,.9),dice.randf_range(.22,.50)*(.7 if t<.08 else 1.),dice.randf()*3.)
 	if E>-67.:
 		for i in 150:
-			var u := dice.randf_range(-67.6,E-.05)
+			var u := dice.randf_range(-67.6,-60.95)
 			var t := dice.randf()
 			tuft("sl_dry" if dice.randf()<.3 else "sl_lush",Vector3(u,along(data().east.wall.line,u,2)-.05,lerpf(hill(u)-.24,-73.2,t)),dice.randf_range(.5,.9),dice.randf_range(.2,.45)*(.7 if t<.15 else 1.),dice.randf()*3.)
 	camellia(Vector3(-70.5,16.7,-74.2),dice)

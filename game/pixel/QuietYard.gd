@@ -78,7 +78,7 @@ func gutter() -> void:
 func posts() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village_gear.json"))
 	var n := 0
-	for i in data.poles.size():
+	for i: int in range(data.poles.size()).filter(func(k: int) -> bool: return k!=43)+[43]:      # 네거리의 것은 끝에. 앞의 것들의 간판이 바뀌지 않게
 		var p := Vector3(data.poles[i][0],data.poles[i][1],data.poles[i][2])
 		if not midway.inside(p): continue
 		p = midway.pole(i,p)
@@ -97,7 +97,8 @@ func dress(o: Vector3,n: int) -> void:
 		var s: Vector2 = town.extent(title)
 		town.face(title,kit.p(-s.x*.5,1.55+s.y,-.185),kit.right,Vector3.DOWN,s)
 		for y: float in [1.62,1.48+s.y]: kit.turn("cf_iron",o+Vector3.UP*y,[[.03,.172],[.0,.172]],10)
-	kit.stand(o,0.)
+	var corner := o.x>-56.      # 네거리의 것은 바다 쪽이 이웃집 지붕이라 등을 길 쪽으로 돌려 단다
+	kit.stand(o,PI if corner else 0.)
 	# 계량기 통과 굵은 관, 감아 둔 전선
 	kit.box("hu_box",-.18,.18,2.75,3.25,-.34,-.12)
 	kit.box("cf_iron",-.19,.19,3.25,3.28,-.36,-.10)
@@ -135,6 +136,7 @@ func dress(o: Vector3,n: int) -> void:
 	town.lamp(last+Vector3.DOWN*.5,"ffc774",4.2,6.5)
 	for i in 5: kit.box("cf_iron",-.17,.17,2.1+i*.42,2.12+i*.42,-.02+(i%2)*.04,.0+(i%2)*.04)      # 디딤쇠
 	# 당김줄과 노란 덮개, 밑동의 풀과 이끼
+	if corner: return
 	stick("cf_iron",kit.p(.0,5.4,0.),kit.p(1.5,.1,.35),.018)
 	stick("rl_yellow",kit.p(1.12,1.4,.262),kit.p(1.44,.3,.337),.05)
 
