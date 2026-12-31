@@ -80,7 +80,7 @@ static double one(const P& p, const double* prof, V q) {
 		V off = r - ab * t; d = (len(off) - (p.ra + (p.rb - p.ra) * t)) * shrink;
 		if (p.amp && d < .05) {
 			V R{p.rx, p.ry, p.rz}, F{p.fx, p.fy, p.fz}; double ang = std::atan2(dot(off, R), dot(off, F)), L = std::sqrt(l2);
-			double w = noise(t * L * p.freq + std::cos(ang) * 1.3 + p.seed, ang * 1.1 + 9 + p.seed * 3.1) - .5; d -= p.amp * w * 2;
+			double w = noise(t * L * p.freq + std::cos(ang) * 1.3 + p.seed, std::sin(ang) * 1.5 + 9 + p.seed * 3.1) - .5; d -= p.amp * w * 2;
 		}
 		return d;
 	}
@@ -92,8 +92,8 @@ static double one(const P& p, const double* prof, V q) {
 	double ang = std::atan2(x, z), m = std::sqrt(x * x / rx / rx + z * z / rz / rz), g = std::sqrt(x * x / rx / rx / rx / rx + z * z / rz / rz / rz / rz);
 	d = g > 1e-6 ? m * (m - 1) / g : -std::min(rx, rz);
 	if (p.amp && std::fabs(d) < .06) {
-		double w = p.pleat ? (std::sin(ang * p.freq + p.seed + 2.2 * noise(ang * 2 + p.seed, t * 2)) * .5 + noise(ang * 3 + 7, t * 3 + p.seed) - .5) * (p.pleat > 0 ? std::max(0., 1 - t * p.pleat) : 1)
-			: (noise(t * p.freq + std::cos(ang * 2) * .9 + p.seed, ang * 1.6 + p.seed * 3) - .5) * 2;
+		double w = p.pleat ? (std::sin(ang * p.freq + p.seed + 2.2 * noise(std::cos(ang) * 2 + p.seed, std::sin(ang) * 2 + t * 2)) * .5 + noise(std::cos(ang) * 3 + 7, std::sin(ang) * 3 + t * 3 + p.seed) - .5) * (p.pleat > 0 ? std::max(0., 1 - t * p.pleat) : 1)
+			: (noise(t * p.freq + std::cos(ang) * 1.6 + p.seed, std::sin(ang) * 1.8 + p.seed * 3) - .5) * 2;
 		d -= p.amp * w;
 	}
 	double cap = std::max(-y, y - h);

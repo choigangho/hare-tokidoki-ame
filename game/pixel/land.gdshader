@@ -21,6 +21,10 @@ uniform bool mixed = false;
 uniform bool grassy = false;
 uniform sampler2D chart : filter_linear, repeat_disable;
 uniform sampler2D art_g : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// 시장 맞은편 축대: 돌 대신 흙과 풀(Slope.gd)
+uniform bool earthy = false;
+uniform sampler2D art_e : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 dots_e = vec2(512., 384.);
 uniform sampler2D art_t : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D art_s : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D art_y : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -56,6 +60,11 @@ void fragment() {
 	vec2 gx = dFdx(q) / size, gy = dFdy(q) / size;
 	vec4 c = flat_ ? textureGrad(art, uv, gx, gy) : textureGrad(side, uv, gx, gy);
 	if (bank) c = textureGrad(art_g, uv * size / 512., gx * size / 512., gy * size / 512.);
+	float past = at.z + 39.2 + (at.x + 22.7) * .2667;      // 흰 난간 선에서 길 쪽으로 나온 거리
+	if (earthy && n.y < .93 && at.x > -72. && at.x < -9. && past > (at.x > -44. && at.y < 4.2 ? -6. : -.6) && past < 9. && at.y > .95 && at.y < 6.2) {
+		vec2 e = floor(m * 64.) + .5;
+		c = textureGrad(art_e, e / dots_e, dFdx(m) * 64. / dots_e, dFdy(m) * 64. / dots_e);
+	}
 	if (mixed && flat_) {
 		vec2 spot = (floor(q / 2.) * 2. + 1.) / p;
 		vec2 here = (spot - PLOT.xy) / PLOT.zw;

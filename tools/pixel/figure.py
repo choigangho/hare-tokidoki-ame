@@ -9,7 +9,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"nagi_shut nagi_open girl_shut girl_open mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"nagi_shut nagi_open girl_shut girl_open mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry mu_lady_gaze mu_elder_broth mu_mate_laugh mu_father_noodle mu_mother_dig mu_waiter_walk mu_waiter_serve".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -201,12 +201,8 @@ def body(yaw, t, who, pose):
         c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * (1.10 - .10 * who.get("soft", 0)) + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
     if who["top"] == "camp":
         lo = hip + V(0, -.075, 0); q = lambda y: (y + .075) / (.46 * k + .12)
-        c.loft(lo, topy, [(0, w * 1.12 + .014, d * 1.22 + .016 + spread * .3), (q(.05), w * 1.10 + .010, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)
+        c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.0055, freq=5, seed=seed, pleat=3.2)
         c.rod(hip + spine * .30 * k + out(0, 0, d * 1.12 + .016), neck + out(0, .02, .060), .004, .040, "skin", .004, cut=1, flat=(fore, .8))
-        for sx in (-1, 1):      # 겨드랑이에서 허리로, 등 가운데로 당겨진 주름
-            for a_, b_, q in (((.125, .33), (.055, .24), .010), ((.122, .27), (.045, .15), .011), ((.118, .10), (.030, .055), .011), ((.105, .17), (.020, .12), .009)):
-                for z_ in (-1, 1): e = lambda v_, o_: hip + spine * v_[1] * k + out(sx * v_[0] * w / .15, 0, z_ * (math.sqrt(max(0, 1 - (v_[0] / .172) ** 2)) * d * np.interp(v_[1], [0, .16, .3], [1.2, 1.07, 1.12]) + .004 - o_)); c.rod(e(a_, .002), e(b_, .003), q, q * .6, "top", .016)
-        for y_, x_ in ((-.02, .05), (.03, -.03), (.075, .04)): e = hip + spine * y_ + out(x_, 0, -(d * 1.16 + .004)); c.rod(e + V(-.045, .012, .004), e + V(.045, -.010, .004), .010, .008, "top", .018)
     else: trunk(-.024 if who.get("wear") and not over else 0, "top")
     if fem:
         for sx in (-1, 1): c.rod(hip + spine * .285 * k + out(sx * .046, 0, d * .72), hip + spine * .30 * k + out(sx * .046, 0, d * (.72 if not coat else .62)), .050 - .008 * coat - .012 * (over == "apron"), .044 - .008 * coat - .012 * (over == "apron"), "top", .045)
@@ -307,7 +303,7 @@ def body(yaw, t, who, pose):
             mid = (sh + hd) / 2; far = el - mid; far = far / (np.linalg.norm(far) + 1e-6); hd = hd + (V(*go[1]) - hd) * go[0]; el, hd = bend(sh, hd, .285 * k, .25 * k, far + (unit(V(*go[2])) - far) * go[0])
         arms_at[i] += (sh,); ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.) * who.get("arm", 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
-            m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.20, ru * 1.20), (.10, ru * 1.17, ru * 1.17), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
+            m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.29, ru * 1.29), (.14, ru * 1.20, ru * 1.20), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
             c.part("arm"); c.rod(m - v * .03, el, ru * .84, .0365, "skin"); q = el + (hd - el) * .34; c.rod(el, q, .0365, .0355, "skin", .002); c.rod(q, hd - u * .004, .0355, .0225, "skin", .002)      # 팔꿈치에서 조금 도톰했다가 손목으로 곧게 가늘어진다
         else: c.rod(sh, el, ru * 1.05, ru * .86, top, amp=.005, freq=18, seed=11 + i + seed)
         fold = unit(u - v) if np.linalg.norm(u - v) > .2 else V(0, 0, 1)
@@ -345,7 +341,7 @@ def body(yaw, t, who, pose):
     on = m >= 0
     own = sh > 5; tone = np.where(own, sh - 10, 0); sh = np.where(own, 0, sh)      # 나기의 머리는 밝기를 따로 받아 끝에서 그 그림의 색으로 칠한다
     f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
-    frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
+    frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem, wide=w)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
     f.k = 1
@@ -434,6 +430,25 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
     def line(k, v, at, deep=.13, lit=.05, w=.62):      # 솔기: 어두운 금과 그 아래 밝은 턱
         q = np.abs(v - at); L[k & (q < px * w)] -= deep; L[k & (np.abs(v - at + px * 1.3) < px * w)] += lit
     def stitch(k, v, at, run, step=.0085): L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 < .58)] += .12; L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 >= .58)] -= .07
+    def drape(k, r, folds):
+        """천의 주름. 밝기를 긋는 대신 천의 높낮이를 셈해 면을 기울인다: 그림의 단과 게임의 빛이 함께 따라온다.
+        주름 하나는 (시작, 휘는 곳, 풀리는 끝, 폭, 높이). 좁게 시작해 가운데가 넓고 끝에서 풀린다. 아래쪽 비탈은 가파르고 위쪽은 완만하다. 막대(굵기가 같음)도 금(굵기가 없음)도 아니게(사용자 2026-12-31)"""
+        if not k.any() or not who.get("drape", 1.): return
+        s = max(-1., min(1., p.get("twist", 0.) / .13)); x, y = bx[k] / r, by[k]; T = np.linspace(0, 1, 25); smooth = lambda v: v * v * (3 - 2 * v)
+        def height(x, y):
+            h, pit = np.zeros(len(x)), np.zeros(len(x))
+            for p0, p1, p2, w, a in folds:      # 어깨가 앞으로 나간 쪽이 더 당겨지고, 늘어진 가운데는 걸음을 따라 조금 흔들린다
+                g = s * np.sign(p0[0]); p0, p1, p2 = np.array(p0), np.array(p1) + (.008 * s, .006 * g), np.array(p2) + (.012 * s, .010 * g); C = np.outer((1 - T) ** 2, p0) + np.outer(2 * T * (1 - T), p1) + np.outer(T * T, p2)
+                v = p2 - p0; side_ = 1. if v[0] > 0 or abs(v[0]) < 1e-6 else -1.; near = np.full(len(x), 9.); q, e = np.zeros(len(x)), np.zeros(len(x))
+                for i in range(24):
+                    d = C[i + 1] - C[i]; l = np.hypot(*d); d = d / l; m = side_ * np.array((-d[1], d[0])); t = np.clip((x - C[i, 0]) * d[0] + (y - C[i, 1]) * d[1], 0, l); ox, oy = x - C[i, 0] - d[0] * t, y - C[i, 1] - d[1] * t; dist = np.hypot(ox, oy); c_ = dist < near
+                    near[c_] = dist[c_]; q[c_] = (T[i] + t / l / 24)[c_]; e[c_] = (np.where(ox * m[0] + oy * m[1] < 0, -1, 1) * dist)[c_]
+                wide = w * (.42 + .58 * np.sin(np.pi * np.clip(q * .9 + .08, 0, 1)) ** .8); up = a * (1 + .30 * g) * smooth(np.clip(q / .16 + .35, 0, 1)) * smooth(np.clip((1 - q) / .55, 0, 1)); u = e / wide
+                h += up * np.where(u < 0, smooth(np.clip(1 + u / .50, 0, 1)), smooth(np.clip(1 - u / 1.45, 0, 1))); pit += up / .008 * np.where(u < -.45, .85 * smooth(np.clip(1 + (u + .45) / .95, 0, 1)), smooth(np.clip(1 - (u + .45) / .40, 0, 1))) - .75 * up / .008 * smooth(np.clip(1 - np.abs(u - .30) / .75, 0, 1))      # 골은 어둡고 등성이는 밝다. 골 아래는 도트로 풀린다
+            return h, pit
+        E = .0022; h, pit = height(x, y); hx, hy = (height(x + E, y)[0] - h) / E / r, (height(x, y + E)[0] - h) / E; big_ = who.get("drape", 1.); N = N3[k]; R_, U_ = F["right"], F["spine"]
+        N = N - big_ * (hx[:, None] * (R_ - N * (N @ R_)[:, None]) + hy[:, None] * (U_ - N * (N @ U_)[:, None])); N /= np.linalg.norm(N, axis=1)[:, None]
+        n[k] = np.stack([N[:, 0] * cy + N[:, 2] * sy, N[:, 1], -N[:, 0] * sy + N[:, 2] * cy], 1); L[k] -= .12 * big_ * np.clip(pit, -1.3, 1.2)
     def cloth(name, kind):
         k = is_(name)
         if not k.any(): return k
@@ -444,10 +459,13 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         return k
     # 윗옷
     top = cloth("top", {"camp": "linen", "shirt": "linen", "tee": "linen", "knit": "knit"}[who["top"]]); torso = top & (tag == "torso"); sleeve = tag == "sleeve"
+    if who["top"] in ("camp", "shirt", "tee"):      # 겨드랑이에서 등 가운데로 당겨진 둘, 옆 솔기에서 허리를 가로질러 사라지는 둘, 밑단에서 접혀 올라온 하나. 소매에도 하나씩
+        wide_ = F["wide"] / .15; turn_ = lambda *folds: folds if "nagi" in who or who.get("seed", 1) % 2 else tuple((*((-x, y) for x, y in q[:3]), *q[3:]) for q in folds)      # 사람마다 같은 자리에 접히지 않게 좌우를 바꾼다
+        drape(torso & back, wide_, turn_(((.146, .322), (.098, .258), (.018, .196), .042, .0095), ((-.146, .300), (-.112, .232), (-.066, .172), .044, .0085), ((-.156, .080), (-.086, .006), (.046, .022), .042, .0100), ((.156, .134), (.112, .094), (.050, .088), .034, .0075), ((.034, -.088), (.026, -.055), (.040, -.012), .030, .0055)))
+        drape(torso & ~back, wide_, turn_(((-.146, .315), (-.096, .255), (-.026, .208), .042, .0090), ((.150, .186), (.092, .138), (.022, .136), .036, .0085), ((-.156, .092), (-.084, .030), (.000, .044), .040, .0098), ((-.062, -.085), (-.050, -.025), (-.080, .030), .030, .0075)))
+        drape(is_("top") & sleeve, 1., turn_(((.150, .300), (.182, .262), (.225, .250), .028, .0085), ((-.150, .285), (-.180, .240), (-.222, .235), .026, .0080)))
     if who["top"] == "camp":
         yoke = .372 + .010 * np.cos(bx * 22); line(torso & back, by, .372, .15, .06); stitch(torso & back, by, .365, bx)
-        for x_ in (-.013, .013): line(torso & back & (by < .372) & (by > .12), bx, x_, .10, .04)
-        L[torso & back & (np.abs(bx) < .013) & (by < .372)] -= .05 * np.clip((by - .05) / .3, 0, 1)[torso & back & (np.abs(bx) < .013) & (by < .372)]
         hem = torso & (along < .028); stitch(hem, along, .019, bx + bz); line(hem, along, .0045, .08, .02)
         side = np.abs(bz) < px * .7; L[torso & side & (np.abs(bx) > .08)] -= .13
         front = torso & ~back; line(front & (by < .32), bx, -.013, .12, .03); line(front & (by < .32), bx, .019, .10, .03); stitch(front & (by < .32), bx, .015, by)
@@ -525,7 +543,7 @@ def F_young(who): return not who.get("old") and who["colors"]["hair"].lower() no
 
 def shot(job):
     """people.clip 과 같은 일을 더 촘촘한 칸으로. 다 그린 뒤 처음 크기로 돌려놓는다"""
-    S_ = 3 if job[0].startswith(("nagi", "chef")) else SCALE      # 주인공은 한 번 더 촘촘히
+    S_ = 3 if job[0].startswith(("nagi", "chef", "suit_eat")) else SCALE      # 주인공은 한 번 더 촘촘히
     keep = people.W, people.H, people.FOOT, people.PPM, people.body
     name, who, pose, n, fps, dirs, *wide = job; base = int((wide[0] if wide else keep[0]) * S_)
     people.W, people.H, people.FOOT, people.PPM = base, int(keep[1] * S_), int(keep[2] * S_), keep[3] * S_; people.body = body

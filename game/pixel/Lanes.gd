@@ -299,40 +299,48 @@ func bridge() -> void:
 		town.face("al_deck",Vector3(x0,y,z-RUN),Vector3.RIGHT,Vector3.BACK,Vector2(wide,RUN),Vector2(0,i*.3))
 	var top := FOOT-RUN*STEPS
 	town.face("al_deck",Vector3(x0,TOP,end-.3),Vector3.RIGHT,Vector3.BACK,Vector2(wide,top-end+.3))
-	town.face("al_steel",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-end))
+	town.face("rl_white",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-end))
 	var slope := Vector3(0,TOP,top-FOOT)
-	town.face("al_steel",Vector3(x0,-.34,FOOT-.2),Vector3.RIGHT,slope.normalized(),Vector2(wide,slope.length()))
+	town.face("rl_white",Vector3(x0,-.34,FOOT-.2),Vector3.RIGHT,slope.normalized(),Vector2(wide,slope.length()))
 	for side: float in [-1.,1.]:
 		var x := x0 if side<0. else x1
 		# 옆판: 비스듬한 계단 옆과 곧은 다리 옆
 		var along := slope.normalized()
 		for lean: float in [-.05,.05]:
-			tilted("al_steel",Vector3(x+lean,-.30,FOOT+.12),Vector3(x+lean,TOP-.30,top+.02),1.32)
-			town.face("al_steel",Vector3(x+lean,TOP+1.02,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-end,1.40))
-		bar("al_rail",Vector3(x,1.06,FOOT+.12),Vector3(x,TOP+1.06,top+.02),.10)
-		bar("al_rail",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,end),.10)
-		bar("al_rail",Vector3(x-side*.10,.84,FOOT+.10),Vector3(x-side*.10,TOP+.84,top),.045)
-		bar("al_rail",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,end),.045)
-		post("al_steel",Vector3(x,0,FOOT+.16),1.16,.20)
+			tilted("rl_white",Vector3(x+lean,-.34,FOOT+.12),Vector3(x+lean,TOP-.34,top+.02),.46)
+			town.face("rl_white",Vector3(x+lean,TOP+.12,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-end,.50))
+		# 난간살과, 다리가 꺾이는 자리를 받치는 둥근 까치발
+		for i in int((FOOT-top)/.24): post("rl_white",Vector3(x,.10+TOP*i*.24/(FOOT-top),FOOT-i*.24),.96,.026)
+		for i in int((top-end)/.24): post("rl_white",Vector3(x,TOP+.10,top-i*.24),.96,.026)
+		for g: float in [-16.1,-24.2]:
+			for d: float in [-1.,1.]:
+				for i in 6:
+					var h := .95*pow(1.-i/6.,2.)
+					town.face("rl_white",Vector3(x-side*.02,TOP-.34,g+d*i*.42),Vector3.BACK*d,Vector3.DOWN,Vector2(.42,h))
+		bar("rl_white",Vector3(x,1.06,FOOT+.12),Vector3(x,TOP+1.06,top+.02),.10)
+		bar("rl_white",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,end),.10)
+		bar("rl_white",Vector3(x-side*.10,.84,FOOT+.10),Vector3(x-side*.10,TOP+.84,top),.045)
+		bar("rl_white",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,end),.045)
+		post("rl_white",Vector3(x,0,FOOT+.16),1.16,.20)
 		# 철길 위는 물건이 떨어지지 않게 그물을 높인다
 		for i in 9:
-			post("al_rail",Vector3(x,TOP+1.,-24.4-i*.9),1.05,.05)
-		bar("al_rail",Vector3(x,TOP+2.05,-24.4),Vector3(x,TOP+2.05,-31.6),.05)
+			post("rl_white",Vector3(x,TOP+1.,-24.4-i*.9),1.05,.05)
+		bar("rl_white",Vector3(x,TOP+2.05,-24.4),Vector3(x,TOP+2.05,-31.6),.05)
 		for i in 5:
-			bar("al_rail",Vector3(x,TOP+1.2+i*.17,-24.4),Vector3(x,TOP+1.2+i*.17,-31.6),.018)
+			bar("rl_white",Vector3(x,TOP+1.2+i*.17,-24.4),Vector3(x,TOP+1.2+i*.17,-31.6),.018)
 		for z: float in [-16.1,-17.75,-24.2]:
-			post("al_steel",Vector3(x-side*.30,0,z),TOP-.3,.34)
+			post("rl_white",Vector3(x-side*.30,0,z),TOP-.3,.34)
 	for z: float in [-16.1,-17.75,-24.2]:
-		town.crate("al_steel","al_steel",Vector3((x0+x1)*.5,TOP-.62,z),.36,0.,true,Vector2(wide,.34))
+		town.crate("rl_white","rl_white",Vector3((x0+x1)*.5,TOP-.62,z),.36,0.,true,Vector2(wide,.34))
 	# 다리 위 등 셋과 계단 발치의 등
 	for z: float in [-16.2,-23.,-31.]:
 		var x: float = x1+.02
-		post("al_rail",Vector3(x,TOP+1.,z),1.7,.07)
-		bar("al_rail",Vector3(x,TOP+2.66,z),Vector3(x-.55,TOP+2.72,z),.05)
+		post("rl_white",Vector3(x,TOP+1.,z),1.7,.07)
+		bar("rl_white",Vector3(x,TOP+2.66,z),Vector3(x-.55,TOP+2.72,z),.05)
 		town.crate("lamp","metal",Vector3(x-.62,TOP+2.60,z),.3,PI*.5)
 		town.lamp(Vector3(x-.7,TOP+2.5,z),"ffc67a",1.5,6.5)
 	town.crate("al_guide","metal",Vector3(x0-.25,2.55,FOOT+.5),.06,0.)
-	post("al_rail",Vector3(x0-.25,0,FOOT+.44),3.2,.07)
+	post("rl_white",Vector3(x0-.25,0,FOOT+.44),3.2,.07)
 	town.lamp(Vector3(-13.2,3.2,FOOT+1.2),"ffc67a",1.3,6.)
 	# 석축 위 터: 쇠 난간과 닫힌 윗길 문
 	if not town.village:
