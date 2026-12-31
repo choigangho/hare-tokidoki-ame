@@ -202,7 +202,20 @@ def bits():
     c = Canvas(32, 8, "o1", 9404); HUSH["md_rust"] = (.15, .85, .8); f = noise(c, .5, .6, 2); ink(c, f > .55, "w3"); ink(c, f < .32, "w1"); ink(c, f > .74, "s5"); c.save("md_rust", .4)
 
 
+def bath():
+    # 목욕탕 입구의 천과 불 켜는 간판. 상호 없이 흔한 글자 하나만
+    c = Canvas(54, 17, "b1", 9501); d = c.d; f = noise(c, .06, .3, 2); ink(c, f > .56, "b2"); ink(c, noise(c, .5, .7, 3) < .20, "b0"); c.text("ゆ", 27, 8.6, 15, "s5", None, "min", bold=1)
+    for q in (10.8, 21.6, 32.4, 43.2): c.rect(q - .1, 3.4, .5, 13.6, "k2"); c.rect(q + .4, 3.4, .34, 13.6, "b3")
+    for _ in range(40): c.shift(d.uniform(0, 53), 0, d.uniform(.3, 1.2), d.uniform(6, 17), d.choice([-1, 1]))
+    c.rect(0, 0, 54, 1.1, "b0"); c.rect(0, 16.3, 54, .7, "b3"); c.save("md_noren", .5)
+    c = Canvas(18, 24, "s6", 9502); c.g[:] = 150; f = noise(c, .06, .06, 2); ink(c, f < .35, "w5"); c.text("ゆ", 9, 11.5, 15, "r2", 60, "min", bold=1)
+    for x, y, w, h in ((0, 0, 18, 1), (0, 23, 18, 1), (0, 0, 1, 24), (17, 0, 1, 24)): c.rect(x, y, w, h, "t1"); c.g[c.box(x, y, w, h)] = 0
+    for _ in range(9): c.rect(d.uniform(1, 16), 22.2, d.uniform(.4, 1.4), .7, "o1")
+    c.save("md_yu", .4)
+
+
 def draw():
+    bath()
     out = {k: wall(k) for k in WALLS}
     (ART / "md_wall.json").write_text(json.dumps(out))
     road(); bits()

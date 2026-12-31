@@ -1,5 +1,5 @@
 extends "res://pixel/homes/Lane.gd"
-# 목욕탕 건물의 동쪽 끝(실험 2구간). 앞은 저 아래 큰길을 보고, 이 길에는 불 때는 뒤편과 주인 부부가 사는 방이 나와 있다.
+# 동네 목욕탕의 동쪽 끝(실험 2구간). 본편처럼 이 길로 입구를 낸다. 늙은 부부가 헐린 집의 나무를 얻어다 때고, 동쪽 끝 방에 산다.
 # 금(x -68.16) 서쪽은 뼈대 그대로 두고, 금까지는 끝까지 짓는다. u 는 동쪽 끝에서 서쪽으로.
 const CUT := -68.16
 const LONG := 10.888
@@ -7,9 +7,8 @@ const WIDE := 4.87
 const LOW := 11.4
 const FLOOR := 15.02
 const TOP := 18.12
-const DOOR := Rect2(1.05,FLOOR,.92,1.95)
-const ROOMS := [Rect2(2.75,16.0,1.65,1.2)]
-const FIRE := Rect2(6.35,15.25,1.25,1.7)
+const DOOR := Rect2(1.15,FLOOR,1.65,1.95)
+const ROOMS := [Rect2(3.95,16.35,1.65,1.2),Rect2(5.95,16.35,1.65,1.2)]      # 김 서린 유리
 
 func build(village: RefCounted,spec: Dictionary) -> void:
 	var rest: Dictionary = spec.duplicate(true)      # 서쪽 나머지
@@ -28,38 +27,47 @@ func build(village: RefCounted,spec: Dictionary) -> void:
 	finish()
 
 func wall() -> void:
-	kit.punched("sl_cream",0.,LONG,FLOOR+.55,TOP,0.,[DOOR]+ROOMS+[FIRE],TOP)
-	kit.punched("hu_conc",0.,LONG,LOW,FLOOR+.55,-.03,[DOOR,FIRE],TOP)      # 물이 튀는 밑은 시멘트를 덧발랐다
+	kit.punched("sl_cream",0.,LONG,FLOOR+.55,TOP,0.,[DOOR]+ROOMS,TOP)
+	kit.punched("hu_conc",0.,LONG,LOW,FLOOR+.55,-.03,[DOOR],TOP)      # 물이 튀는 밑은 시멘트를 덧발랐다
 	kit.flat("hu_conc",0.,LONG,-.03,0.,FLOOR+.55)
 	kit.quad("sl_cream",[kit.p(LONG,TOP,WIDE),kit.p(0.,TOP,WIDE),kit.p(0.,LOW,WIDE),kit.p(LONG,LOW,WIDE)],[Vector2(0,0),Vector2(LONG,0),Vector2(LONG,6.7),Vector2(0,6.7)])
-	# 주인집 뒷문
-	for s: float in [1.,-1.]: kit.flank("of_side",DOOR.position.x if s>0. else DOOR.end.x,DOOR.position.y,DOOR.end.y,-.03,.2,s)
-	kit.flat("of_side",DOOR.position.x,DOOR.end.x,-.03,.2,DOOR.end.y,true)
-	kit.casing("cf_frame",DOOR,.05,Vector2i.ONE,.05,.14)
-	pic("of_door",Rect2(DOOR.position.x+.05,DOOR.position.y,.82,1.90),.08)
-	brow(.70,2.35,17.5,0.,.75,"hu_tinb",.22)
-	kit.box("hu_conc",DOOR.position.x-.15,DOOR.end.x+.15,14.3,FLOOR-.02,-.45,0.)
-	kit.box("hu_conc",DOOR.position.x-.05,DOOR.end.x+.05,14.3,FLOOR-.17,-.75,-.45)
-	kit.turn("cf_bulb",kit.p(2.2,16.8,-.14),[[.16,.0],[.16,.06],[.02,.05],[.0,.0]],8)
-	town.lamp(kit.p(2.1,16.7,-.5),"ffb45c",1.3,3.4)
-	# 부부의 방
-	curtained(ROOMS[0],0.,true)
-	brow(ROOMS[0].position.x-.2,ROOMS[0].end.x+.2,ROOMS[0].end.y+.34,0.,.45,"hu_tinb")
-	cooler(5.2,15.95)
-	pic("hu_meter",Rect2(4.75,16.75,.28,.42),-.10)
-	kit.box("sl_grey",4.75,5.03,16.75,17.17,-.09,0.)
+	entry()
+	for h: Rect2 in ROOMS:
+		curtained(h,0.,true,3,"hu_tinb")
+		brow(h.position.x-.15,h.end.x+.15,h.end.y+.16,0.,.32,"hu_tinb",.12)
+	pic("hu_meter",Rect2(3.42,15.85,.28,.42),-.10)
+	kit.box("sl_grey",3.42,3.70,15.85,16.27,-.09,0.)
 	# 탕의 김을 빼는 비늘창 셋. 밑으로 물때
 	for i in 3: slat(7.95+i*.98,8.70+i*.98,17.15,17.65,0.)
-	kit.pipe("hu_tin",4.95,-.09,FLOOR-.3,TOP-.05,.05)
+	kit.pipe("hu_tin",7.75,-.09,FLOOR-.3,TOP-.05,.05)
 	kit.box("sl_grey",-.03,LONG,TOP-.04,TOP+.14,-.08,.18)      # 옥상 턱
 
-func fire() -> void:      # 불 때는 방: 함석 문과 쌓아 둔 폐목, 굴뚝
-	for s: float in [1.,-1.]: kit.flank("hu_conc",FIRE.position.x if s>0. else FIRE.end.x,FIRE.position.y,FIRE.end.y,-.03,.2,s)
-	kit.flat("hu_conc",FIRE.position.x,FIRE.end.x,-.03,.2,FIRE.end.y,true)
-	kit.flat("hu_conc",FIRE.position.x,FIRE.end.x,-.03,.2,FIRE.position.y)
-	kit.slab("hu_tin",[Vector2(FIRE.position.x,FIRE.end.y),FIRE.end,Vector2(FIRE.end.x,FIRE.position.y),FIRE.position],.06,FIRE.end.y)
-	kit.box("cf_iron",FIRE.position.x-.1,FIRE.end.x+.75,FIRE.end.y+.02,FIRE.end.y+.07,-.07,-.02)
-	kit.box("cf_iron",FIRE.position.x+.08,FIRE.position.x+.12,15.95,16.25,-.01,.06)
+func entry() -> void:      # 붉은 널을 댄 입구. 기와 얹은 박공이 길로 조금 나온다
+	kit.punched("sl_wood",.55,3.35,FLOOR,17.45,-.05,[DOOR],17.45)
+	for s: float in [1.,-1.]: kit.flank("hu_post",DOOR.position.x if s>0. else DOOR.end.x,DOOR.position.y,DOOR.end.y,-.05,.2,s)
+	kit.flat("hu_post",DOOR.position.x,DOOR.end.x,-.05,.2,DOOR.end.y,true)
+	kit.casing("hu_post",DOOR,.02,Vector2i.ONE,.05,.16)
+	for i in 2: pic("bw_door",Rect2(DOOR.position.x+.05+i*.775,DOOR.position.y+.02,.775,DOOR.size.y-.07),.08+.04*i)
+	roof(turned(.65,false),.85,2.65,17.42,18.35,"sl_tilec","sl_wood",.22,.12)
+	for u: float in [.72,3.23]:
+		kit.box("hu_post",u-.05,u+.05,14.35,17.42,-.80,-.70)
+		kit.box("hu_conc",u-.09,u+.09,14.3,14.95,-.84,-.66)
+	kit.box("hu_post",.66,3.29,17.30,17.42,-.80,-.70)
+	kit.beam("bw_wood",kit.p(.76,17.16,-.76),kit.p(3.19,17.16,-.76),.035,.035)
+	pic("md_noren",Rect2(1.12,16.63,1.70,.53),-.78)
+	kit.box("hu_conc",DOOR.position.x-.2,DOOR.end.x+.2,14.3,FLOOR-.02,-.42,0.)
+	kit.box("hu_conc",DOOR.position.x-.1,DOOR.end.x+.1,14.3,FLOOR-.18,-.72,-.42)
+	town.lamp(kit.p(1.97,17.0,-.45),"ffb45c",1.7,4.)
+	# 벽에서 내민 불 켜는 간판. 길 양쪽에서 보인다
+	kit.box("cf_iron",3.62,3.66,16.55,17.45,-.60,-.04)
+	for s: float in [-1.,1.]:
+		var side := turned(3.64+s*.07,s>0.)
+		town.face("md_yu",side.p(-.60 if s>0. else .04,17.38,0.),side.right,Vector3.DOWN,Vector2(.56,.75))
+	kit.box("hu_tinb",3.57,3.71,17.38,17.42,-.62,-.02)
+	kit.box("hu_tinb",3.57,3.71,16.59,16.63,-.62,-.02)
+	town.lamp(kit.p(3.64,17.0,-.9),"ffe0c0",.9,2.6)
+
+func fire() -> void:      # 쌓아 둔 폐목
 	# 헐린 집에서 얻어 온 나무를 벽에 붙여 쌓는다. 길 폭을 먹지 않게 두 뼘만
 	var r := RandomNumberGenerator.new()
 	r.seed = 2381
