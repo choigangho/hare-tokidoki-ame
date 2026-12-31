@@ -294,6 +294,9 @@ def body(yaw, t, who, pose):
         arm = (p.get("arms") or {}).get(i)
         if arm:      # 걷는 팔: 손 자리가 아니라 어깨와 팔꿈치의 각으로. (어깨 각, 팔꿈치 굽힘, 벌림)
             g = lambda a, o: unit(out(sx * o, -math.cos(a), math.sin(a))); el = sh + g(arm[0], arm[2]) * .285 * k; hd = el + g(arm[0] + arm[1], arm[2] * .35) * .25 * k
+        go = (p.get("reach") or {}).get(i)
+        if go:      # 흔들리던 팔이 물건을 잡으러 갔다 온다. (얼마나, 손목 자리, 팔꿈치 쪽, 손바닥 쪽, 엄지 쪽)
+            mid = (sh + hd) / 2; far = el - mid; far = far / (np.linalg.norm(far) + 1e-6); hd = hd + (V(*go[1]) - hd) * go[0]; el, hd = bend(sh, hd, .285 * k, .25 * k, far + (unit(V(*go[2])) - far) * go[0])
         ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
             m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.20, ru * 1.20), (.10, ru * 1.17, ru * 1.17), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
@@ -315,7 +318,12 @@ def body(yaw, t, who, pose):
         thumb = None
         if arm: inward = out(-sx, 0, -.38); curl = max(curl, .62); thumb = fore
         elif i in grip: inward = out(-sx, .1, .25); thumb = V(*p.get("shaft", (0, 1, 0)))
+        if go: inward = inward + (V(*go[3]) - inward) * go[0]; curl = curl + (1.15 - curl) * go[0]; thumb = V(*go[4]) if go[0] > .5 else thumb
         hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14, thumb=thumb); ends.append((hd + u * .045, u))
+    if p.get("brolly"):      # 미리 볼 때만: 우산을 함께 빚는다(영상에서는 Reel.gd 의 우산)
+        at, up_, shut, long_, thin_, s0 = p["brolly"](ends[1][0]); up_ = unit(up_); q = lambda s_: at + up_ * (s_ - s0) * long_; R = (.62 + (.055 - .62) * shut) * thin_; drop = .27 + (.64 - .27) * shut; f0 = V(0, 0, 1) if abs(up_[2]) < .8 else V(0, 1, 0)
+        c.part("arm"); c.rod(q(-.19), q(.91), .010, .010, "shoe"); c.rod(q(-.19), q(-.19) - fwd * .03, .011, .011, "shoe"); c.part("arm"); c.loft(q(.88 - drop), q(.88), [(0, R, R), (.35, R * .86, R * .86), (.7, R * .52, R * .52), (1, .012, .012)], f0, "umr", up=up_, thick=.004 + .014 * (1 - shut), amp=.012 * shut, freq=8, pleat=.9)
+        if shut < .12: c.rod(q(.800), q(.802), R * .46, R * .46, "umr", flat=(up_, .05))
     # 찍기
     if "nagi" in who:      # 목과 팔의 살도 얼굴과 같은 색과 그늘로(77 이 그 표시)
         for q in c.p:
