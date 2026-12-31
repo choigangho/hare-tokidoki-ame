@@ -17,7 +17,44 @@ static double noise(double x, double y) {
 // 한 덩이: 0 끝이 둥근 막대, 1 가로로 자르면 타원인 몸통(껍데기일 수도 있다)
 struct P { double kind, group, k, mat, cut, amp, freq, seed, ax, ay, az, bx, by, bz, ra, rb, rx, ry, rz, ux, uy, uz, fx, fy, fz, first, count, thick, open0, open1, sx, sy, sz, flat, pleat, bcx, bcy, bcz, br; };
 struct Job { const P* p; int n; const double* prof; double c, s; };
+// 나기의 머리. 정해진 나기 그림(공유 폴더 x_profile/how/nagi/fig2.js 의 넷째 얼굴)의 모양 식을 그대로 옮겼다. young 은 0 이 그림 그대로, 1 이 턱과 코를 다듬은 것
+static double el(V p, V r) { double a = len({p.x / r.x, p.y / r.y, p.z / r.z}), b = len({p.x / r.x / r.x, p.y / r.y / r.y, p.z / r.z / r.z}); return a * (a - 1) / std::max(b, 1e-4); }
+static double smin(double a, double b, double k) { double h = std::max(k - std::fabs(a - b), 0.) / k; return std::min(a, b) - h * h * k * .25; }
+static double smax(double a, double b, double k) { return -smin(-a, -b, k); }
+static double cap_(V p, V a, V b, double r1, double r2) { V pa = p - a, ba = b - a; double t = std::clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return len(pa - ba * t) - (r1 + (r2 - r1) * t); }
+// cut 은 그림보다 턱을 짧게 한 길이(m). 턱이 길고 뭉툭하다는 말씀(2026-12-31)에 아랫얼굴을 새로 잡았다: 귀 밑에서 턱 끝까지 한 번에 모이고 광대가 없다
+static double nagi_skin(V q, double cut) {
+	V s{std::fabs(q.x), q.y, q.z}; double tip = -.0955 + cut, mid = (tip - .008) * .5;
+	double d = el(q - V{0, .028, -.014}, {.0735, .083, .093});
+	d = smin(d, el(q - V{0, mid * .62, .012}, {.0580, -mid * 1.28 + .012, .070}), .035);
+	d = smin(d, cap_(s, {.0275, mid * .80, .010}, {.0015, tip + .0115, .052}, .0275, .0118), .030);
+	V o = s - V{.0325, -.001, .110}; d = smax(d, -(len({o.x / 1.5, o.y, o.z}) - .0190), .030);
+	double n = cap_(q, {0, .002, .082}, {0, -.0195, .0965}, .0036, .0050); n = smin(n, len(s - V{.0055, -.0225, .0895}) - .0042, .006); d = smin(d, n, .012);
+	double e = el(s - V{.0805, -.006, -.006}, {.0085, .0265, .0180}); e = smax(e, -el(s - V{.0890, -.004, 0}, {.007, .017, .010}), .005); return smin(d, e, .006);
+}
+static double nagi_hair(V q, double young) {
+	static struct Curls { V c[84]; double r[84], bare[84]; Curls() { for (int i = 0; i < 84; i++) { double f = i + .5, y = 1 - 1.25 * f / 84, r_ = std::sqrt(std::max(0., 1 - y * y)), a = f * 2.39996; V n{std::sin(a) * r_, y, std::cos(a) * r_}; c[i] = V{0, .034, -.018} + V{n.x * .083, n.y * .090, n.z * .102}; r[i] = .0165 + .007 * (f * .618 - std::floor(f * .618)); bare[i] = n.z > .52 ? n.y : 9; } } } cu;
+	double line = .50 - .13 * young, front = .064 - .010 * young;
+	double h = el(q - V{0, .034, -.018}, {.0815, .0885, .101}); h = smin(h, el(q - V{0, -.02, -.05}, {.070, .064, .059}), .03);
+	double t = std::clamp((q.z - .055) / -.085, 0., 1.); t = t * t * (3 - 2 * t); h = smax(h, front + (-.05 - front) * t - q.y, .006);
+	for (int i = 0; i < 84; i++) if (cu.bare[i] >= line) { double d = len(q - cu.c[i]) - cu.r[i]; if (d < h + .0035) h = smin(h, d, .0035); }
+	if (young > .5) { static const double lock[5][3] = {{-.92, .054, .0165}, {-.46, .061, .0185}, {-.02, .056, .0200}, {.42, .064, .0175}, {.88, .055, .0170}};      // 이마로 내려온 굵은 곱슬 다섯
+		for (auto& w : lock) { double d = len(q - V{std::sin(w[0]) * .079, w[1], std::cos(w[0]) * .092 - .012}) - w[2]; if (d < h + .004) h = smin(h, d, .004); } }
+	return h * .9;
+}
+static double nagi_wire(V q) {
+	V s{std::fabs(q.x), q.y, q.z}; double d = cap_(s, {0, .0015, .1035}, {.0135, 0, .100}, .0012, .0012);
+	d = std::min(d, cap_(s, {.0555, .0035, .0915}, {.0735, .0045, .074}, .0014, .0013)); d = std::min(d, cap_(s, {.0735, .0045, .074}, {.0800, .003, -.004}, .0013, .0013)); return std::min(d, len(s - V{.0535, .0035, .0945}) - .0019);
+}
+static double nagi_lens(V q) {
+	V s{std::fabs(q.x), q.y, q.z}; double cx = std::fabs(s.x - .0345) - .0140, cy = std::fabs(s.y + .0035) - .0050, cz = s.z - (.0985 - .20 * std::max(0., s.x - .02));
+	double o = std::hypot(std::max(cx, 0.), std::max(cy, 0.)) + std::min(std::max(cx, cy), 0.) - .0075; return std::max(o, std::fabs(cz) - .0010);
+}
 static double one(const P& p, const double* prof, V q) {
+	if (p.kind > 1.5) {
+		V r = (q - V{p.ax, p.ay, p.az}) * (1 / p.ra); V l{dot(r, V{p.rx, p.ry, p.rz}), dot(r, V{p.ux, p.uy, p.uz}), dot(r, V{p.fx, p.fy, p.fz})};
+		return p.ra * (p.kind < 2.5 ? nagi_skin(l, p.freq) : p.kind < 3.5 ? nagi_hair(l, p.seed) : p.kind < 4.5 ? nagi_wire(l) : nagi_lens(l));
+	}
 	V a{p.ax, p.ay, p.az}, b{p.bx, p.by, p.bz}; double d;
 	if (p.kind < .5) {
 		double shrink = 1;

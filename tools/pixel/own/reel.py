@@ -40,8 +40,8 @@ def stop(t):
 
 
 # 일상복 입은 나기: 둥근 뽀글머리, 하얗게 비치는 무테 안경, 청록 반소매 셔츠
-CAST = {"nagi": dict(colors=people.C("cd9470", "4c382e", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, watch=1, tall=1.03, head=1.07, lip="cd9470", seed=21)}
-CLIPS = {**{f"{who}_under": (who, under, 32, 30, 16) for who in ("girl",)}, "nagi_under": ("nagi", under, 32, 30, 32), "nagi_folded": ("nagi", folded, 32, 30, 32), "nagi_stop": ("nagi", stop, 17, 30, 32), "nagi_gaze": ("nagi", gaze, 32, 12, 32), "girl_folded": ("girl", folded, 32, 30, 16)}
+CAST = {"nagi": dict(colors=people.C("e6b08c", "38292a", "2b6468", "45454d", "cfc8bc", trim="d9d2c0"), top="camp", low="pants", hair="curly", sleeve="short", glare=1, nagi=1, tall=1.03, head=1.07, lip="c98570", seed=21)}
+CLIPS = {**{f"{who}_under": (who, under, 32, 30, 16) for who in ("girl",)}, "nagi_under": ("nagi", under, 32, 30, 24), "nagi_folded": ("nagi", folded, 32, 30, 24), "nagi_stop": ("nagi", stop, 17, 30, 24), "nagi_gaze": ("nagi", gaze, 32, 12, 24), "girl_folded": ("girl", folded, 32, 30, 16)}
 
 
 def draw():

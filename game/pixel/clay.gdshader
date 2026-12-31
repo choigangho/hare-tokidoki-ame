@@ -17,6 +17,8 @@ uniform float carve = .9;      // 골과 등의 밝기 차이
 uniform vec3 paint[18] : source_color;
 uniform float rusty = 0.;       // 구리 녹이 번진 정도
 uniform vec3 rust : source_color = vec3(.54, .37, .30);
+uniform float wet = 0.;        // 비에 젖은 정도(Reel.gd). 짙어지고, 물줄기가 구불거리며 흘러내린다
+varying float run;
 varying vec3 at;
 varying vec3 own;
 
@@ -60,6 +62,20 @@ void fragment() {
 		r = floor(smoothstep(.44, .70, r + (.5 - open_) * .10) * 4. + .5) / 4.;
 		col = mix(col, rust * (.35 + .8 * tone), r * rusty * (kind == 3 && skin > 1. ? .5 : 1.));
 	}
+	run = 0.;
+	if (wet > 0.) {
+		float t = floor(TIME * 30.) / 30.;
+		vec2 lane = mid.xz / dots * 42. + vec2(sin(mid.y / dots * 21.), cos(mid.y / dots * 17.)) * .35;      // 물길 한 줄은 2.4cm
+		vec2 id = floor(lane);
+		float who = hash(id), side = length(fract(lane) - .5);
+		float along = fract(mid.y / dots * (.9 + who) + t * (.10 + .32 * who) + who * 9.);      // 위에서 아래로
+		float bead = smoothstep(.10, .0, along) + .32 * smoothstep(.55, .0, along);
+		run = bead * step(side, .30) * step(.52, who) * smoothstep(.9, .5, abs(up)) * (kind == 3 && skin > 1. ? .35 : 1.);
+		float damp = wet * mix(.62, 1., puff(vec3(mid.x, mid.y * .3, mid.z) / dots * 11.));
+		col *= mix(1., .66, damp);
+		run = floor(run * 4. + .5) / 4. * wet;
+		col += vec3(.10, .12, .15) * run;
+	}
 	ALBEDO = col * mix(.45, 1., open_);
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(at + mat3(MODEL_MATRIX) * (dx * s.x + dy * s.y), 1.)).xyz;
 	EMISSION = col * shade(open_sky, up) * mix(.35, 1., open_) * (fold.w < -1.5 ? fold.z : 1.);
@@ -75,5 +91,9 @@ void light() {
 	a = floor(a * 9. + .5) / 9.;
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 	float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.), 26.) * step(0., dot(NORMAL, LIGHT));
+	if (wet > 0.) {
+		float g = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.), 60.) * 2.6 + pow(1. - max(dot(NORMAL, VIEW), 0.), 4.) * max(dot(NORMAL, LIGHT), 0.) * 1.6 + run * 1.2 * max(dot(NORMAL, LIGHT) + .3, 0.);
+		SPECULAR_LIGHT += floor(min(g, 3.) * 5. + .5) / 5. * wet * .30 * ATTENUATION * LIGHT_COLOR / PI;
+	}
 	DIFFUSE_LIGHT += floor(s * 4. + .5) / 4. * wax * ATTENUATION * LIGHT_COLOR / PI;
 }

@@ -1,6 +1,6 @@
 """사람 도트. 뼈대를 세워 동작마다, 보는 방향마다 한 점씩 따로 찍는다(1 m 에 96점).
 색은 일곱 단으로만 칠하고, 점마다 면이 보는 방향도 함께 남겨(.norm) 게임 속 등불이 몸의 굴곡을 따라 닿게 한다."""
-import colorsys, json, math
+import os, colorsys, json, math
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
@@ -418,7 +418,8 @@ def clip(job):
 
 def shot(name, who, pose, n, fps, dirs, out):
     A = np.zeros((H * dirs, W * n, 4), np.uint8); B = np.zeros((H * dirs, W * n, 3), np.uint8)
-    for d in range(dirs):
+    want = dict(q.split(":") for q in os.environ.get("ROWS", "").split(",") if q).get(name); want = range(int(want.split("-")[0]), int(want.split("-")[1]) + 1) if want else range(dirs)      # 영상에 나오는 방향만 급히 그릴 때: ROWS=동작:처음-끝
+    for d in want:
         for i in range(n):
             a, b = body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs)
             A[d * H:d * H + H, i * W:i * W + W] = a; B[d * H:d * H + H, i * W:i * W + W] = b

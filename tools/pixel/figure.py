@@ -69,8 +69,8 @@ FACES = {
     "oval": dict(jaw=.80, full=.93, dy=.03, tip=.024, nose=.95, short=.0, tilt=0., eye=1.), "round": dict(jaw=.97, full=1.03, dy=.06, tip=.030, nose=1.05, short=.02, tilt=-.10, eye=1.08),
     "square": dict(jaw=1.02, full=.98, dy=.02, tip=.042, nose=1.15, short=.0, tilt=.10, eye=.90), "long": dict(jaw=.80, full=.90, dy=-.04, tip=.027, nose=1.0, short=-.01, tilt=.04, eye=.92),
     "heart": dict(jaw=.74, full=.94, dy=.05, tip=.019, nose=.85, short=.02, tilt=-.04, eye=1.12), "soft": dict(jaw=.86, full=.96, dy=.045, tip=.026, nose=.90, short=.015, tilt=-.06, eye=1.05),
-    "plump": dict(jaw=1.10, full=1.09, dy=.03, tip=.046, nose=1.2, short=.01, tilt=-.02, eye=.92)}
-KNOWN = {21: "oval", 1: "long", 5: "heart", 8: "square", 3: "square", 9: "oval", 7: "round", 4: "soft", 3061: "square", 3062: "round", 3063: "soft", 3064: "oval", 3065: "long", 3066: "round", 3067: "heart", 3068: "long", 3069: "plump", 3070: "soft", 3071: "oval", 3072: "round"}      # 씨(seed)마다
+    "hero": dict(jaw=.79, full=.90, dy=.030, tip=.021, nose=.80, short=.012, tilt=.16, eye=1.30), "plump": dict(jaw=1.10, full=1.09, dy=.03, tip=.046, nose=1.2, short=.01, tilt=-.02, eye=.92)}
+KNOWN = {21: "hero", 1: "long", 5: "heart", 8: "square", 3: "square", 9: "oval", 7: "round", 4: "soft", 3061: "square", 3062: "round", 3063: "soft", 3064: "oval", 3065: "long", 3066: "round", 3067: "heart", 3068: "long", 3069: "plump", 3070: "soft", 3071: "oval", 3072: "round"}      # 씨(seed)마다
 
 
 def face_of(who, fem):
@@ -101,7 +101,7 @@ def tress(c, style, face, hw, p, sway, who):
         c.loft(q((0, .035, -.022)), q((0, .122, -.018)), [(0, hw + .010, .100), (.5, hw + .004, .096), (.85, .055, .064), (1, .02, .02)], F, "hair"); c.loft(q((0, -.05, -.052)), q((0, .05, -.036)), [(0, .050, .044), (1, hw + .004, .074)], F, "hair", .02)
         for i in range(54):
             y = 1 - 1.42 * (i + .5) / 54; e = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996; n = V(math.sin(a) * e, y, math.cos(a) * e)
-            if n[2] > .42 and n[1] < .56: continue
+            if n[2] > .42 and n[1] < .34 - .10 * math.sin(i * 1.7): continue
             o = V(0, .034, -.018) + n * V(.085, .092, .104); c.rod(q(o), q(o + n * .001), *(.0235 + .009 * ((i * .618) % 1),) * 2, "hair", .0012)
         for i in range(26):      # 목덜미와 귀 옆의 잔 곱슬
             a = math.radians(np.interp(i % 13, [0, 12], [84, 276])); y = -.052 - .017 * (i // 13); o = V(math.sin(a) * .070, y + .034, math.cos(a) * .080 - .020) * (1 - .06 * (i // 13)); c.rod(q(o), q(o + V(.001, 0, 0)), *(.0115 - .002 * (i // 13),) * 2, "hair", .0012)
@@ -181,7 +181,7 @@ def body(yaw, t, who, pose):
             for q in (-1, 1): c.rod(e, e + sd * q * .017 + V(0, .004, .006), .003, .0034, "lace"); c.rod(e, e + sd * q * .012 + V(0, -.016, .014), .0026, .0022, "lace")
             c.part("shoe"); c.rod(tip - fw * .012 - sd * .010 + V(0, -.004, 0), tip - fw * .012 + sd * .010 + V(0, -.004, 0), .0235, .0235, "sole2", flat=(up_, .8)); c.part("shoe"); c.rod(ft + V(0, -.02, -.046), ft + V(0, .018, -.040), .013, .011, "sole2")
             c.part("shoe"); c.rod(ft + V(0, .022, -.004), ft + V(0, .070, -.002), .033, .034, "sock2")
-        c.part("sole"); c.rod(ft + V(0, -.064, -.034), ft + V(0, -.060, -.018), .026, .026, "sole", flat=(V(0, 1, 0), .42)); c.rod(ft + V(tw * .04, -.068 + toe * .4, .02), tip + V(0, -.022, .002), .029, .026, "sole", .01, flat=(V(0, 1, 0), .30))
+        so_ = 1.28 if who.get("waist") else 1.; c.part("sole"); c.rod(ft + V(0, -.064, -.034), ft + V(0, -.060, -.018), .026 * so_, .026 * so_, "sole", flat=(V(0, 1, 0), .42 * so_ ** 2)); c.rod(ft + V(tw * .04, -.068 + toe * .4, .02), tip + V(0, -.022 + .004 * (so_ > 1), .002 + .006 * (so_ > 1)), .029 * so_, .026 * so_, "sole", .01, flat=(V(0, 1, 0), .30 * so_ ** 2))
     mid = (knees[0] + knees[1]) / 2; spread = abs(knees[0][2] - knees[1][2]) / 2; swing = V((mid - hip)[0], 0, (mid - hip)[2])
     if low == "skirt":
         c.part()
@@ -238,6 +238,12 @@ def body(yaw, t, who, pose):
         c.part(); c.loft(q, hip + spine * .38 * k, [(0, w * wa + .013, d * .95 + .012 + belly), (.6, w * 1.05 + .010, d * 1.08 + .016 + belly * .5), (1, w * 1.02, d * 1.02 + .014)], fore, "over", up=spine, thick=.005, gap=(-.0, -.0))
         c.rod(hip + spine * .25 + out(-.3, 0, -.12), hip + spine * .25 + out(.3, 0, -.12), .125, .125, "over", .004, cut=1)
         for sx in (-1, 1): c.part(); c.rod(hip + spine * .37 * k + out(sx * .082, 0, d * .98), chest + out(sx * .075, .045, .0), .011, .011, "trim"); c.rod(chest + out(sx * .075, .045, .0), hip + spine * .13 * k + out(-sx * .05, 0, -d * .92 - .012), .011, .011, "trim", .01)
+    elif who.get("waist") and not sit:      # 허리에만 두른 짧은 가죽 앞치마(나기)
+        c.part("waist"); top_ = hip + spine * .118 * k
+        c.loft(hip + V(0, -.235, 0) + swing * .5, top_, [(0, w * 1.17 + .032, d * 1.30 + .036 + spread * .8), (.55, w * 1.13 + .024, d * 1.26 + .028 + spread * .4), (1, w * 1.06 + .014, d * 1.10 + .016)], fore, "over", up=V(0, 1, 0), thick=.0045, gap=(-.125, -.105), amp=.010, freq=9, seed=seed, pleat=.95)
+        c.part("strap2"); c.loft(top_ - spine * .020, top_ + spine * .016, [(0, w * 1.065 + .019, d * 1.11 + .021), (1, w * 1.05 + .017, d * 1.09 + .019)], fore, "over", up=spine)
+        c.part("strap2"); a = top_ + out(0, 0, -(d * 1.10 + .024)); c.rod(a + out(-.016, 0, 0), a + out(.016, 0, 0), .013, .013, "over", flat=(fore, .6))
+        for sx in (-1, 1): c.cord([a, a + out(sx * .036, .010, -.010), a + out(sx * .046, -.022, -.008), a], [.007, .010, .009, .006], "over", .004, flat=(fore, .5)); c.cord([a, a + out(sx * .018, -.07, -.004), a + out(sx * .026, -.145, .002)], [.007, .009, .008], "over", .004, flat=(fore, .5))
     elif low == "pants" and not sit:
         c.part(); q = hip + spine * .035; c.loft(q - spine * .015, q + spine * .015, [(0, w * 1.0 + .008, d * 1.05 + .008 + belly), (1, w * .98 + .008, d * 1.03 + .008 + belly)], fore, "shoe", up=spine)
     if over == "jacket" and not sit:      # 덮개 달린 주머니
@@ -255,9 +261,13 @@ def body(yaw, t, who, pose):
     # 목과 머리
     c.part("neck"); r = .050 if not fem else .040; c.rod(chest + V(0, .015, -.004), chin + upn * .05 - fwd * .012, r * 1.08, r, "skin"); c.rod(neck + V(0, -.05, .0), neck + V(0, -.07, .02), .045, .045, "skin", .03)
     for sx in (-1, 1): c.rod(face(sx * .058, .34, -.030), neck + out(sx * .012, -.052, .040), .011, .009, "skin", .018); c.rod(chin + upn * .06 - fwd * .052 + right * sx * .016, chest + out(sx * .022, .02, -.045), .012, .014, "skin", .016)      # 목빗근과 뒷목
-    head(c, who, chin, face, look, 0, fem, p.get("mouth", 0)); hw = .074 if fem else .080
+    cut_ = who.get("chin", .014)
+    if "nagi" in who:      # 정해진 나기의 머리(figure.cpp). 덩이 넷이 저마다 한 재료
+        for kind, tag_, m_ in ((2, "head", "skin"), (3, "nagi", "hair"), (4, "wire", "wire"), (5, "lens", "lens"))[:3 if who.get("clear") else 4]: c.part(tag_); c.add(kind, chin + upn * (.109 - cut_) * big, chin + upn * (.109 - cut_) * big, m_, 0, right, upn, fwd, ra=big, seed=1, freq=cut_, r=.175 * big)
+    else: head(c, who, chin, face, look, 0, fem, p.get("mouth", 0))
+    hw = .074 if fem else .080
     s = math.sin(math.tau * t); sway = V(.010 * s, .004 * abs(s), -.012 - .010 * math.cos(math.tau * t * 2)) if "feet" in p and p.get("toe") else V(.003 * s, 0, 0)
-    tress(c, who.get("hair", "short"), face, hw, p, sway, who)
+    if "nagi" not in who: tress(c, who.get("hair", "short"), face, hw, p, sway, who)
     if who.get("beard"):
         c.part()
         for i in range(11): a = math.radians(np.interp(i, [0, 10], [-88, 88])); q = lambda y, o: face(math.sin(a) * (hw + o), y, math.cos(a) * (.080 + o) + .006); c.cord([q(.36 if abs(i - 5) > 2 else .16, -.002), q(.10, .002), face(math.sin(a) * .040, -.02, math.cos(a) * .070)], [.008, .014, .010], "hair", .008)
@@ -267,9 +277,13 @@ def body(yaw, t, who, pose):
         c.rod(n0 + V(-.05, .012, .055), n0 + V(.052, -.022, .062), .026, .028, "scarf", .012, amp=.004, freq=30); a = n0 + out(.030, -.03, .082); e = V(.012 * s, .0, .012 * math.cos(math.tau * t * 2))
         c.part("scarf"); b = hip + spine * .30 * k + out(.044, 0, d * 1.12 + .040); c.cord([a, b, b + spine * -.13 + V(0, 0, .012) + e], [.022, .030, .034], "scarf", .012, flat=(fore, .42), amp=.004, freq=26)
         for j in range(8): q = b + spine * -.15 + V(0, 0, .012) + e + out((j - 3.5) * .0085, 0, 0); c.rod(q, q + V(.003 * math.sin(j * 2.), -.050 - .006 * (j % 3), .002), .0036, .0026, "scarf", .002)      # 술
-    if who.get("glare"):      # 테 없는 안경. 유리는 하얗게 비치고, 다리와 콧등만 가는 쇠
+    if who.get("glare") and "nagi" not in who:      # 테 없는 안경. 유리는 하얗게 비치고, 다리와 콧등만 가는 쇠
         for sx in (-1, 1):
-            y_ = .470; c.part("lens"); c.rod(face(sx * .0225, y_, .1015), face(sx * .0465, y_, .0960), .0112, .0112, "lens", flat=(fwd, .16)); c.part("wire"); c.cord([face(sx * .0570, y_ + .015, .0930), face(sx * .0715, y_ + .018, .078), face(sx * (hw + .005), y_ + .012, -.004), face(sx * (hw + .006), y_ - .10, -.024)], [.0021] * 4, "wire")
+            if who.get("clear"):
+                y_ = .470; c.part("wire"); ring = [face(sx * (.0355 + .0205 * math.cos(q_)), y_ - .010 + .062 * math.sin(q_), .1015 - .0085 * (.0205 * math.cos(q_) + .0205) / .041) for q_ in np.linspace(0, math.tau, 13)]; c.cord(ring, [.0016] * 13, "wire")
+            else:
+                y_ = .470; c.part("lens"); c.rod(face(sx * .0225, y_, .1015), face(sx * .0465, y_, .0960), .0112, .0112, "lens", flat=(fwd, .16)); c.part("wire"); c.cord([face(sx * .0570, y_ + .015, .0930), face(sx * .0715, y_ + .018, .078), face(sx * (hw + .005), y_ + .012, -.004), face(sx * (hw + .006), y_ - .10, -.024)], [.0021] * 4, "wire")
+            c.part("wire"); c.cord([face(sx * .0570, y_ + .015, .0930), face(sx * .0715, y_ + .018, .078), face(sx * (hw + .005), y_ + .012, -.004), face(sx * (hw + .006), y_ - .10, -.024)], [.0021] * 4, "wire")
         c.part("wire"); c.rod(face(-.012, .482, .105), face(.012, .482, .105), .0020, .0020, "wire")
     if who.get("hat") == "cap":      # 챙 달린 모자
         c.part("cap"); c.loft(face(0, .70, -.012), face(0, 1.10, -.012), [(0, hw + .021, .118), (.45, hw + .018, .114), (.8, hw * .78, .080), (1, .02, .02)], fwd, "hat", amp=.002, freq=5); c.rod(face(0, 1.10, -.012), face(0, 1.115, -.012), .008, .007, "hat", .004)
@@ -306,7 +320,11 @@ def body(yaw, t, who, pose):
     # 찍기
     P = np.array(c.p, float); Q = np.array(c.prof, float); z = np.zeros((H, W)); n = np.zeros((H, W, 3)); m = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double)); sun = people.SUN.copy()
     lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(yaw), W, H, FOOT, ctypes.c_double(PPM), dp(sun), dp(z), dp(n), m.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh))
-    on = m >= 0; f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
+    on = m >= 0
+    if "nagi" in who:      # 얼굴의 명암을 큰 면 두세 개로: 면의 방향을 달걀꼴 쪽으로 당긴다
+        hk = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); X_ = np.broadcast_to((np.arange(W) + .5 - W / 2) / PPM, (H, W)); Y_ = np.broadcast_to(((H - FOOT - np.arange(H) - .5) / PPM)[:, None], (H, W)); o_ = chin + upn * (.095 - cut_ * .7) * big; ox, oz_ = o_[0] * math.cos(yaw) + o_[2] * math.sin(yaw), -o_[0] * math.sin(yaw) + o_[2] * math.cos(yaw)
+        g_ = np.stack([(X_ - ox) / .080 ** 2, (Y_ - o_[1]) / .150 ** 2, (z - oz_) / .098 ** 2], -1); g_ /= np.linalg.norm(g_, axis=-1, keepdims=True) + 1e-9; v_ = n * .22 + g_ * .78; v_ /= np.linalg.norm(v_, axis=-1, keepdims=True) + 1e-9; n = np.where(hk[..., None], v_, n)
+    f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * (.18 if who.get("glare") else .55) + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
     frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
@@ -367,6 +385,10 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         if who["over"] == "jacket": line(co & back & (by < .04), bx, .003, .20, .04)
         s_ = ov & sleeve; line(s_ & (left < .06), left, .034 if who["over"] == "coat" else .040, .08, .03); L[s_] -= .10 * (np.abs(ang[s_] - 2.4) < .05)
         for side in (.046, -.046): stitch(co & ~back & (by < .3), bx, side, by)
+    elif who.get("waist"):
+        k = is_("over") & (tag == "waist"); fr = k & ~back; L[is_("over")] += (.16 * ns(bx * 16 + bz * 9, by * 12) + .10 * ns(bx * 70, by * 70))[is_("over")]      # 손을 닦아 얼룩덜룩한 가죽
+        stitch(k, along, .012, bx + bz); line(k, along, .0040, .08, .03); pk = fr & (bx < -.030) & (bx > -.108) & (by < .02) & (by > -.12); e = np.minimum(np.minimum(-.030 - bx, bx + .108), np.minimum(.02 - by, by + .12)); L[pk & (e < px * .9)] -= .13; stitch(pk, e, .0060, bx + by); line(pk, by, .004, .09, .03)
+        b2 = is_("over") & (tag == "strap2"); L[b2] += .05
     elif who.get("over") == "apron":
         ov = cloth("over", "twill"); L[ov] += (.12 * ns(bx * 26, by * 18))[ov]; stitch(ov, np.abs(bx), .125, by); pk = ov & ~back & (np.abs(bx) < .085) & (by < -.03) & (by > -.17); e = np.minimum(np.minimum(.085 - np.abs(bx), by + .17), -.03 - by); L[pk & (e < px * 1.1)] -= .14; stitch(pk, e, .006, bx + by); line(pk, bx, 0., .10, .04)
     # 아래옷
@@ -393,11 +415,30 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         st = k & (tag == "hair"); L[st] += (.14 * np.sin(ang * 5 + each[np.maximum(m, 0)] * 9) + .12 * ns(ang * 4 + each[np.maximum(m, 0)] * 30, along * 16))[st]
         hy = ((P - F["chin"]) @ F["fu"]) / (.226 * F["big"]); L[st] += (.17 * np.exp(-((hy - .80 - .03 * np.sin(ang * 3)) / .055) ** 2))[st]
     # 살결과 얼굴
-    sk = is_("skin"); L[sk] += (.05 * ns(P[..., 0] * 70 + P[..., 2] * 50, P[..., 1] * 70))[sk]
+    sk = is_("skin"); L[sk] += (.05 * (.25 if "nagi" in who else 1) * ns(P[..., 0] * 70 + P[..., 2] * 50, P[..., 1] * 70))[sk]
     o = (P - F["chin"]) / F["big"]; x, y, d = o @ F["fr"], o @ F["fu"], o @ F["ff"]; face = (sk | is_("lip") | is_("dark")) & (tag == "head") & (d > .040) & ((N3 @ F["ff"]) > .02); ax = np.abs(x); fem = F["fem"]
-    if face.any():
+    if "nagi" in who:      # 눈썹과 입, 곱슬의 소용돌이도 그 그림의 자리 그대로
+        cut_ = who.get("chin", .014); yg = 1; mx_ = lambda a, b: a + (b - a) * yg; q = y - .109 + cut_; bw = mx_(.0135, .0165); bx_ = (ax - .034) / bw; arch = .0040 * (1 - bx_ ** 2) * mx_(1.4, .85) + .0002 * bx_
+        put(face & (np.abs(bx_) < 1) & (np.abs(q - mx_(.0250, .0235) - arch) < max(px * .6, mx_(.0032, .0040)) * (1 - .55 * np.clip((bx_ - .1) / .9, 0, 1))), "brow")
+        m1 = x - .002; my = q + .0585 - cut_ * .62 - .85 * m1 ** 2 * 13 - .35 * m1 * .16; mw = .0145; put(face & (np.abs(m1) < mw) & (np.abs(my) < px * .55), "dark"); L[face & (np.abs(np.abs(m1) - mw - .001) < .002) & (np.abs(my) < .0035)] -= .10; L[face & (np.abs(m1) < .009) & (np.abs(my + .0075) < .0016)] -= .05
+        L[face & (np.hypot((ax - .0055) / 1.5, q + .0265) < .0019)] -= .20
+        if who.get("clear"):      # 테 없는 유리 너머로 눈이 보인다. 유리는 가장자리와 비스듬한 빛 두 줄만
+            ex = (ax - .0320) / .0148; ey = (q + .0015) / .0116; hi = .92 * (1 - .75 * ex ** 2); lo_ = -.78 * (1 - ex ** 2)
+            if p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(q + .0045 - .005 * (1 - ex ** 2)) < px * .6), "lash")
+            else:
+                eye = face & (np.abs(ex) < 1) & (ey < hi) & (ey > lo_); put(eye, "white"); L[eye] += .20; gx = x - np.sign(x) * .0320 - p.get("gaze", 0) * .004; gy = q + .0012; rr_ = np.hypot(gx, gy)
+                put(eye & (rr_ < .0088), "iris"); put(eye & (rr_ < .0050), "lash"); g = eye & (np.hypot(gx + .0026, gy - .0030) < max(.0022, px * .7)); put(g, "white"); L[g] += .5
+                put(face & (np.abs(ex) < 1.12) & (ey >= hi - .05) & (q < hi * .0116 - .0015 + max(.0026, px * .8)), "lash")
+            b_ = np.stack([np.abs(ax - .0345) - .0140, np.abs(q + .0035) - .0050], -1); e = np.hypot(*np.moveaxis(np.maximum(b_, 0), -1, 0)) + np.minimum(b_.max(-1), 0) - .0075; g = face & (d > .05); L[g & (np.abs(e) < px * .55)] += .20; v_ = ax - .0345 + (q + .0035) * .9; L[g & (e < 0) & (((v_ > -.0165) & (v_ < -.0100)) | ((v_ > -.0065) & (v_ < -.0045)))] += .12
+        k = is_("hair") & (tag == "nagi")
+        if k.any():
+            fi = np.arange(84) + .5; yy = 1 - 1.25 * fi / 84; rr = np.sqrt(np.maximum(0, 1 - yy * yy)); a = fi * 2.39996; nn = np.stack([np.sin(a) * rr, yy, np.cos(a) * rr], 1); ok = (nn[:, 2] <= .52) | (nn[:, 1] >= .50 - .13 * yg); nn = nn[ok]; fi = fi[ok]; ce = np.array([0, .034, -.018]) + nn * [.083, .090, .102]; ra = .0165 + .007 * ((fi * .618) % 1)
+            if yg > .5: lk = np.array([(-.92, .054, .0165), (-.46, .061, .0185), (-.02, .056, .0200), (.42, .064, .0175), (.88, .055, .0170)]); ce = np.vstack([ce, np.stack([np.sin(lk[:, 0]) * .079, lk[:, 1], np.cos(lk[:, 0]) * .092 - .012], 1)]); ra = np.append(ra, lk[:, 2]); nn = np.vstack([nn, np.stack([np.sin(lk[:, 0]), 0 * lk[:, 0], np.cos(lk[:, 0])], 1)]); fi = np.append(fi, np.arange(5) * 1.7)
+            Q = np.stack([x[k], q[k], d[k]], 1); D_ = np.linalg.norm(Q[:, None] - ce[None], axis=2) - ra; b = D_.argmin(1); o_ = Q - ce[b]; t1 = np.cross(nn[b], [.1, 1, .2]); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn[b], t1); u_, v_ = (o_ * t1).sum(1), (o_ * t2).sum(1); l_ = np.hypot(u_, v_)
+            two = np.partition(D_, 1, axis=1)[:, 1] - D_.min(1); L[k] += .24 * np.sin(l_ * 2 * np.pi / max(.0095, px * 2.6) + np.arctan2(u_, v_) + fi[b]) * (l_ > .003) - .30 * np.exp(-(two / .0045) ** 2) + .16 * np.clip(1 - np.hypot(u_ + .003, v_ - .006) / .012, 0, 1) + .03
+    elif face.any():
         E = .1058; kind = FACES[who.get("face") or face_of(who, fem)]; hw_, hh = (.0165, .0085) if fem else (.0152, .0070); hh *= kind["eye"]; ex = (ax - .0335) / hw_; ey = (y - E) / hh; lid = np.clip(1 - ex ** 2, 0, 1); hi = .95 * lid ** .7 + .10 * ex; lo_ = -.72 * lid ** .8; inside = face & (np.abs(ex) < 1)
-        if who.get("glare"): pass
+        if who.get("glare") and not who.get("clear"): pass
         elif p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(ey + .45 + .35 * lid) < .22), "lash")
         else:
             eye = inside & (ey < hi) & (ey > lo_); put(eye, "white"); L[eye] += .16; L[eye & (ey > hi - .45)] -= .16; gx = ax - .0335 - p.get("gaze", 0) * np.sign(x) * .004; gy = y - E - .0003; rr = np.sqrt(gx ** 2 + gy ** 2); ir = .0066 if fem else .0056
@@ -424,12 +465,13 @@ def F_young(who): return not who.get("old") and who["colors"]["hair"].lower() no
 
 def shot(job):
     """people.clip 과 같은 일을 더 촘촘한 칸으로. 다 그린 뒤 처음 크기로 돌려놓는다"""
+    S_ = 3 if job[0].startswith("nagi") else SCALE      # 주인공은 한 번 더 촘촘히
     keep = people.W, people.H, people.FOOT, people.PPM, people.body
-    name, who, pose, n, fps, dirs, *wide = job; base = int((wide[0] if wide else keep[0]) * SCALE)
-    people.W, people.H, people.FOOT, people.PPM = base, int(keep[1] * SCALE), int(keep[2] * SCALE), keep[3] * SCALE; people.body = body
-    try: name, row = people.shot(name, who, pose, n, fps, dirs, (int(keep[0] * SCALE) - base) // 2)
+    name, who, pose, n, fps, dirs, *wide = job; base = int((wide[0] if wide else keep[0]) * S_)
+    people.W, people.H, people.FOOT, people.PPM = base, int(keep[1] * S_), int(keep[2] * S_), keep[3] * S_; people.body = body
+    try: name, row = people.shot(name, who, pose, n, fps, dirs, (int(keep[0] * S_) - base) // 2)
     finally: people.W, people.H, people.FOOT, people.PPM, people.body = keep
-    return name, row + [SCALE]
+    return name, row + [S_]
 
 
 def reach():

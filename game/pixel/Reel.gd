@@ -4,6 +4,10 @@ extends RefCounted
 ## 컷: clock 거리의 시각, fov 화각, take [시각, 눈, 보는 자리], focus 초점 거리(m), depth 초점이 맞는 폭(m), blur 흐림, glow 번짐
 const RATE := 30.
 const CUTS := {
+	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
+	"statue":{"clock":49.6,"fov":30.,"focus":3.6,"depth":1.8,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.7,1.05,-4.3),Vector3(-36.0,1.75,-3.15)],[4.,Vector3(-39.4,1.35,-3.5),Vector3(-36.0,1.8,-3.0)]],"cast":[],"lamps":[[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
+	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.6,.2)],[4.,Vector3(-42.,3.4,1.2),Vector3(-28.,3.2,.2)]],"cast":[]},
+	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-33.,1.2,.4),Vector3(-24.,5.2,.4)],[4.,Vector3(-28.,2.4,.4),Vector3(-16.,4.2,.4)]],"cast":[]},
 	# 빗속의 우산. 등 뒤에서 낮게 따라가다 처마 밑에 들면 우산을 접는다. 마주 오던 사람은 나가면서 편다
 	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-39.7,.42,1.05),Vector3(-27.2,2.35,.45)],[5.2,Vector3(-35.2,.62,1.0),Vector3(-22.7,2.55,.45)]],
 		"cast":[{"path":[[0.,-33.6,.45],[6.,-27.9,.45]],"clips":[[0.,"nagi_under"],[5.3,"nagi_folded"]],"shade":1,"tint":"3d4a68","lit":.12,"fold":4.05},
@@ -87,6 +91,9 @@ func dress(town: Control,cut: Dictionary) -> void:
 		mat.set_shader_parameter("spare",.78)
 		if mat.get_shader_parameter("kind")!=0: mat.set_shader_parameter("dry",0. if cut.get("wet",false) else 1.)
 	if cut.get("wet",false): puddles(town)
+	for node: Node in town.find_children("*","MeshInstance3D",true,false):      # 동상과 바위도 비에 젖는다
+		var m: Material = (node as MeshInstance3D).material_override
+		if m is ShaderMaterial and m.shader.resource_path.ends_with("clay.gdshader"): m.set_shader_parameter("wet",1.)
 	for shop in town.shops:
 		shop.hold = 0. if cut.get("shut",false) else -1.
 		if cut.get("inside",false) and shop.trade=="ramen":      # 천 밑으로 납작한 그림 말고 진짜 방이 보이게
