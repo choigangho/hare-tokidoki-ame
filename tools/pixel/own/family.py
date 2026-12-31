@@ -169,8 +169,20 @@ def pour(t):
 
 def perm_(c, X):
     import passers; passers.perm(c, X, .021, .20, .013)      # 짧게 볶은 흰 머리
+def granny(X):
+    """할머니의 쪽빛 꽃무늬 블라우스와 웃는 눈가. 살색과 헷갈리지 않게 천은 어둡고 차게"""
+    top = X.is_("top"); fl = np.where(X.tag == "torso", X.bx, X.round_); up = np.where(X.tag == "torso", X.by, X.along); w = .040; r = np.floor(up / w); a = (fl + (r % 2) * w / 2) / w; q = np.floor(a); dx = (a - q - .5) * w; dy = up - (r + .5) * w
+    th = np.arctan2(dy, dx) + q * 1.3 + r * 2.1; d = np.hypot(dx, dy); X.put(top & (d < .0085 + .0045 * np.cos(5 * th)), "petal"); X.put(top & (d < .0030), "pollen"); X.put(top & (np.hypot(dx - .0145, dy + .011) < .0038), "sprig"); X.put(top & (X.tag == "sleeve") & (X.left < .008) & (X.left > .001), "petal")
+    if not X.face.any(): return
+    f, x, y, ax, L = X.face, X.x, X.y, X.ax, X.L; px = X.px
+    X.put(f & (np.hypot((ax - .046) / 1.25, y - .074) < .0125), "blush"); L[f & (np.hypot((ax - .046) / 1.25, y - .074) < .0125)] += .10
+    for k in (-1, 0, 1): L[f & (ax > .052) & (ax < .064) & (np.abs(y - .1045 - k * .55 * (ax - .050) - k * .002) < px * .5)] -= .10      # 눈꼬리의 잔주름
+    L[f & (np.abs(y - .0925 + .10 * np.abs(ax - .034)) < px * .5) & (ax > .024) & (ax < .046)] -= .10      # 눈 밑
+    L[f & (np.abs(ax - .0165 - .60 * np.maximum(0, .072 - y)) < px * .6) & (y < .070) & (y > .040)] -= .12      # 팔자주름
+    if not X.p.get("mouth"): X.put(f & (ax > .0145) & (ax < .0205) & (np.abs(y - .0462 - .45 * (ax - .0145)) < px * .6), "dark")      # 살짝 올라간 입꼬리
+    if not X.p.get("blink"): X.put(f & (np.abs(X.ex) < 1.1) & (X.ey < -.12 - .30 * X.lid + .22 * X.ex ** 2) & (X.ey > -.95), "skin"); L[f & (np.abs(X.ex) < 1) & (np.abs(X.ey + .16 + .28 * X.lid) < .13)] -= .14      # 웃느라 올라온 아랫눈꺼풀
 CAST = {
-    "fam_gran": dict(colors=C("d8a888", "a8a29c", "a8a0b4", "4a4658", "5a4a42", over="8a9a86", trim="8a9a86", **FOOD), top="tee", low="pants", over="apron", mane=perm_, face="round", fem=True, old=1, tall=.89, fat=1.05, sleeve="roll", neck=-.030, poke=.040, slope=.024, hunch=.05, seed=191),
+    "fam_gran": dict(print=granny, colors=C("dfb094", "b4aea8", "2c3e6a", "4a4658", "5a4a42", over="d9d6cc", trim="d9d6cc", petal="e6dfe0", pollen="d8a040", sprig="5f8a72", blush="dc9080", lash="4e3830", brow="a49a94", lip="bc6e66", **FOOD), top="shirt", low="pants", over="apron", mane=perm_, face="round", fem=True, old=1, tall=.89, fat=1.05, sleeve="roll", neck=-.030, poke=.040, slope=.024, hunch=.05, seed=191),
     "fam_mom": dict(colors=C("deaa88", "3a2a28", "c8b05a", "4a5468", "c8b8a0", over="7a9aa8", trim="d8e0dc", **FOOD), top="tee", low="pants", over="apron", hair="bun", fem=True, tall=.95, sleeve="roll", seed=192),
     "fam_dad": dict(colors=C("c08a64", "2a2428", "e6e4dc", "6a6a58", "4a4238", hat="d8b868", **FOOD), top="tee", low="pants", hat="cap", hair="short", fat=1.06, belly=.02, sleeve="roll", seed=193),
     "fam_girl": dict(colors=C("e8b494", "2c2226", "ecece6", "2c3858", "6a4a3a", **FOOD), top="tee", low="pants", hair="bob", fem=True, tall=.93, fat=.96, sleeve="short", hunch=.012, seed=194),
