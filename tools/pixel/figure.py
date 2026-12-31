@@ -67,12 +67,12 @@ def head(c, who, chin, face, look, L, fem, mouth):
     hw = .074 if fem else .080; F = V(math.sin(look), 0, math.cos(look)); up = unit(face(0, 1, 0) - face(0, 0, 0)); H = lambda x, y, z: face(x, y, z)
     c.part("head")
     c.loft(H(0, .30, 0), H(0, 1.0, -.004), [(0, .050, .066, .014), (.25, hw * .93, .086, .004), (.5, hw, .097, -.002), (.75, hw * .93, .092, -.006), (.92, hw * .62, .064, -.008), (1, .02, .02, -.01)], F, "skin")      # 머리통
-    j = 1. if fem else 1.14
-    c.rod(H(0, .075 if fem else .06, .064), H(0, .11, .060), .015 if fem else .022, .020 * j, "skin", .035)      # 턱끝
+    fine = fem or bool(who.get("glare")); j = 1. if fine else 1.14      # 나기는 턱이 가늘고 짧다
+    c.rod(H(0, (.075 if fem else .082) if fine else .06, .064 if not who.get("glare") else .068), H(0, .11, .060), .015 if fine else .022, .020 * j, "skin", .035)      # 턱끝
     for sx in (-1, 1):
-        c.rod(H(sx * .010, .09 if fem else .07, .056), H(sx * (.044 if fem else .056), .29, .004), .015 if fem else .019, .020 * j, "skin", .035); c.rod(H(sx * .034, .36, .056), H(sx * .046, .40, .036), .025, .026, "skin", .03)      # 턱선, 볼
+        c.rod(H(sx * .010, .09 if fine else .07, .056), H(sx * (.044 if fem else .049 if fine else .056), .29, .004), .015 if fine else .019, .020 * j, "skin", .035); c.rod(H(sx * .034, .36, .056), H(sx * .046, .40, .036), .025, .026, "skin", .03)      # 턱선, 볼
         c.rod(H(sx * (hw - .002), .36, -.004), H(sx * (hw + .004), .50, -.012), .010, .015, "skin", .006, flat=(np.cross(up, F), .7)); c.rod(H(sx * (hw + .013), .39, .002), H(sx * (hw + .016), .49, -.008), .0050, .0085, "skin", .004, cut=1)      # 귀와 귓속
-    c.rod(H(0, .15, .056), H(0, .31, .064), .029, .028, "skin", .03)
+    c.rod(H(0, .165 if fine else .15, .058), H(0, .31, .064), .026 if fine else .029, .028, "skin", .03)
     for sx in (-1, 1): c.rod(H(sx * .024, .475, .108), H(sx * .040, .47, .100), .013, .012, "skin", .018, cut=1)      # 눈두덩 밑
     c.rod(H(0, .50, .088), H(0, .345, .108), .0055 if fem else .0070, .0080 if fem else .0105, "skin", .018); c.rod(H(-.006, .335, .096), H(.006, .335, .096), .0070 if fem else .0088, .0070 if fem else .0088, "skin", .010)      # 코
     lip = .0 if mouth == 0 else (.010 if mouth == 1 else .018)

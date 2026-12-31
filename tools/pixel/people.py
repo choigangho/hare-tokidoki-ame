@@ -123,7 +123,7 @@ class Figure:
         if getattr(self, "soft", None) is not None: q, k = self.soft; lum[q] = np.where(lum[q] < .66, .66 - (.66 - lum[q]) * k, lum[q])      # 얼굴의 그늘은 옷보다 옅게
         yy = np.arange(H)[:, None]; lum -= .10 * np.clip((yy - H * .62) / (H * .4), 0, 1)
         if dither:      # 두 단 사이를 점무늬로 잇는다. 벽과 간판을 찍은 결과 같게
-            grid = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 15. - .5; lum = lum + np.tile(grid, (H // 4 + 1, W // 4 + 1))[:H, :W] * dither / 6.6
+            grid = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 15. - .5; g = np.tile(grid, (H // 4 + 1, W // 4 + 1))[:H, :W]; g = np.where(self.soft[0], g * .35, g) if getattr(self, "soft", None) is not None and H < 1000 else g; lum = lum + g * dither / 6.6
         step = np.clip(np.round(lum * 6.6 - .5), 0, 6).astype(int)
         e = np.zeros_like(on); e[1:] |= ~on[:-1]; e[:-1] |= ~on[1:]; e[:, 1:] |= ~on[:, :-1]; e[:, :-1] |= ~on[:, 1:]
         right = np.zeros_like(on); right[:, :-1] = ~on[:, 1:]; right[:-1] |= ~on[1:]
