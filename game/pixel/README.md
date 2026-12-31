@@ -40,7 +40,7 @@
 - 사람(`tools/pixel/people.py`): 뼈대에 옷과 머리를 입혀 동작과 방향마다 점으로 찍는다. 사람은 `CAST`, 동작은 `CLIPS` 에 한 줄씩. `.norm.png` 는 등불이 몸의 굴곡을 따라 닿게 하는 면의 방향이다.
 - 문 자리는 `Street.gd` 의 `DOORS`, 자기 파일이 있는 가게는 그 파일의 `DOOR`.
 - 손으로 고치기: `art/` 의 PNG 를 같은 크기로 고쳐 `hand/` 에 같은 이름으로 두면 그것을 먼저 쓴다. 빛나는 자리는 `이름.glow.png` (흰색일수록 밝음).
-- 찍기: `python3 tools/pixel/shoot.py`(가게마다 `FILM`·`WALK` 를 둔다). 직접 켤 때는 `-- --shots 폴더 front mouth deep back`, 영상은 `-- --film 폴더 enter|leave 처음장 끝장`(길은 `Film.gd`). `--rough` 는 굵은 도트, `--no-fog` 는 안개 없이, `--rain` 은 비를 내린다.
+- 찍기: `python3 tools/pixel/shoot.py`(가게마다 `FILM`·`WALK` 를 둔다). 직접 켤 때는 `-- --shots 폴더 front mouth deep back`, 영상은 `-- --film 폴더 enter|leave 처음장 끝장`(길은 `Film.gd`). 어귀 동상 곁을 지나는 길은 `statue`, 매끄럽게 찍으려면 `shoot.py film 폴더 statue --fps 30`. `--rough` 는 굵은 도트, `--no-fog` 는 안개 없이, `--rain` 은 비를 내린다.
 - 대사: `say.gdshader` 와 `Shop.gd` 의 `voice()`·`utter()`. 글자는 한국어이고, 그림은 `ramen.py` 의 `lines()`.
 - 움직이는 점: `steam`(김), `pane`(유리의 김과 물방울), `boil`(끓는 솥), `thread`(비), `Noren.gd`(문에 건 천).
 - 문에 건 천 `Noren.gd`: 폭마다 매듭을 매단 진짜 천. 늘어나거나 흐려지지 않고 머리·어깨·손에 걸려 접힌다. 다가서면 손이 폭을 걷고 고개를 숙이는데, 둘 다 걸어간 만큼만 움직인다. 천과 손의 그림은 `tools/pixel/cloth.py`.
@@ -76,7 +76,7 @@
 - 서쪽 문은 `Gate.gd` 의 세모 간판(원본 N296)이다. `RoofHyogo.gd` 의 `mouth()` 가 부르고, 동쪽 끝은 반달 문 그대로다.
 - 사용자가 준 사진과 같은 자리의 카메라: `--shots 폴더 --only=Umbrella,Ramen "user:-38.325,2.005,-2.985:-30.64,.615,-5.22:37.9:0:0:3"` 를 904x960 으로 찍는다.
 - 동상처럼 둥근 것은 그림판을 접지 않고 `tools/pixel/clay.py` 로 빚는다. `own/statue.py` 가 덩어리를 `art/*.clay` 로 남기면 `Clay.gd` 가 세우고 `clay.gdshader` 가 1/96 m 칸마다 색을 하나씩 고른다. 만드는 데 몇 초 걸린다(`draw.py statue`).
-- 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 주름과 머릿결을 겉면에 새긴다. 눈과 입은 높낮이로 새긴 뒤 `Field.ink` 로 어둡게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
+- 동상은 여러 각도의 사진으로 잰 자세다. `tools/pixel/statue_eyes.py` 에 사진마다의 카메라와 바깥선이 있고, `own/statue.py` 의 `trim` 이 그 바깥선에 맞춰 깎고 `scribe` 가 사진 위에 그은 옷 주름을 겉면에 새긴다. 얼굴은 `statue_face.py` 의 0.5mm 높낮이 그림에서 나오니 눈·코·입을 고칠 때는 거기만 만진다. 손은 블렌더 재단의 공식 인체 모형(Human Base Meshes v1.4.1, CC0)에서 여자 손을 떼어 뼈를 심은 `statue_hand.npz` 를 `statue_hand.py` 가 굽혀 앉힌다. 떼어 오는 법은 `hand_from_blender.py` 에 있다. `hands` 에 손목 자리, 손등 쪽, 손가락마다의 굽힘, 닿을 자리를 적는다. 목은 `neck`, 턱뼈는 `statue_face.shape` 의 `jaw` 다. 얼굴과 머리는 이제 사진에 맞추지 않고 우리 식으로 빚는다. 머릿결은 `head` 의 `way`(가르마에서 쪽으로 가는 흐름)와 `lock`(다발) 두 식에서만 나온다. 끝이 뾰족한 올은 점토 칸으로 못 빚어 `statue_hair.py` 가 얇은 띠로 따로 세운다. 귀는 손과 같은 공식 모형에서 `ear_from_blender.py` 로 떼어 왔다. 얼굴 뒤쪽과 목의 살은 `even_tone` 으로 밝기 단계 한가운데에 두어 얼룩지지 않게 한다(셰이더의 deep·carve 를 바꾸면 이 식의 수도 바꾼다). 살과 머리카락은 `skin` 배만큼 점을 잘게 찍는다. 사진은 비공개라 저장소에 없다. 바로 뒤와 밑바닥은 사진이 없어 짐작이다.
 - 클라우드에서 찍을 때는 `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` 처럼 있는 드라이버를 가리킨다. 없는 길을 적으면 말없이 OpenGL 로 바뀌어 땅이 하얗고 색이 틀어진다(로그의 `OpenGL 3` 으로 확인).
 - `village.json` 의 `west` 첫머리와 `sea` 끝은 대좌와 화분을 비켜 가게 손으로 고쳤다. `town_bake.py` 로 다시 구우면 이 두 곳을 또 고쳐야 한다.
 

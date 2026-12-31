@@ -1,11 +1,16 @@
 """상점가 어귀의 청동상(실물은 오노미치 혼도리 어귀의 하야시 후미코 상, 1984). 조리를 신고 쪼그려 앉아 왼손 집게손가락을 왼뺨에 대고,
 오른손은 왼 무릎 위에 얹었다. 오른쪽에 고리짝을 비스듬히 세우고 접은 양산을 기대 놓았다.
 몸의 앞이 x, 위가 y, 그 사람의 오른쪽이 z. 바닥은 y=0. 치수는 여러 방향의 사진에서 함께 풀어 쟀다(statue_eyes.py).
-주름과 머릿결은 사진 위에 그은 줄을 그 사진의 눈에서 겉면으로 쏘아 새긴다(scribe)."""
+옷 주름은 사진 위에 그은 줄을 그 사진의 눈에서 겉면으로 쏘아 새긴다(scribe)."""
+from pathlib import Path
 import numpy as np
-from clay import Field, A, join, save, spin
+from clay import Field, A, join, save, smin, smooth, spin
+import statue_face
+from statue_hair import Comb
+from statue_hand import pose
 from statue_eyes import ray, trim
 
+EAR = Path(__file__).parents[1] / "statue_ear.npz"
 CLOTH, SKIN, HAIR, WICKER, STRAP = 0, 1, 2, 3, 4
 
 
@@ -111,83 +116,142 @@ def feet():
     return f.mesh()
 
 
-FACE = A(.083, 1.014, .018), spin(yaw=-8, pitch=-9)
+FACE = A(.083, 1.014, .018), spin(yaw=-8, pitch=-9)      # 얼굴을 빚는 자리
+SEAT, SMALL = A(.035, 1.030, .016), .95      # 다 빚은 머리를 몸에 앉히는 자리와 크기. 목이 앞으로 빠지지 않게 어깨 위로 당긴다
+
+
+def seat(p):
+    """얼굴을 빚는 자리의 점을 몸에 앉힌 자리로 옮긴다"""
+    return SEAT + (np.asarray(p) - FACE[0]) * SMALL
+
+
+def even(f):
+    """골에 톱니 자국이 남지 않게 겉면을 한 번 고른다"""
+    for q in (0, 1, 2) * 2: f.d = (np.roll(f.d, 1, q) + np.roll(f.d, -1, q) + 2 * f.d) / 4
 
 
 def head():
-    f = Field((-.17, .73, -.16), (.27, 1.21, .19), .0025); f.now = f.lit = SKIN; c, t = FACE
+    f = Field((-.17, .73, -.16), (.27, 1.21, .19), .0019); f.now = f.lit = SKIN; c, t = FACE
     at = lambda x, y, z=0.: tuple(c + t @ A(x, y, z)); ball = lambda p, r, k, cut=False: f.ball(at(*p), r, k, t, cut); inv = lambda p: tuple(t.T @ (A(*p) - c))
-    f.limb([(-.045, .83, .0), (.000, .90, .006), (.040, .98, .018)], [.062, .052, .054], .02); f.limb([(.000, .90, .008), (.012, .82, .010), (.034, .755, .012)], [.050, .048, .034], .02)
-    # 얼굴: 갸름하고 매끈하다. 이마는 둥글고 뺨은 도톰하며 턱은 작다
-    ball((-.006, .032), (.114, .106, .092), .02); ball((.020, -.034), (.093, .096, .068), .05); ball((.082, -.084), (.026, .032, .034), .04); f.limb([at(.050, -.098), at(.093, -.104)], [.036, .0215], .04)
-    for s in (-1, 1): ball((.060, -.044, s * .031), (.043, .042, .032), .04)
-    def on(y, z, lift=0.):
-        """얼굴 앞에서 똑바로 들어가 살에 닿는 자리. lift 만큼 띄운다"""
-        x = np.linspace(.19, .02, 341); e = f.look(np.array([at(v, y, z) for v in x], np.float32)); return at(x[int(np.argmax(e < 0))] + lift, y, z)
-    # 코: 콧등은 가늘고 곧게 내려와 끝이 작다
-    top, tip = A(*on(.018, 0, -.0075)), A(*at(.1290, -.0385)); f.limb([tuple(top), tuple(top * .5 + tip * .5), tuple(tip)], [.0092, .0090, .0098], .010); ball((.1300, -.0430), (.0108, .0088, .0104), .010); [ball((.1190, -.0425, s * .0122), (.0118, .0072, .0074), .012) for s in (-1, 1)]
-    # 눈과 입은 살의 높낮이로 새긴다: 자리(y, z)마다 얼마나 솟고 꺼졌는지
-    g = np.meshgrid(*[f.low[k] + np.arange(f.d.shape[k], dtype=np.float32) * f.step - c[k] for k in range(3)], indexing="ij", sparse=True); x, y, z = [t[0, i] * g[0] + t[1, i] * g[1] + t[2, i] * g[2] for i in range(3)]; w = np.abs(z); h = np.zeros(f.d.shape, np.float32)
-    bump = lambda y0, z0, sy, sz: np.exp(-((y - y0) / sy) ** 2 - ((w - z0) / sz) ** 2); gate = lambda v: np.exp(-v ** 4); line = lambda at_, wide: np.exp(-((y - at_) / wide) ** 2)
-    h += -.0062 * bump(.007, .031, .0125, .0190) - .0026 * bump(.006, .0175, .0120, .0070) + .0058 * bump(-.0005, .0355, .0082, .0165) + .0016 * bump(.0100, .038, .0045, .0200)      # 눈자리와 눈알, 도톰한 눈두덩
-    e = (w - .0350) / .0205; lid = .0074 - .0074 * e * e - .0010 * e; h += gate(e) * (.0020 * line(lid + .0016, .0017) - .0048 * line(lid - .0020, .0018) - .0010 * line(lid + .0068, .0014) - .0007 * line(-.0068 + .0058 * e * e, .0014)) - .0030 * bump(.0004, .0350, .0036, .0036)
-    h += .0016 * gate((w - .037) / .023) * line(.0325 - .0060 * ((w - .032) / .025) ** 2, .0030)      # 눈썹
-    m = z / .0235; mouth = -.0832 + .0010 * np.cos(m * 4.) - .0012 * m * m; h += gate(m) * (-.0040 * line(mouth, .0016) + .0056 * line(mouth + .0050, .0036) * np.exp(-(z / .0180) ** 2) + .0060 * line(mouth - .0052 + .0012 * np.exp(-(z / .0045) ** 2), .0038) * np.exp(-(z / .0155) ** 2)) - .0024 * bump(-.1000, 0, .0042, .0150) - .0014 * bump(-.0650, 0, .0070, .0028) - .0016 * bump(-.0840, .0245, .0050, .0040) + .0020 * bump(-.0800, 0, .0160, .0260)
-    f.d -= np.where((x > .05) & (np.abs(f.d) < .03), h, 0)
-    ink = np.maximum.reduce([.92 * gate(e / .95) * line(lid - .0012, .0029), .88 * bump(.0004, .0345, .0052, .0056), .92 * gate(m) * line(mouth - .0006, .0026), .26 * gate((w - .037) / .023) * line(.0325 - .0060 * ((w - .032) / .025) ** 2, .0032)]); f.ink = np.where((x > .05) & (np.abs(f.d) < .02), ink, 0).astype(np.float32); del h, w, e, m, ink
-    # 머리: 이마 가운데에서 가른 가르마, 귀를 덮으며 물결쳐 뒤로 모이는 머리. 이마선은 둥근 아치다
-    f.now = HAIR
-    def shell(x, y, z):
-        p = [t[0, i] * (x - c[0]) + t[1, i] * (y - c[1]) + t[2, i] * (z - c[2]) for i in range(3)]; k = np.sqrt(((p[0] + .018) / .132) ** 2 + ((p[1] - .036) / .132) ** 2 + ((p[2] + .001) / .125) ** 2); d = (k - 1) * .128
-        low = -.034 - p[1]      # 아래는 귀 밑에서 끝난다
-        arch = 1 - ((np.abs(p[2] + .014 * np.clip(p[1] / .08, 0, 1)) / .090) ** 2.25 + np.abs((p[1] + .045) / .128) ** 2.25) ** (1 / 2.25); face = np.minimum(arch * .080, (p[0] - .050) * .8); d = d + .0060 * np.exp(-np.maximum(-arch, 0) / .16) * np.clip((p[0] - .02) / .05, 0, 1); r = .022; low = np.hypot(np.maximum(d + r, 0), np.maximum(low + r, 0)) + np.minimum(np.maximum(d, low) + r, 0) - r; return np.maximum(low, face)
-    a = c; f.lay(a - .17, a + .17, shell, .004)
-    # 가르마에서 귀로 물결쳐 넘어가는 다발. 이마선은 다발 끝이 들쭉날쭉하게 만든다
-    def wave(s, u, side, end, r):
-        """u 는 가르마를 따라 앞(0)에서 정수리(1)까지, side 는 옆에서 얼마나 앞에 놓이나, end 는 끝나는 높이"""
-        a = A(.092 - .100 * u, .098 + .050 * u - .02 * u * u, -.012 + .004 * s); b = A(side, end, s * .110); pts = []
-        for v in np.linspace(0, 1, 11):
-            q = a * (1 - v) + b * v + A(.030 * (1 - u) * np.sin(np.pi * v), .040 * np.sin(np.pi * v) + .007 * np.sin(v * 13 + u * 5), s * .035 * np.sin(np.pi * v)); m = A(-.018, .036, -.001); e = (q - m) / A(.132, .132, .125); pts.append(at(*(m + (q - m) / np.linalg.norm(e) * .955)))
-        f.limb(pts, list(np.interp(np.linspace(0, 1, 11), [0, .2, .8, 1], [r * .6, r, r, r * .7])), .004)
+    neck(f, .003)
+    # 얼굴은 face() 가 따로 촘촘히 빚는다. 여기서는 머리카락 밑을 메울 살만 조금 안쪽에 둔다
+    ball((-.010, .030), (.088, .096, .072), .02); f.lay(c - .17, c + .17, statue_face.shape(c, t, .0075), .025)
+    # 머리: 얇은 가르마에서 물결치며 옆으로 흘러 귀를 살짝 덮고, 목덜미의 낮은 쪽머리로 모인다. 결은 한 흐름(way)으로만 간다
+    f.now = HAIR; m = A(-.017, .030, 0); wide = A(.117, .114, .098); knot = A(-.128, -.008, -.004); b = (knot - m) / np.linalg.norm(knot - m); up = A(0, 1, 0) - b * b[1]; up /= np.linalg.norm(up); side = np.cross(up, b); side *= np.sign(side[2])
+    local = lambda x, y, z: np.broadcast_arrays(*[t[0, i] * (x - c[0]) + t[1, i] * (y - c[1]) + t[2, i] * (z - c[2]) for i in range(3)])
+    skin = statue_face.shape(c, t)
+    def way(p):
+        """쪽에서 잰 각 rho 와, 한 올을 따라 바뀌지 않는 값 v, 가르마에서 벗어난 각 w"""
+        q = [(p[i] - m[i]) / wide[i] for i in range(3)]; n = np.sqrt(sum(e * e for e in q)) + 1e-6; dot = lambda a: sum(e * k for e, k in zip(q, a)) / n
+        rho = np.arccos(np.clip(dot(b), -1, 1)); w = np.arctan2(dot(side), dot(up)) + .26 * np.clip((rho - .8) / 1.2, 0, 1); s = np.where(w < 0, -1., 1.) * np.clip((rho - .8) / .5, 0, 1); v = np.abs(w) + 1.15 * np.clip((rho - .8) / 1.4, 0, 1.4) ** 1.5 + .075 * np.sin(rho * 6.5 + s * .7 + np.abs(w) * 1.2); return n, rho, v, np.abs(w), s
+    def lock(v, rho, s):
+        """다발의 솟음 -1~1. 굵고 가는 다발이 섞이고 군데군데 갈라진다"""
+        g = v * 5.2 + .8 * np.sin(v * 3.1 + s) + .35 * np.sin(rho * 2.6 + v * 4 + s * 2); big = 1 - 2 * np.abs(np.sin(g * np.pi / 2 + .4)) ** 3; a = g * 4 + .5 * np.sin(rho * 3 + g); return .80 * big + .20 * np.sin(a * np.pi) * np.clip(.6 + .4 * np.sin(g * 1.7 + rho * 2), 0, 1)
+    def hair(x, y, z):
+        p = local(x, y, z); n, rho, v, w, s = way(p); tuft = lock(v, rho, s)
+        k1 = np.sqrt(sum(((p[i] - m[i]) / wide[i] ** 2) ** 2 for i in range(3))) + 1e-6; scalp = n * (n - 1) / k1
+        puff = (np.sqrt(((p[0] - .002) / .054) ** 2 + ((p[1] + .012) / .052) ** 2 + ((np.abs(p[2]) - .068) / .031) ** 2) - 1) * .031; scalp = smin(scalp, puff, .03)      # 귀를 덮은 볼륨
+        # 이마선: 가르마 끝에서 살짝 내려온 뒤 관자놀이로 비스듬히 흐른다. 다발 끝마다 들쭉날쭉하다
+        k2 = .020 * np.clip((p[1] - .02) / .08, 0, 1); zz = np.abs(p[2] + k2 * np.clip(1 - np.abs(p[2]) / .076, 0, 1)) / .076; edge = np.hypot(zz, np.maximum(p[1] + .02, 0) / .110) - 1; edge = np.where(p[1] < -.02, zz - 1, edge) * .088 + .0016 * tuft - .0035 * np.exp(-(w / .10) ** 2); edge = np.minimum(edge, .058 + .9 * np.maximum(p[1] + .015, 0) + .35 * np.minimum(p[1] + .015, 0) - p[0] + .0016 * tuft)
+        thick = .0036 + .0090 * (1 - np.exp(-np.maximum(edge, 0) / .017)); gap = np.where(skin(x, y, z) > 0, 1e3, 0).astype(np.float32)      # 얼굴 살에서 떨어진 참 거리(칸)
+        for q in range(3): gap = np.minimum.reduce([np.roll(gap, e, q) + e * e for e in range(-12, 13)])
+        gap = (np.sqrt(np.minimum(gap, 150)) - .5) * f.step
+        for q in (0, 1, 2) * 3: gap = (np.roll(gap, 1, q) + np.roll(gap, -1, q) + gap) / 3
+        d = smin(scalp, np.maximum(gap - thick, scalp - .021 * np.clip((p[0] - .014) / .050, 0, 1) ** .8), .016)
+        d = d - .0036 * tuft * np.clip(.15 + edge / .016, 0, 1) - .0030 * np.sin(rho * 6.5 + s * .7 + w * 1.2) + .0045 * np.exp(-(w / .035) ** 2) * np.clip((rho - 1.1) / .4, 0, 1)
+        low = (-.060 + .16 * np.clip(-p[0], 0, .1) + .30 * np.clip(p[0] - .020, 0, .05) - p[1]) + .005 * tuft + .024 * np.exp(-((p[0] - .008) / .024) ** 2); r = .028; d = np.hypot(np.maximum(d + r, 0), np.maximum(low + r, 0)) + np.minimum(np.maximum(d, low) + r, 0) - r
+        return np.maximum(d, np.where(p[0] > .0, -edge * .8, -1.))
+    f.lay(c - .18, c + .18, hair, .0015)
+    def roll(x, y, z):
+        """쪽머리: 한 바퀴 감아 넣은 물결"""
+        p = local(x, y, z); q = [p[i] - knot[i] for i in range(3)]; o, h, l = [sum(e * k for e, k in zip(q, a)) for a in (b, up, side)]; r = np.hypot(h, l); n = np.sqrt((o / .040) ** 2 + (h / .046) ** 2 + (l / .052) ** 2); g = 2 * np.arctan2(h, l) + r * 150
+        return (n - 1) * .043 - .0032 * (1 - 2 * np.abs(np.sin(g / 2)) ** 5) - .0011 * np.sin(g * 4) + .006 * np.exp(-(r / .008) ** 2)
+    e = c + t @ knot; f.lay(e - .07, e + .07, roll, .004)
+    f.limb([at(-.030, -.020, 0), at(-.085, -.040, 0)], [.060, .040], .02)
+    even(f); far = lambda q: np.minimum(f.look(q), skin(q[:, 0], q[:, 1], q[:, 2])); comb = Comb(far, way, FACE, HAIR); dice = comb.dice
+    # 이마선: 살에서 돋아 머릿결로 들어가는 가는 올. 시작하는 자리가 조금씩 달라 끝선이 날렵하다
+    K = 300; a = np.linspace(-1.42, 1.42, K) + dice.uniform(-.01, .01, K); inner = 1 - dice.uniform(-.02, .075, K); y = -.02 + .110 * np.cos(a) * inner; z = .076 * np.sin(a) * inner; z = z - .020 * np.clip((y - .02) / .08, 0, 1) * np.clip(1 - np.abs(z) / .076, 0, 1)
+    def front(y, z):
+        x = np.linspace(.135, -.02, 160); e = np.stack([far(c + np.stack([np.full(len(y), u), y, z], 1) @ t.T) for u in x], 1); return c + np.stack([x[np.argmax(e < .001, 1)], y, z], 1) @ t.T
+    hairs = [comb.comb(front(y, z), dice.uniform(.035, .095, K), dice.uniform(.0007, .0013, K), .0010, f.look)]
+    # 머리 전체를 덮는 긴 올
+    K = 260; q = dice.normal(size=(K, 3)); q[:, 0] -= .25; q[:, 1] = np.abs(q[:, 1]) * 1.1 - .25; q /= np.linalg.norm(q, axis=1, keepdims=True); q = c + (m + q * wide * 1.03) @ t.T; q = comb.sit(comb.sit(q, .0003), .0003); q = q[f.kind[tuple(np.clip(np.round((q - comb.out(q) * .003 - f.low) / f.step).astype(int), 0, f.n - 1).T)] == HAIR]; q = q[np.linalg.norm(q - e, axis=1) > .062]
+    hairs.append(comb.comb(q, dice.uniform(.05, .12, len(q)), dice.uniform(.0006, .0011, len(q)), .0009, f.look))
+    # 귀 앞과 목덜미로 흘러내린 잔머리
     for s in (-1, 1):
-        for u, side, end, r in ((0, .066, .004, .0120), (.10, .052, -.030, .0125), (.24, .034, -.020, .0120), (.40, .012, -.030, .0125), (.58, -.014, -.020, .0125), (.78, -.042, -.026, .0130), (1., -.070, -.020, .0130)): wave(s, u, side, end, r)
-        for q, r in (([(.062, .022, .094), (.064, .002, .099), (.054, -.018, .100), (.044, -.012, .104)], .0095), ([(.046, .004, .101), (.046, -.026, .103), (.034, -.044, .098), (.022, -.036, .101)], .0115), ([(.026, -.002, .104), (.018, -.036, .104), (.002, -.054, .096), (-.012, -.044, .097)], .0130), ([(.004, -.020, .104), (-.010, -.048, .102), (-.034, -.062, .088), (-.050, -.050, .084)], .0130)):
-            f.limb([at(a, b, s * w) for a, b, w in q], [r * .8, r, r, r * .6], .007)      # 귀를 덮고 끝이 말린 머리
-    for s in (-1, 1): f.limb([at(.040, .030, s * .092), at(.030, -.010, s * .098), at(.018, -.040, s * .092), at(.002, -.058, s * .084)], [.012, .018, .018, .012], .008); f.limb([at(-.010, -.030, s * .094), at(-.050, -.050, s * .078), at(-.100, -.040, s * .045)], [.030, .032, .030], .03)
-    bun = inv((-.060, 1.030, -.012)); ball(bun, (.056, .062, .068), .012)
-    trim(f, "onbj", .006, above=.89)
-    # 이마선에서 뒤로 빗어 넘긴 골. 이마를 두른 테가 두건처럼 매끈해지지 않게 한다
-    for s in (-1, 1):
-        for k, v in enumerate(np.linspace(.10, 1.50, 10) + .05 * np.sin(np.arange(10) * 2.4)):
-            pts = []
-            for rho in np.linspace(1.0, 1.42 if s > 0 else 1.24, 7):
-                a = v + (rho - 1) * (.95 - .35 * v) + .05 * np.sin(rho * 14 + k); y, z = -.045 + .128 * rho * np.cos(a), s * .090 * rho * np.sin(a); x = np.linspace(.16, -.04, 301); e = f.look(np.array([at(u, y, z) for u in x], np.float32)); m = int(np.argmax(e < 0)); p = A(*at(x[m], y, z))
-                if e[m] < 0 and f.kind[tuple(np.round((p - f.low) / f.step).astype(int))] == HAIR: pts.append(tuple(p))
-            if len(pts) > 2: f.folds(pts, None, 1, (.0060, .0046, .0052)[k % 3], (.0046, .0036, .0054)[k % 3])
-    # 머릿결은 사진에서: 왼쪽 앞(k), 오른쪽(U), 왼쪽 뒤(n)
-    a, w = .0066, .0046
-    scribe(f, "k", (0, 0, 1.), [(.011, .006, [(700, 262), (800, 190), (950, 130), (1010, 98)]), (a, w, [(725, 275), (860, 370), (970, 383), (1060, 365)]), (a, w, [(770, 240), (900, 312), (1010, 355), (1120, 370)]), (a, w, [(850, 192), (1000, 270), (1200, 342)]), (a, w, [(905, 170), (1050, 222), (1215, 300)]), (a, w, [(965, 145), (1130, 205), (1290, 300)]), (a, w, [(1040, 112), (1200, 172), (1390, 262), (1478, 370)]), (a, w, [(1060, 80), (1230, 102), (1400, 192)]),
-        (a, w, [(690, 300), (760, 420), (870, 452), (960, 455)]), (a, w, [(705, 345), (745, 430), (825, 470)]), (a, w, [(1080, 462), (1200, 402), (1310, 422), (1440, 500)]), (a, w, [(980, 520), (1130, 520), (1250, 582), (1310, 672)]), (a, w, [(1010, 600), (1150, 592), (1250, 662)]), (a, w, [(1190, 490), (1330, 520), (1420, 592)]), (a, w, [(1010, 652), (1060, 740), (1150, 800), (1205, 828)]), (a, w, [(1040, 690), (1130, 742), (1200, 772)]), (a, w, [(1230, 700), (1320, 700), (1390, 650)]),
-        (a, w, [(640, 262), (560, 292), (455, 372)]), (a, w, [(690, 232), (590, 182), (520, 222), (462, 300)]), (a, w, [(765, 192), (655, 122), (565, 135)]), (a, w, [(905, 130), (785, 52), (700, 20)]), (a, w, [(400, 420), (410, 480), (430, 530)])], HAIR)
-    scribe(f, "U", U1, [(a, w, [(885, 250), (800, 232), (705, 300)]), (a, w, [(940, 242), (850, 292), (765, 332), (695, 312)]), (a, w, [(900, 172), (785, 190), (690, 232)]), (a, w, [(840, 155), (745, 180), (685, 222)]), (a, w, [(920, 200), (820, 212), (720, 262)]), (a, w, [(880, 285), (800, 320), (745, 360)]), (a, w, [(850, 310), (800, 350), (770, 385)]), (a, w, [(690, 225), (655, 260), (650, 305)]), (a, w, [(710, 250), (680, 280), (690, 325)])], HAIR)
-    scribe(f, "n", N1, [(a, w, [(522, 112), (600, 92), (692, 112)]), (a, w, [(532, 142), (620, 128), (700, 150)]), (a, w, [(560, 172), (640, 168), (702, 190)]), (a, w, [(605, 60), (680, 85), (720, 102)]), (a, w, [(570, 78), (650, 95), (705, 125)]), (a, w, [(725, 102), (760, 130), (762, 182)]), (a, w, [(712, 132), (745, 162), (740, 202)]), (.008, .010, [(712, 100), (702, 150), (706, 205)])], HAIR)
-    return f.mesh()
+        hairs.append(comb.lock([(.040, .012, s * .083), (.047, -.026, s * .0865), (.042, -.058, s * .081), (.037, -.082, s * .073), (.045, -.108, s * .063)], 9, .0012, .0030, (.5, 0, s)))
+        hairs.append(comb.lock([(-.014, -.038, s * .084), (-.020, -.062, s * .076), (-.028, -.082, s * .066), (-.024, -.100, s * .060)], 6, .0010, .0028, (.1, 0, s)))
+        hairs.append(comb.lock([(-.060, -.036, s * .058), (-.066, -.058, s * .054), (-.060, -.080, s * .050), (-.066, -.098, s * .046)], 6, .0009, .0034, (-.5, 0, s)))
+        # 귀 밑을 지나 쪽으로 넘어가는 끝선: 짧은 올이 비스듬히 빠져나온다
+        for x in np.linspace(.034, -.048, 8) + dice.uniform(-.004, .004, 8):
+            if abs(x - .014) < .019: continue      # 귀는 비워 둔다
+            go = dice.uniform(.8, 1.3); q = np.array([(x + .012, -.034, s * .090), (x, -.046, s * .086), (x - .012 * go, -.056 - .003 * go, s * .080), (x - .028 * go, -.060 - .008 * go, s * .074)]); q[:3] = (comb.sit(comb.sit(c + q[:3] @ t.T, .0006), .0006) - c) @ t; q[3, 2] = q[2, 2] - s * .003
+            hairs.append(comb.lock([tuple(e) for e in q], 5, .0010, .0020, (0, -.2, s)))
+    body = f.mesh(); plain(body); q = (body[0] - c) @ t; over = np.exp(-((q[:, 0] - .008) / .034) ** 2 - ((q[:, 1] + .034) / .017) ** 2) * (np.abs(q[:, 2]) > .05) * (np.round(body[3][:, 2] * 255) == HAIR)
+    body[3][:, 1] += (np.minimum(body[3][:, 1], .42) - body[3][:, 1]) * np.minimum(over * 1.5, 1)      # 귀 위로 말려 드는 머리끝은 그늘지게
+    at, *rest = join([body, face(f), ear(-1), ear(1)] + hairs); return seat(at).astype(np.float32), *rest
+
+
+def even_tone(nrm, tone):
+    """살의 밝기 단계(여섯 칸) 한가운데에 머물게 하는 (그늘, 볼록함). 하늘 쪽을 볼수록 밝아지는 몫을 미리 빼서 단계 끝에서 얼룩지지 않는다"""
+    want = tone - .10 * nrm[:, 1]; open_ = np.maximum((want + .236) / 1.181, .77); return open_, .5 + (want + .236 - open_ * 1.181) / .76      # 뒤의 수는 clay.gdshader 의 식에 Plaza.gd 의 deep .40, carve .76 을 넣은 값
+
+
+THROAT = 4 / 6      # 턱 밑과 목은 얼굴보다 한 단계 어둡다. 갈리는 선은 턱선에만 온다
+
+
+def plain(m):
+    """머리카락 밑으로 보이는 살(목덜미, 귀 뒤)을 목과 같은 밝기로 고르게 칠한다"""
+    skin = np.round(m[3][:, 2] * 255) == SKIN; m[3][skin, 0], m[3][skin, 1] = even_tone(m[1][skin], THROAT)
+
+
+def ear(s):
+    """귀. 블렌더 재단의 공식 모형(ear_from_blender.py)을 머리카락 밑으로 윗부분만 가려지게 앉힌다. s 는 -1 왼쪽, 1 오른쪽"""
+    d = np.load(EAR); at, faces = d["at"].astype(float), d["faces"].astype(int); n = np.zeros_like(at); g = np.cross(at[faces[:, 1]] - at[faces[:, 0]], at[faces[:, 2]] - at[faces[:, 0]])
+    for k in range(3): np.add.at(n, faces[:, k], g)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    close = [((at[q, None] - at[None]) ** 2).sum(2) for q in np.array_split(np.arange(len(at)), 12)]; rim = np.concatenate([at[q, 2] - np.where(e < .009 ** 2, at[None, :, 2], 9).min(1) for q, e in zip(np.array_split(np.arange(len(at)), 12), close)])
+    deep = np.clip((rim - .0035) / .004, 0, 1) * (n[:, 2] < .2); deep = np.concatenate([(np.exp(-e / .0022 ** 2) * deep).sum(1) / np.exp(-e / .0022 ** 2).sum(1) for e in close]); deep = np.clip((deep - .40) / .10, 0, 1)      # 귓바퀴 안쪽의 우묵한 자리. 자잘한 얼룩 대신 한 덩어리로 모은다
+    c, t = FACE; turn = A(1, 1, -s); nrm = (n * turn) @ t.T; col = np.stack([*even_tone(nrm, 5 / 6 - deep / 6), np.full(len(at), SKIN / 255.)], 1)
+    return (c + (A(.013, -.046, s * .081) + at * turn) @ t.T).astype(np.float32), nrm.astype(np.float32), faces[:, ::-1] if s < 0 else faces, col.astype(np.float32)
+
+
+def neck(f, thin=0.):
+    """목: 가늘고 둥근 목이 옷깃에서 비스듬히 올라와 귀 밑으로 들어간다. 앞은 쇄골 사이로 내려가 가슴으로 이어지고, 귀 뒤에서 쇄골로 힘줄이 옅게 선다. 점은 몸에 앉힌 자리로 적는다"""
+    put = lambda pts, r, k: f.limb([FACE[0] + (A(*p) - SEAT) / SMALL for p in pts], [(e - thin) / SMALL for e in r], k)
+    put([(-.048, .825, .0), (-.012, .885, .006), (.026, .950, .013)], [.056, .049, .050], .02)
+    put([(.022, .870, .010), (.018, .820, .010), (.030, .755, .010)], [.030, .034, .036], .022)
+    for s in (-1, 1): put([(.036, .945, .013 + s * .046), (.026, .880, .011 + s * .031), (.042, .815, .010 + s * .011)], [.010, .007, .006], .020)
+    c, t = FACE
+    for s in (-1, 1): f.limb([c + t @ A(.002, -.030, s * .062), c + t @ A(-.004, -.074, s * .048)], [.014 - thin, .011 - thin], .018)      # 귀 뒤의 뼈. 턱과 목 사이가 비지 않게 메운다
+
+
+def face(hair):
+    """얼굴 앞면. 눈꺼풀과 입술이 살도록 머리카락보다 촘촘한 칸으로 빚는다. 그늘은 머리카락까지 든 hair 에서 읽는다"""
+    c, t = FACE; f = Field(c + A(-.17, -.270, -.112), c + A(.165, .108, .112), .0017); f.now = f.lit = SKIN; neck(f); f.lay(f.low, f.low + f.n * f.step, statue_face.shape(c, t), .016)
+    at, nrm, faces, col = f.mesh(); p = (at - c) @ t; y, z = p[:, 1], p[:, 2]
+    high = hair.low + (hair.n - 2) * hair.step; shade = sum(np.where(((at + nrm * q) > high).any(1), 1, np.clip((hair.look(at + nrm * q) + .0075) / q * 1.12, 0, 1)) for q in (.022, .040, .062)) / 3; ink = statue_face.read(statue_face.INK, y, z)
+    # 그늘은 3mm 칸으로 모아 부드럽게 편다. 그대로 쓰면 뺨에 잔금이 간다
+    a, b = np.clip(((y + .160) / .003).astype(int), 0, 99), np.clip(((z + .12) / .003).astype(int), 0, 79); total, count = np.zeros((100, 80)), np.zeros((100, 80)); front = ((nrm @ t)[:, 0] > .15) + 1e-6; np.add.at(total, (a, b), shade * front); np.add.at(count, (a, b), front)
+    total, count = statue_face.soft(total, 11), statue_face.soft(count, 11); shade = (total / np.maximum(count, 1e-6))[a, b]
+    throat = Field(f.low, f.low + f.n * f.step, .004); neck(throat); under = np.clip((statue_face.shape(c, t)(at[:, 0], at[:, 1], at[:, 2]) - throat.look(at)) / .003 + .5, 0, 1); side = np.clip((.080 - p[:, 0]) / .030, 0, 1)
+    # 볼에 얼룩이 지지 않게 얼굴은 고르게 밝히고, 볼 뒤쪽과 목은 한 단계에 머물게 한다
+    bump = statue_face.read(statue_face.BUMP, y, z); light = np.maximum(.28 + .62 * shade, .86); (o1, b1), (o2, b2) = even_tone(nrm, 5 / 6), even_tone(nrm, THROAT); mix = lambda u, v, k: u * (1 - k) + v * k
+    col[:, 0] = mix(mix(light, o1, side), o2, under) * (1 - ink * (1 - under)); col[:, 1] = mix(mix(bump, b1, side), b2, under)
+    return at, nrm, faces, col
 
 
 def hands():
-    f = Field((.02, .39, -.24), (.27, .97, .14), .0040); f.now = f.lit = SKIN; hook = lambda pts, r: f.limb(pts, r, .003)
-    # 왼손: 손등이 바깥을 보고, 집게손가락만 세워 왼뺨에 댔다. 나머지는 가볍게 말아 쥐었다
-    f.limb([(.118, .610, -.150), (.148, .700, -.112), (.166, .765, -.088)], [.036, .029, .026], .01); f.limb([(.166, .765, -.088), (.178, .805, -.082), (.184, .838, -.086)], [.023, .025, .019], .014)
-    f.ball((.188, .815, -.066), (.018, .034, .023), .014)
-    hook([(.190, .848, -.097), (.196, .892, -.081), (.186, .930, -.055)], [.0120, .0104, .0080])
-    for p in ([(.196, .856, -.080), (.226, .884, -.052), (.216, .866, -.010)], [(.200, .838, -.066), (.230, .856, -.034), (.212, .832, -.008)], [(.200, .815, -.056), (.226, .834, -.028), (.206, .806, -.020)]): hook(p, [.0116, .0106, .0082])
-    f.limb([(.170, .800, -.062), (.182, .830, -.036), (.186, .858, -.022)], [.0150, .0130, .0100], .004)
-    # 오른손: 소맷부리에서 나와 왼 무릎 위에 손가락을 펴서 얹었다
-    f.limb([(.075, .492, .130), (.128, .485, .060), (.158, .484, .000)], [.036, .029, .027], .01); f.limb([(.158, .484, .000), (.176, .476, -.062)], [.029, .030], .012, flat=(1., 1.35, 1.))
-    for k, (x, tip) in enumerate((((.198), (.236, .425, -.098)), ((.186), (.222, .424, -.140)), ((.172), (.202, .427, -.160)), ((.156), (.178, .438, -.166)))):
-        a, b = A(x, .478, -.074 - .006 * k), A(*tip); hook([tuple(a), tuple(a * .5 + b * .5 + A(.002, .013, 0)), tuple(b)], [.0122, .0108, .0084])
-    f.limb([(.180, .478, -.010), (.212, .458, -.034), (.226, .444, -.058)], [.0160, .0132, .0104], .005)
-    return f.mesh()
+    """손 모형을 뼈로 굽혀 앉힌다. 왼손은 집게손가락을 왼뺨에, 엄지를 턱 밑에 가볍게 대고, 오른손은 왼 무릎 위에 얹었다"""
+    left = pose("Left", .87, seat((.1982, .8159, -.0683)), (-.053, .998, -.013), (.072, -.010, -.997), [(0, 0, 0, 0), (0, 42, 52, 30), (-2, 50, 56, 30), (-6, 55, 52, 28)], {"Index": seat((.1533, .9734, -.0473))}, seat((.1506, .9044, -.008)), (.163, .655, -.121))
+    right = pose("Right", .87, (.152, .475, .002), (.36, .03, -.93), (.42, .90, .20), [(-3, 36, 26, 14), (0, 31, 28, 16), (4, 23, 25, 15), (9, 14, 20, 11)], {}, (-.062, -.034, -.121), (.060, .492, .150))
+    return join([left.mesh(SKIN), right.mesh(SKIN)])
+
+
+def touch(m, hand, wide=.0065):
+    """손이 닿거나 스치는 자리에 옅은 그늘을 넣어 손가락이 무릎에서 떨어져 보이게 한다"""
+    at, col = m[0], m[3]; hand = hand[::4]; pick = np.flatnonzero(((at > hand.min(0) - wide) & (at < hand.max(0) + wide)).all(1) & (col[:, 0] > .45))
+    for q in np.array_split(pick, max(len(pick) // 2000, 1)): d = np.sqrt(((at[q, None] - hand[None]) ** 2).sum(2).min(1)); col[q, 0] -= .13 * np.clip(1 - d / wide, 0, 1) * np.clip((col[q, 0] - .5) / .3, 0, 1)
 
 
 def luggage():
@@ -243,4 +307,6 @@ def shore():
 
 
 def draw():
-    save("st_traveler", join([body(), feet(), head(), hands(), luggage()])); save("st_shore", shore())
+    h, rest = hands(), [body(), feet(), head(), luggage()]
+    touch(rest[0], h[0])
+    save("st_traveler", join([*rest, h])); save("st_shore", shore())

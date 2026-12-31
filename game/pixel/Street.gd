@@ -154,7 +154,11 @@ func _ready() -> void:
 	grain(fine)
 	look("front")
 	var args := OS.get_cmdline_user_args()
-	if "--shots" in args or "--film" in args:
+	if "--reel" in args:
+		parade = true
+		await load("res://pixel/Reel.gd").new().play(self,args)
+		OS.kill(OS.get_process_id())
+	elif "--shots" in args or "--film" in args:
 		parade = true
 		record(args)
 	else:
@@ -700,7 +704,7 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 
 # 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
 # 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
-var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots")
+var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel")
 var brought := {}
 var fetching := {}      # 동작 이름과 읽는 일의 번호
 var parcel := {}        # 뒤쪽 실이 두고 간 그림
@@ -1005,7 +1009,7 @@ func record(args: PackedStringArray) -> void:
 	var folder := args[k+1]
 	if film:
 		var tape: GDScript = load("res://pixel/Film.gd")
-		await tape.new().play(self,folder,args[k+2],int(args[k+3]),int(args[k+4]),int(args[k+5]) if args.size()>k+5 else 1)
+		await tape.new().play(self,folder,args[k+2],int(args[k+3]),int(args[k+4]),int(args[k+5]) if args.size()>k+5 and args[k+5].is_valid_int() else 1)
 	else:
 		for title: String in args.slice(k+2):
 			if title.begins_with("--"):
