@@ -201,12 +201,8 @@ def body(yaw, t, who, pose):
         c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * (1.10 - .10 * who.get("soft", 0)) + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
     if who["top"] == "camp":
         lo = hip + V(0, -.075, 0); q = lambda y: (y + .075) / (.46 * k + .12)
-        c.loft(lo, topy, [(0, w * 1.12 + .014, d * 1.22 + .016 + spread * .3), (q(.05), w * 1.10 + .010, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)
+        c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)
         c.rod(hip + spine * .30 * k + out(0, 0, d * 1.12 + .016), neck + out(0, .02, .060), .004, .040, "skin", .004, cut=1, flat=(fore, .8))
-        for sx in (-1, 1):      # 겨드랑이에서 허리로, 등 가운데로 당겨진 주름
-            for a_, b_, q in (((.125, .33), (.055, .24), .010), ((.122, .27), (.045, .15), .011), ((.118, .10), (.030, .055), .011), ((.105, .17), (.020, .12), .009)):
-                for z_ in (-1, 1): e = lambda v_, o_: hip + spine * v_[1] * k + out(sx * v_[0] * w / .15, 0, z_ * (math.sqrt(max(0, 1 - (v_[0] / .172) ** 2)) * d * np.interp(v_[1], [0, .16, .3], [1.2, 1.07, 1.12]) + .004 - o_)); c.rod(e(a_, .002), e(b_, .003), q, q * .6, "top", .016)
-        for y_, x_ in ((-.02, .05), (.03, -.03), (.075, .04)): e = hip + spine * y_ + out(x_, 0, -(d * 1.16 + .004)); c.rod(e + V(-.045, .012, .004), e + V(.045, -.010, .004), .010, .008, "top", .018)
     else: trunk(-.024 if who.get("wear") and not over else 0, "top")
     if fem:
         for sx in (-1, 1): c.rod(hip + spine * .285 * k + out(sx * .046, 0, d * .72), hip + spine * .30 * k + out(sx * .046, 0, d * (.72 if not coat else .62)), .050 - .008 * coat - .012 * (over == "apron"), .044 - .008 * coat - .012 * (over == "apron"), "top", .045)
@@ -307,7 +303,7 @@ def body(yaw, t, who, pose):
             mid = (sh + hd) / 2; far = el - mid; far = far / (np.linalg.norm(far) + 1e-6); hd = hd + (V(*go[1]) - hd) * go[0]; el, hd = bend(sh, hd, .285 * k, .25 * k, far + (unit(V(*go[2])) - far) * go[0])
         arms_at[i] += (sh,); ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.) * who.get("arm", 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
-            m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.20, ru * 1.20), (.10, ru * 1.17, ru * 1.17), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
+            m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.29, ru * 1.29), (.14, ru * 1.20, ru * 1.20), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
             c.part("arm"); c.rod(m - v * .03, el, ru * .84, .0365, "skin"); q = el + (hd - el) * .34; c.rod(el, q, .0365, .0355, "skin", .002); c.rod(q, hd - u * .004, .0355, .0225, "skin", .002)      # 팔꿈치에서 조금 도톰했다가 손목으로 곧게 가늘어진다
         else: c.rod(sh, el, ru * 1.05, ru * .86, top, amp=.005, freq=18, seed=11 + i + seed)
         fold = unit(u - v) if np.linalg.norm(u - v) > .2 else V(0, 0, 1)
@@ -345,7 +341,7 @@ def body(yaw, t, who, pose):
     on = m >= 0
     own = sh > 5; tone = np.where(own, sh - 10, 0); sh = np.where(own, 0, sh)      # 나기의 머리는 밝기를 따로 받아 끝에서 그 그림의 색으로 칠한다
     f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * .55 + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
-    frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
+    frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem, wide=w)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
     for i, name in enumerate(c.mats): f.m[mm == i] = f.mat(name)
     f.k = 1
@@ -434,6 +430,13 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
     def line(k, v, at, deep=.13, lit=.05, w=.62):      # 솔기: 어두운 금과 그 아래 밝은 턱
         q = np.abs(v - at); L[k & (q < px * w)] -= deep; L[k & (np.abs(v - at + px * 1.3) < px * w)] += lit
     def stitch(k, v, at, run, step=.0085): L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 < .58)] += .12; L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 >= .58)] -= .07
+    def drape(k, r, sides):
+        """몸통의 천이 완만하게 꺼지고 부푼 자리. 금을 긋지 않고 넓은 명암만 옅게 깐다(가는 선은 베인 자국처럼 보인다: 사용자 2026-12-31). 어깨가 앞으로 나간 쪽이 조금 더 짙다"""
+        s = max(-1., min(1., p.get("twist", 0.) / .13)); x, y = bx / r, by + .004 * s; hump = lambda x0, y0, w, h, tilt=0.: np.exp(-((x - x0 - .006 * s) / w) ** 2 - ((y - y0 - tilt * (x - x0)) / h) ** 2); v = np.zeros((H, W))
+        for x0, y0, w, h, tilt, a in sides: v += a * (1 + .30 * s * np.sign(x0)) * hump(x0, y0, w, h, tilt)
+        for sd, y0, wide_, a in ((1, .335, .075, .15), (-1, .318, .055, .11)):      # 겨드랑이에서 안쪽으로 넓게 꺼지는 세모
+            q = np.clip((y0 - y) / .13, 0, 1); v -= a * (1 + .30 * s * sd) * np.clip(1.3 - (.150 - sd * x) / (wide_ * (1 - q) + .004), 0, 1) * (y < y0 + .01) * (1 - q)
+        L[k] += (v * who.get("drape", 0.))[k]
     def cloth(name, kind):
         k = is_(name)
         if not k.any(): return k
@@ -444,10 +447,11 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         return k
     # 윗옷
     top = cloth("top", {"camp": "linen", "shirt": "linen", "tee": "linen", "knit": "knit"}[who["top"]]); torso = top & (tag == "torso"); sleeve = tag == "sleeve"
+    if who["top"] in ("camp", "shirt", "tee"):      # (가로, 세로, 폭, 높이, 기울기, 밝기): 날개뼈 밑의 그늘, 허리에서 부푼 천과 그 위아래의 그늘
+        drape(torso & back, F["wide"] / .15, ((.062, .222, .050, .055, .4, -.16), (-.060, .205, .038, .060, -.3, -.11), (.058, .300, .050, .030, .2, .07), (-.058, .295, .045, .028, -.2, .06), (-.050, .098, .085, .022, .25, -.14), (-.035, .052, .090, .020, .2, .10), (.075, .070, .055, .022, -.3, -.10), (.030, -.020, .040, .050, 0., -.09), (-.075, -.030, .030, .045, 0., -.08)))
+        drape(torso & ~back, F["wide"] / .15, ((-.070, .200, .045, .050, -.4, -.12), (.060, .100, .070, .022, -.2, -.12), (.050, .055, .080, .020, -.2, .08), (-.070, .070, .050, .022, .3, -.10), (-.040, -.030, .030, .045, 0., -.08), (.085, -.030, .028, .045, 0., -.07)))
     if who["top"] == "camp":
         yoke = .372 + .010 * np.cos(bx * 22); line(torso & back, by, .372, .15, .06); stitch(torso & back, by, .365, bx)
-        for x_ in (-.013, .013): line(torso & back & (by < .372) & (by > .12), bx, x_, .10, .04)
-        L[torso & back & (np.abs(bx) < .013) & (by < .372)] -= .05 * np.clip((by - .05) / .3, 0, 1)[torso & back & (np.abs(bx) < .013) & (by < .372)]
         hem = torso & (along < .028); stitch(hem, along, .019, bx + bz); line(hem, along, .0045, .08, .02)
         side = np.abs(bz) < px * .7; L[torso & side & (np.abs(bx) > .08)] -= .13
         front = torso & ~back; line(front & (by < .32), bx, -.013, .12, .03); line(front & (by < .32), bx, .019, .10, .03); stitch(front & (by < .32), bx, .015, by)
