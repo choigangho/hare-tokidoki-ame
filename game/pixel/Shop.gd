@@ -210,11 +210,11 @@ func one(node: MeshInstance3D,hop: float) -> MeshInstance3D:
 
 # 때가 되면 한마디 한다. since 는 그 말을 시작한 뒤 지난 시간이고, 때가 아니면 음수를 준다. 말풍선은 Speech.gd
 var called := {}
-func shout(words: String,who: Node3D,mouth: float,look: String,since: float) -> void:
+func shout(words: String,who: Node3D,mouth: float,look: String,loud: float,since: float) -> void:
 	if since<0. or since>1.: called.erase(words)
 	elif not called.has(words) and town.voices().allowed():
 		called[words] = true
-		town.voices().say(words,who,{"mouth":Vector3(0,mouth,0),"head":.21,"look":look},town.clock-since)
+		town.voices().say(words,who,{"mouth":Vector3(0,mouth,0),"head":.21,"look":look,"loud":loud},town.clock-since)
 
 # 앞뒤로 두께가 있는 물건 하나를 따로 세운다(제자리를 잡을 때 저마다 튄다).
 func box(title: String,flank: String,at: Vector3,thick: float,turned := 0.,hop := .03,size_in := Vector2.ZERO) -> Node3D:

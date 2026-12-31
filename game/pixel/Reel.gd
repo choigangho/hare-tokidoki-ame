@@ -248,10 +248,6 @@ func sparks(at: Vector3) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_.add_child(node)
 
-func quiet(town: Control) -> void:
-	for shop in town.shops:
-		if "folk" in shop and shop.folk and shop.folk.hint: shop.folk.hint.hide()
-
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
@@ -272,11 +268,9 @@ func play(town: Control,args: PackedStringArray) -> void:
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
 			fall(town,i/RATE)
-			quiet(town)
 			var draw := i>=first-(8 if first==last else 5)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
 			if draw: await RenderingServer.frame_post_draw
 			else: await town.get_tree().process_frame
-			quiet(town)
 			if i>=first: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])

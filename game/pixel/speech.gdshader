@@ -1,7 +1,7 @@
 shader_type spatial;
 // 말풍선 한 장. 몸통과 꼬리를 한 번에 그리되 도트 눈금(dots)에 맞춰 찍는다. 좌표는 몸통 가운데가 0, 위가 +y, 한 칸이 한 점이다.
 // 자리와 방향은 Speech.gd 가 정한다. 벽·상·사람에 잘리지 않게 깊이를 보지 않는 대신, 말하는 사람 둘레가 모두 가려지면(벽 너머) 스스로 사라진다.
-render_mode cull_disabled, unshaded, shadows_disabled, depth_test_disabled, depth_draw_never, fog_disabled;
+render_mode cull_disabled, unshaded, shadows_disabled, depth_draw_always, fog_disabled;
 uniform sampler2D ink : filter_nearest, repeat_disable;      // 빨강 = 글자, 초록 = 그 글자가 나타나는 때(0~1 이 span 초)
 uniform sampler2D deep : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 frame = vec4(-50., -30., 50., 30.);      // 그리는 네모(점): 왼쪽, 아래, 오른쪽, 위
@@ -16,7 +16,11 @@ uniform float reach = 1.;                 // 꼬리가 뻗은 정도
 uniform float now = 0.;                   // 말하기 시작한 뒤(초)
 uniform float span = 8.;
 uniform float fade = 1.;
-uniform float hush = 1.;                  // 글자의 짙기(사라질 때 먼저 옅어진다)
+uniform float clear = 1.;                  // 글자가 읽히는 정도. 0 이면 점으로 흩어져 있다
+uniform float bold = 1.6;                 // 테두리의 굵기
+uniform float spike = 0.;                 // 외침: 가장자리가 뾰족하게 일어난 높이(점)
+uniform float soft = 0.;                  // 망설임: 가장자리가 천천히 일렁인다
+uniform float dash = 0.;                  // 숨기는 말: 테두리가 끊어진다
 uniform vec3 mouth = vec3(0.);            // 입의 자리(세계)
 // 사람마다 다른 것(speech_looks.json): cut 오린 모양, weave 바탕의 무늬
 uniform int cut = 1;
@@ -41,6 +45,9 @@ void vertex() {
 		hit += step(-m.z - .40, -p.z / p.w);
 	}
 	seen = smoothstep(.5, 3.5, hit);
+	// 늘 맨 앞에 그리고 깊이도 앞으로 적는다. 뒤가 흐려져도 말풍선은 흐려지지 않는다
+	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.);
+	POSITION.z = POSITION.w * .5;
 }
 
 float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -126,7 +133,14 @@ vec3 stuff(vec2 q, float d) {
 // 몸통과 꼬리의 바깥선까지 거리(안이 음수)
 float shape(vec2 p) {
 	vec2 at = mix(root, vec2(0.), grow);      // 뿌리에서부터 펼쳐진다
-	float d = grow.y < .02 ? 1e3 : card(p - at, max(body * grow, vec2(.01)));
+	vec2 q = p - at, b = max(body * grow, vec2(.01));
+	float d = grow.y < .02 ? 1e3 : card(q, b);
+	if (d < 12. && spike + soft > .05) {      // 둘레를 따라 도는 자리마다
+		float s = abs(q.x) / b.x > abs(q.y) / b.y ? q.y * sign(q.x) + b.x : q.x * sign(q.y);
+		float n = floor(s / 13.);
+		d -= spike * (.55 + .75 * hash(vec2(n, sign(q.y) + 3.))) * pow(1. - wave(s / 13. + .5), 1.4);
+		d -= soft * sin(s * .13 + now * 2.6) * sin(s * .05 - now * 1.7);
+	}
 	// 꼬리: 뿌리에서 입가로 가늘어지는 굽은 칼날
 	const float wide = 6.5;
 	float t = 1e3;
@@ -148,15 +162,16 @@ vec4 dot_at(vec2 q) {
 	vec2 p = floor(q) + .5;
 	float d = shape(p);
 	vec2 at = mix(root, vec2(0.), grow);
-	const float w = 1.6;
+	float w = bold;
 	float back = min(shape(p - side), shape(p - side * .5));
 	if (d > w) return back < w ? vec4(edge, 1.) : vec4(0.);
-	if (d > 0.) return vec4(line, 1.);
+	if (d > 0. && mod(p.x + p.y, 9.) > 5.4 * dash) return vec4(line, 1.);
+	if (d > 0.) return vec4(0.);
 	vec3 c = stuff(p - at, d);
 	// 글자. 한 자씩 두 점 떠오르며 붉게 배었다가 먹색으로 가라앉는다
-	vec2 g = vec2(p.x - at.x + letters.x * .5, letters.y * .5 - (p.y - at.y));
+	vec2 g = vec2(p.x - at.x + body.x - 16., body.y - 10. - (p.y - at.y));      // 글자는 왼쪽 위에 붙어 있고 몸통이 그만큼 자란다
 	float best = 0., heat = 0.;
-	for (int k = 0; k < 3; k++) {      // k 점 아래에 떠 있는 글자
+	for (int k = 0; k < 3 && d < -3.; k++) {      // k 점 아래에 떠 있는 글자
 		ivec2 cell = ivec2(floor(g - vec2(0., float(k))));
 		if (cell.x < 0 || cell.y < 0 || cell.x >= int(letters.x) || cell.y >= int(letters.y)) continue;
 		vec2 v = texelFetch(ink, cell, 0).rg;
@@ -164,7 +179,8 @@ vec4 dot_at(vec2 q) {
 		int off = age < .04 ? 2 : age < .08 ? 1 : 0;
 		if (age >= 0. && off == k && v.r > best) { best = v.r; heat = 1. - smoothstep(.05, .22, age); }
 	}
-	return vec4(mix(c, mix(text, warm, heat), best * hush), 1.);
+	if (hash(floor(g) + 7.) > .16 + .84 * clear) best = 0.;
+	return vec4(mix(c, mix(text, warm, heat), best), 1.);
 }
 
 void fragment() {
