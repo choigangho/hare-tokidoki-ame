@@ -53,29 +53,35 @@ func toward(want: Vector2,much: float) -> void:
 	town.turn.x = lerp_angle(town.turn.x,want.x,much)
 	town.turn.y = lerpf(town.turn.y,want.y,much)
 
+# 점을 부드러운 곡선으로 이어 1.4 m/s 로 간다. 막힘은 quiet_walk.gd 가 자판으로 살핀다
 func tour(out: String) -> void:
 	folder = out
+	var line := Curve2D.new()
+	line.bake_interval = .05
+	var stops := []
+	for k in PATH.size():
+		var p := Vector2(PATH[k][0],PATH[k][1])
+		var way := Vector2.ZERO
+		if k>0 and k<PATH.size()-1: way = (Vector2(PATH[k+1][0],PATH[k+1][1])-Vector2(PATH[k-1][0],PATH[k-1][1])).limit_length(minf(p.distance_to(Vector2(PATH[k-1][0],PATH[k-1][1])),p.distance_to(Vector2(PATH[k+1][0],PATH[k+1][1])))*2.)/6.
+		line.add_point(p,-way,way)
+		if PATH[k].size()>2: stops.append([line.get_closest_offset(p) if k<PATH.size()-1 else line.get_baked_length(),PATH[k]])
 	start_(PATH[0][0],PATH[0][1])
-	town.turn = aim(Vector3(PATH[1][0],town.eye.position.y-.12,PATH[1][1]))
+	town.turn = aim(Vector3(PATH[2][0],town.eye.position.y-.12,PATH[2][1]))
 	await settle()
 	var n := 0
-	for k in range(1,PATH.size()):
-		var p: Array = PATH[k]
-		var stuck := 0
-		key(true)
-		while stuck<20:
-			var d := Vector2(p[0]-town.eye.position.x,p[1]-town.eye.position.z)
-			if d.length()<.45: break
-			var far := Vector2(p[0],p[1])      # 모퉁이를 둥글게: 다 와 가면 다음 점을 섞어 본다
-			if k+1<PATH.size() and p.size()==2: far = far.lerp(Vector2(PATH[k+1][0],PATH[k+1][1]),clampf(1.-d.length()/1.6,0.,.5))
-			toward(aim(Vector3(far.x,town.eye.position.y-.10*Vector2(far.x-town.eye.position.x,far.y-town.eye.position.z).length(),far.y)),lerpf(.30,.10,clampf(d.length()-.5,0.,1.)))      # 다 와 가면 얼른 돌아 제자리를 맴돌지 않게
-			var was: Vector3 = town.eye.position
-			await shot("t_%04d"%n)
-			n += 1
-			stuck = stuck+1 if was.distance_to(town.eye.position)<.008 else 0
-		key(false)
-		if stuck>=20: print("BAD 멈춤 ",town.eye.position)
-		if p.size()>2:
+	var at := 0.
+	while at<line.get_baked_length():
+		at += 1.4/30.
+		var q := line.sample_baked(at)
+		var ahead := line.sample_baked(minf(at+1.7,line.get_baked_length()))
+		var y: float = town.village.height(Vector3(q.x,0,q.y))
+		if not is_finite(y): print("BAD 막힌 자리 ",q)
+		else: town.eye.position = Vector3(q.x,lerpf(town.eye.position.y,y+1.6,.22),q.y)
+		if ahead.distance_to(q)>.3: toward(aim(Vector3(ahead.x,town.eye.position.y-.12,ahead.y)),.09)
+		await shot("t_%04d"%n)
+		n += 1
+		if stops and at>=stops[0][0]:
+			var p: Array = stops.pop_front()[1]
 			for i in int(p[3]*30.):
 				toward(aim(Vector3(p[2][0],p[2][1],p[2][2])),.07)
 				await shot("t_%04d"%n)

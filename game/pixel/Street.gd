@@ -742,19 +742,27 @@ func _exit_tree() -> void:
 func ready_(clip: String) -> bool:
 	if filming or skins.has("p_"+clip):
 		return true
+	if brought.has("p_"+clip):
+		return true
 	if not fetching.has(clip):
+		if fetching.size()>1:      # 부탁한 사람이 멀어져 아무도 안 찾아가는 것이 자리를 막지 않게 먼저 거둔다
+			for k: String in fetching.keys():
+				if WorkerThreadPool.is_task_completed(fetching[k]): fetched(k)
 		if fetching.size()<2:      # 한꺼번에 많이 읽으면 램이 튄다
 			fetching[clip] = WorkerThreadPool.add_task(bring.bind(clip))
 		return false
 	if not WorkerThreadPool.is_task_completed(fetching[clip]):
 		return false
+	fetched(clip)
+	return true
+
+func fetched(clip: String) -> void:
 	WorkerThreadPool.wait_for_task_completion(fetching[clip])
 	fetching.erase(clip)
 	brought["p_"+clip] = parcel[clip][0]
 	if parcel[clip][1]:
 		brought["p_"+clip+".norm"] = parcel[clip][1]
 	parcel.erase(clip)
-	return true
 
 func dress(node: MeshInstance3D,clip: String) -> void:
 	node.set_meta("worn",clip)
