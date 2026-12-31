@@ -25,7 +25,7 @@ const CUTS := {
 	"d07":{"clock":94.6,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"inside":true,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[5.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
 	"d08":{"clock":99.6,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"bare":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[3.6,Vector3.ZERO,Vector3.ZERO]]},
 	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
-	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.35,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
+	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.9,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"folk":{"clock":49.60,"fov":50.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"take":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[4.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)]],"crowd":{"seed":4,"n":90,"want":[3,5,3],"umbrella":3,"long":4}},      # 비 오는 어귀를 드나드는 행인. crowd 의 본보기
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
@@ -429,8 +429,8 @@ func part(town: Control,room: float) -> void:
 	for f in town.passers.folk:
 		if guests.any(func(g: Array) -> bool: return g[0]==f): continue
 		var off: Vector2 = f.at-eye
-		if off.length()>9.: continue
-		var want := room*smoothstep(9.,4.,off.length())
+		if off.length()>15.: continue
+		var want := room*smoothstep(15.,6.,off.length())
 		if absf(off.y)<want: f.at.y = move_toward(f.at.y,eye.y+want*(1. if off.y>=0. else -1.),.9/RATE)
 
 func play(town: Control,args: PackedStringArray) -> void:
