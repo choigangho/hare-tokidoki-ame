@@ -57,6 +57,7 @@ func build(owner_in: Control) -> void:
 	trees()
 	gear()
 	slope.green(banks)
+	slope.crest()
 	load("res://pixel/Yard.gd").new().build(self)
 
 # --- 땅 -------------------------------------------------------------------
@@ -83,6 +84,12 @@ func coat(k: int) -> ShaderMaterial:
 			var im: Image = town.raw(t[1])
 			im.generate_mipmaps()
 			mat.set_shader_parameter(t[0],ImageTexture.create_from_image(im))
+	var earth: Image = town.raw("sl_earth")
+	if earth:
+		mat.set_shader_parameter("dots_e",Vector2(earth.get_size()))
+		earth.generate_mipmaps()
+		mat.set_shader_parameter("art_e",ImageTexture.create_from_image(earth))
+		mat.set_shader_parameter("earthy",true)
 	mat.set_shader_parameter("lying",-1. if k==100 else c[2])
 	mat.set_shader_parameter("tread",.76 if k==6 else .86 if k==101 else 1.)
 	mat.set_shader_parameter("fine",float(town.fine))

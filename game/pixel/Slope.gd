@@ -143,9 +143,9 @@ func pane(title: String,u: float,y: float,size_in: float) -> void:
 # 베란다: 난간과 널어 둔 빨래
 func porch(u: float,wide: float,y: float) -> void:
 	kit.box("sl_grey",u,u+wide,y-.10,y,-.85,.0)
-	kit.box("pz_ivory",u,u+wide,y+.92,y+.98,-.85,-.80)
-	for i in int(wide/.22)+1: kit.box("pz_ivory",u+i*.22,u+i*.22+.03,y,y+.92,-.84,-.81)
-	for s: float in [0.,wide]: kit.box("pz_ivory",u+s-.02,u+s+.02,y+.92,y+.98,-.85,.0)
+	kit.box("vg_pipe",u,u+wide,y+.92,y+.98,-.85,-.80)
+	for i in int(wide/.22)+1: kit.box("vg_pipe",u+i*.22,u+i*.22+.03,y,y+.92,-.84,-.81)
+	for s: float in [0.,wide]: kit.box("vg_pipe",u+s-.02,u+s+.02,y+.92,y+.98,-.85,.0)
 
 # 큰길에서 가장 잘 보이는 흰 이층집: 왼쪽 아래는 붉은 벽돌과 아치문, 오른쪽 아래는 안으로 들어간 현관, 위층은 넓은 창 둘
 func brick(long: float,y0: float,eave: float) -> void:
@@ -179,22 +179,22 @@ func arch(u: float,y: float,wide: float,high: float,tone: String) -> void:
 	kit.slab("cf_iron" if tone=="k" else "sl_white",ring.map(func(q: Vector2) -> Vector2: return Vector2(u+(q.x-u)*1.14,q.y+(.05 if q.y>y+.1 else 0.))),-.035,0.)
 	kit.slab("cf_beam" if tone=="k" else "cf_bulb",ring,-.05,0.)
 
-# 비탈의 풀과 덤불: 돌축대 앞의 마른 덤불, 집 뒤의 나무
+# 비탈의 풀과 덤불: 축대를 덮은 풀, 집 뒤의 나무
 func green(lines: Array) -> void:
 	dice.seed = 77
-	var piles := {"sl_dry":[],"sl_scrub":[],"vg_bush":[],"vg_tree0":[],"vg_tree1":[]}
+	var piles := {"sl_dry":[],"sl_lush":[],"sl_scrub":[],"vg_bush":[],"vg_tree0":[],"vg_tree1":[]}
 	for ps: Array in lines:      # 난간이 선 축대 끝에서 철길까지 흘러내린다
 		for i in ps.size()-1:
 			var a: Vector3 = ps[i]
 			var b: Vector3 = ps[i+1]
 			var n := (b-a).normalized().cross(Vector3.UP)
 			if n.z<0.: n = -n
-			for j in int(a.distance_to(b)*4.2):
+			for j in int(a.distance_to(b)*9.):
 				var t := pow(dice.randf(),.8)
 				var o := a.lerp(b,dice.randf())+n*(.3+t*3.9)
 				o.y = lerpf(a.y-.1,.75,clampf(t*1.02,0.,1.))-.15
 				var k := dice.randf()
-				piles["sl_dry" if k<.62 else "sl_scrub" if k<.93 else "vg_bush"].append([o,dice.randf_range(.4,.95)])
+				piles["sl_lush" if k<.68 else "sl_scrub" if k<.92 else "sl_dry" if k<.96 else "vg_bush"].append([o,dice.randf_range(.35,.85)])
 	for id: String in v.specs:      # 집 사이의 나무
 		var spec: Dictionary = v.specs[id]
 		if not takes(spec) or dice.randf()<.25: continue
@@ -206,6 +206,7 @@ func green(lines: Array) -> void:
 			piles["vg_tree0" if i%2 else "vg_tree1"].append([Vector3(c.x,spec.floor-.3,c.y),dice.randf_range(3.6,6.8)])
 	for k: Array in [[-58.3,-35.6,6.4],[-60.0,-36.4,7.4],[-58.2,-33.6,2.4],[-60.4,-34.4,2.6],[-41.2,-35.2,3.2]]:      # 사진 속 흰 이층집 양옆의 나무
 		piles["vg_tree0" if k[2]>3. else "vg_bush"].append([Vector3(k[0],v.specs["B2397"].floor-.9,k[1]),k[2]])
+	for i in 14: piles["vg_tree1" if i%2 else "vg_tree0"].append([Vector3(-94.+i*2.1,88.+dice.randf()*2.,-225.+dice.randf_range(-1.5,1.5)),dice.randf_range(7.,10.5)])      # 꼭대기 흰 건물의 발치
 	for title: String in piles:
 		if piles[title].is_empty(): continue
 		var s: Vector2 = town.extent(title)
@@ -226,3 +227,34 @@ func green(lines: Array) -> void:
 		node.multimesh = many
 		node.material_override = v.airy(town.skin(title,"tree")) if title.begins_with("sl") else town.skin(title)
 		town.street.add_child(node)
+
+# 언덕 꼭대기: 성처럼 층층이 좁아지는 누각과 흰 건물. 멀어서 윤곽만 읽히면 된다
+func crest() -> void:
+	dice.seed = 5
+	var o := Vector3(-107,97.,-226)
+	var turn := .35
+	var x := Vector3(cos(turn),0,sin(turn))
+	var z := Vector3(-sin(turn),0,cos(turn))
+	var tiers := [[5.4,5.2],[4.5,4.],[3.6,3.6],[2.7,3.2]]      # 반 너비, 높이
+	for i in tiers.size():
+		var h: float = tiers[i][0]
+		var up: float = tiers[i][1]
+		var inner: float = tiers[i+1][0] if i<3 else .5
+		var rise := .9 if i<3 else 2.3
+		for s: Array in [[x,z],[z,-x],[-x,-z],[-z,x]]:
+			var a: Vector3 = s[0]
+			var n: Vector3 = s[1]
+			var c := o+n*h
+			v.hull.corner("sl_white",[c-a*h,c+a*h,c+a*h+Vector3.UP*up,c-a*h+Vector3.UP*up],a,Vector3.UP)
+			var e := o+n*(h+1.25)+Vector3.UP*(up-.35)
+			var r := o+n*inner+Vector3.UP*(up+rise)
+			v.hull.corner("sl_tile",[e-a*(h+1.25),e+a*(h+1.25),r+a*inner,r-a*inner],a,(r-e).normalized())
+			var b := h+1.25      # 밑에서 올려다보이는 처마의 그늘
+			v.hull.corner("cf_iron",[e-a*b-Vector3.UP*.5,e+a*b-Vector3.UP*.5,e+a*b,e-a*b],a,Vector3.UP)
+			v.hull.corner("cf_iron",[c-a*h+Vector3.UP*(up-.9),c+a*h+Vector3.UP*(up-.9),e+a*b-Vector3.UP*.5,e-a*b-Vector3.UP*.5],a,(e-c).normalized())
+			kit.zero = c-a*h
+			kit.right = a
+			kit.deep = -n
+			for k in 2: kit.box("cf_iron",h*(.6+k*.8)-.35,h*(.6+k*.8)+.35,up*.35,up*.65,-.06,.0)
+		o.y += up+rise-.35
+	mass({"id":"crest","floor":101.,"foot":96.},Vector2(-78,-236),Vector2(1,0),Vector2(0,1),Vector2(12,5),107.5,0.,"modern")
