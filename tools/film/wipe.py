@@ -264,33 +264,68 @@ def clearing(a, b, p, t=0.0, v=0.0, dot=0, wide=0.17, puff=0.20, light=1.0, calm
     return g.join(a2, b2, side)
 
 
-def scatter(a, b, p, t=0.0, v=0.0, dot=0, wide=0.16, sizes=(5, 3, 2, 1), dense=0.8, light=0.5, lean=0.30):
+def mosaic(img, g, n, slip=0):
+    """그림을 n 도트짜리 한 색 점으로 뭉갠다. slip 은 줄마다 어긋나는 양."""
+    row = (g.y // n).astype(int)
+    col = ((g.x + slip) // n).astype(int)
+    key = row * (col.max() + 1) + col
+    if not hasattr(g, "small"):
+        g.small = {}
+    if id(img) not in g.small:                                   # 도트 하나의 평균색부터
+        pad = np.pad(img, ((0, g.gh * g.dot - g.h), (0, g.gw * g.dot - g.w), (0, 0)), "edge")
+        g.small[id(img)] = pad.reshape(g.gh, g.dot, g.gw, g.dot, 3).mean((1, 3))
+    low = g.small[id(img)]
+    many = np.maximum(np.bincount(key.ravel()), 1)
+    return np.stack([(np.bincount(key.ravel(), low[..., c].ravel()) / many)[key] for c in range(3)], -1)
+
+
+def scatter(a, b, p, t=0.0, v=0.0, dot=0, wide=0.15, sizes=(4, 3, 2, 1), dense=0.45, light=None, lean=0.30,
+            flat=True, melt=0.0):
     """b 의 끝이 크고 작은 도트로 부서져 a 쪽으로 불규칙하게 흩어진다. 선은 긋지 않는다.
 
     b 쪽은 온전하고, 점은 멀어질수록 작아지고 드문드문해지며 몇 개는 멀리 떨어져 나간다.
-    wide 흩어지는 거리(폭의 비율), sizes 점의 크기들(도트 단위), dense 빽빽함, light 경계 둘레의 은은한 빛.
+    wide 흩어지는 거리(폭의 비율), sizes 점의 크기들(도트 단위), dense 빽빽함.
+    light 는 경계 둘레의 은은한 빛. 비워 두면 두 그림이 비슷할수록 켜고, 전혀 다르면 끈다.
+    flat 은 점 하나를 한 색으로, melt 는 경계 가까이의 두 그림도 도트로 푸는 너비(폭의 비율).
     """
     if p <= 0 or p >= 1:
         return (a if p <= 0 else b).copy()
     g = Dots(a, dot)
+    if light is None:
+        gap = np.abs(a[::8, ::8].astype(np.float32) - b[::8, ::8]).mean()
+        light = 0.5 * float(np.clip((45 - gap) / 25, 0, 1))
     far = wide * 2.6
     tall = lean * g.gh / g.gw
     line = -far + p * (1 + tall + far + 0.03)
     dist = lambda x, y: (x + y * lean) / g.gw - line             # + 는 예전 쪽으로 떨어진 거리
     side = np.zeros((g.gh, g.gw), bool)
     top = max(sizes)
+    chip = np.zeros((g.gh, g.gw, 3), np.float32)
+    chips = np.zeros((g.gh, g.gw), bool)
     for n in sizes:
         row = np.floor(g.y / n)
         slip = np.floor(rnd(row, n, 21) * n)                     # 줄마다 어긋나 바둑판처럼 보이지 않는다
         col = np.floor((g.x + slip) / n)
         d = dist(col * n - slip + n / 2, row * n + n / 2)        # 점 하나는 통째로 한 그림
         reach = wide * (0.30 + 0.45 * (1 - (n - 1) / top))       # 큰 점은 가까이, 작은 점은 멀리
-        side |= (rnd(col, row, n, 5) < dense * np.exp(-np.maximum(d, 0) / reach * 1.6) * (d < wide * 2.5)) & (d > 0)
-        side |= d <= 0
+        new = (rnd(col, row, n, 5) < dense * np.exp(-np.maximum(d, 0) / reach * 1.6) * (d < wide * 2.5)) & (d > 0)
+        side |= new | (d <= 0)
+        if flat and n > 1:
+            fresh = new & ~chips
+            chip[fresh] = mosaic(b, g, n, slip)[fresh]
+            chips |= fresh
+    chips &= side
     u = dist(g.x, g.y)
     lit = lambda r: np.floor(np.clip(1 - np.abs(u) / r, 0, 1) ** 1.3 * 8) / 8 * light
     W = g.big(np.where(u > 0, light * 0.9, lit(wide * 1.3)) * side)[..., None]
     D = g.big(lit(wide * 1.7) * ~side)[..., None]
+    if melt:
+        for n, k in ((2, 1.0), (3, 0.62), (5, 0.30)):            # 경계로 갈수록 굵은 점으로 풀린다
+            m = g.big(np.abs(dist(g.x // n * n + n / 2, g.y // n * n + n / 2)) < melt * k)[..., None]
+            a = np.where(m, g.big(mosaic(a, g, n)), a)
+            b = np.where(m, g.big(mosaic(b, g, n)), b)
+    if flat:
+        b = np.where(g.big(chips)[..., None], g.big(chip), b)
     b2 = b * (1 + W * [0.20, 0.13, 0.0]) + W * [30, 20, 5]
     over = b2.max(-1, keepdims=True)
     b2 = np.where((over > 235) & (W > 0), b2 * (235 + (over - 235) * 0.35) / np.maximum(over, 1), b2)
