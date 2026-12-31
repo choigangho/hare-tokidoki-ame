@@ -28,8 +28,8 @@ def main(only):
     if not only:
         from goods import all_goods; from ramen import all_ramen; from rooms import all_rooms; from shops import all_shops; from uta import all_uta
         [old.unlink() for old in ART.glob("*.png") if old.stem != "village_map"]
-        from cloth import hand
-        hand(); all_shops(); all_goods(); all_rooms(); all_ramen(); all_uta()
+        from figure import reach
+        reach(); all_shops(); all_goods(); all_rooms(); all_ramen(); all_uta()
     for m in mods: m.draw()
     found = people.all_people(clips, cast) if clips else {}
     if only: found = {**json.loads((ART / "people.json").read_text())["clips"], **found}
@@ -44,4 +44,12 @@ def main(only):
     Image.fromarray(COLORS[None]).save(ART / "palette.png")
 
 
-if __name__ == "__main__": main(sys.argv[1:])
+def again(names):
+    """사람 동작 몇 개만 다시: draw.py people suit_eat …  이름을 안 주면 곱게 찍는 것(figure.FINE) 모두"""
+    import figure
+    clips, cast = dict(people.CLIPS), dict(people.CAST)
+    for n in OWN: m = importlib.import_module(f"own.{n}"); clips.update(getattr(m, "CLIPS", {})); cast.update(getattr(m, "CAST", {}))
+    path = ART / "people.json"; d = json.loads(path.read_text()); d["clips"].update(people.all_people({k: clips[k] for k in names or sorted(figure.FINE & set(clips))}, cast)); path.write_text(json.dumps(d))
+
+
+if __name__ == "__main__": again(sys.argv[2:]) if sys.argv[1:2] == ["people"] else main(sys.argv[1:])

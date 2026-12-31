@@ -91,3 +91,10 @@
 - 컷마다 초점·등·사람·불티를 따로 꾸며 찍는다. 놀 때는 쓰이지 않는다. 컷은 `Reel.gd` 의 `CUTS`, 우산을 쥔 걸음은 `tools/pixel/own/reel.py`.
 - 찍기: `--fixed-fps 30 … -- --reel 폴더 rain:40 skewer:0-90 --gloom`. 어귀에서 안쪽이 보이는 컷은 `--longer`, 가게 안만 보이는 컷은 `--only=Skewer,Taiyaki,Shoe,Tea` 처럼 이웃만 켜면 한 장에 1분 반이면 나온다. `--longer` 는 한 벌만 돌린다(두 벌이면 램이 모자라 꺼진다).
 - 마무리: `python3 tools/pixel/reel.py 받을폴더 그림들`(빛 번짐과 색). 고도 4.8 로 찍는다(`tools/setup_godot.sh`).
+
+### 나기와 곱게 빚은 사람(figure.py)
+- 가까이 보이는 사람은 `tools/pixel/figure.py`(덩이 목록)와 `figure.cpp`(찍기, g++ 로 저절로 컴파일)가 1 m 에 144점으로 찍는다. 뼈대와 동작은 people.py 것을 그대로 쓴다. 이렇게 찍을 동작은 `figure.FINE` 에 이름을 적는다. 그림 메모리가 두 배라 다 넣지 않는다.
+- 몇 동작만 다시: `python3 tools/pixel/draw.py people nagi_gaze …`(한 동작에 20초). 이름을 안 주면 FINE 모두.
+- 일상복 입은 나기는 `own/reel.py` 의 CAST. 천을 걷는 1인칭 손도 나기의 맨팔이다(`figure.reach`).
+- 같은 굵기의 막대를 k 를 크게 주어 이으면 이음매가 불룩해진다. 팔다리처럼 곧게 잇는 데는 k 를 .002 로.
+- 영상 소리: `python3 tools/pixel/score.py 나올.wav`. 음악은 셈해서 만든 우리 곡, 효과음은 저장소의 CC0 녹음.

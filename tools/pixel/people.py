@@ -391,7 +391,7 @@ CAST = {
     "grandpa": dict(colors=C("cf9a78", "c4c0bc", "8a7a58", "4e4a4a", "3a2e2a", over="5a6a5a", hat="6a5a48"), top="knit", low="pants", over="jacket", hat="cap", hair="short", old=1, tall=.92, glasses="4a4038", seed=8),
     "student": dict(colors=C("e0ac88", "221a20", "d8dade", "2e3650", "e4e2de", over="3a6a7c", bag="d0a040"), top="tee", low="pants", over="jacket", hair="mess", bag=1, fat=.92, tall=.98, seed=9),
     "reader": dict(colors=C("e0ac88", "221a20", "d8dade", "2e3650", "3a3034", over="3a6a7c", bag="5a2f2a"), top="tee", low="pants", over="jacket", hair="mess", bag=1, fat=.92, tall=.98, seed=9),
-    "coat": dict(colors=C("e2ae8c", "2e2028", "3a3440", "2a2a36", "2a2022", over="b08a5c", scarf="8a2c34"), top="knit", low="pants", over="coat", hair="long", fem=True, scarf=1, seed=10),
+    "coat": dict(colors=C("e2ae8c", "2e2028", "3a3440", "2a2a36", "2a2022", over="b08a5c", scarf="8a2c34"), top="knit", low="pants", over="coat", hair="long", fem=True, scarf=1, belt=1, seed=10),
 }
 # 이름: 사람, 동작, 장수, 빠르기, 방향 수
 CLIPS = {
@@ -426,6 +426,13 @@ def shot(name, who, pose, n, fps, dirs, out):
     return name, [n, dirs, fps, *map(int, (x0 + out, y0, x1 - x0, y1 - y0))]
 
 
+def one(job):
+    import figure
+    return figure.shot(job) if job[0] in figure.FINE and job[1] else clip(job)
+
+
 def all_people(clips, cast):
     """동작마다 한 장씩 찍고 목록을 돌려준다. 사람 자리가 None 이면 pose(yaw) 가 그림을 바로 준다(몸통 마네킹 같은 물건)."""
-    with Pool() as pool: return dict(pool.map(clip, [(k, cast[c[0]] if c[0] else None, *c[1:]) for k, c in clips.items()], 1))
+    import figure
+    figure.lib()
+    with Pool() as pool: return dict(pool.map(one, [(k, cast[c[0]] if c[0] else None, *c[1:]) for k, c in clips.items()], 1))

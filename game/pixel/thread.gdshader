@@ -10,6 +10,8 @@ uniform float fine = 1.;
 uniform float dry = 0.;
 // 1이면 간판 불빛에 푸르게 반짝인다. 영상(Reel.gd)에서는 0
 uniform float neon = 1.;
+// 지붕 밑으로 뚫린 어귀를 가로질러 보이는 빗줄기를 이만큼 솎는다. 안에도 비가 오는 것처럼 보이지 않게(Reel.gd)
+uniform float spare = 0.;
 uniform vec4 roofed = vec4(-29.4, 190., -3.4, 4.3);
 varying vec2 uv;
 varying float fade;
@@ -40,6 +42,11 @@ void vertex() {
 		bool built = p.x > -28.6 && !((p.x > -15.8 && p.x < -10.2 && p.z < 0.) || (p.x > -20.3 && p.x < -16.7 && p.z > 0.)) && p.y < 9.;
 		if (under || built || (kind == 1 && p.x > -36.2 && p.x < -29. && p.z > 4.6 && p.y < 7.)) fade = 0.;
 		vec3 to = p - eye;
+		if (spare > 0. && kind == 1 && length(to) < 1.9) fade = 0.;      // 렌즈 코앞의 빗줄기는 뿌연 띠가 되어 뺀다
+		if (spare > 0. && kind == 1 && to.x > .01 && eye.x < roofed.x) {
+			vec3 q = eye + to * (roofed.x - eye.x) / to.x;
+			if (q.z > roofed.z && q.z < roofed.w && q.y < 7.2 && fract(r.w * 37.) < spare) fade = 0.;
+		}
 		vec3 side = normalize(cross(vec3(0., 1., 0.), to));
 		float d = length(to);
 		if (kind == 1) p += side * (UV.x - .5) * max(.007, d * pixel * mix(1., .5, fine)) + vec3(.09, 1., 0.) * (UV.y - .5) * (.35 + r.w * .5);

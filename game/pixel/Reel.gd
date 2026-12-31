@@ -4,10 +4,18 @@ extends RefCounted
 ## 컷: clock 거리의 시각, fov 화각, take [시각, 눈, 보는 자리], focus 초점 거리(m), depth 초점이 맞는 폭(m), blur 흐림, glow 번짐
 const RATE := 30.
 const CUTS := {
-	# 빗속의 빨간 우산. 등 뒤에서 낮게 따라가고, 상점가의 불빛이 앞에서 들어와 젖은 바닥에 길게 눕는다
-	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.85,"wet":true,"take":[[0.,Vector3(-42.5,.38,1.0),Vector3(-30.,2.35,.45)],[5.,Vector3(-40.1,.44,1.0),Vector3(-27.6,2.45,.45)]],
-		"cast":[["coat_under",-37.1,.45,1.,.78,2,"ffd9cc",1.3],["girl_under",-30.4,-1.75,-1.,.8,1,"e7b04a",.55],["suit_under",-27.4,1.9,-1.,.9,0,"7f93a6",.2]],
-		"lamps":[[Vector3(-32.6,1.7,.5),"ffb060",2.3,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-34.3,1.3,-.5),"ffb060",.5,2.4],[Vector3(-35.2,3.4,-1.2),"6f9ce6",1.3,5.],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
+	# 빗속의 빨간 우산. 등 뒤에서 낮게 따라가다 처마 밑에 들면 우산을 접는다. 마주 오던 사람은 나가면서 편다
+	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-39.7,.42,1.05),Vector3(-27.2,2.35,.45)],[5.2,Vector3(-35.2,.62,1.0),Vector3(-22.7,2.55,.45)]],
+		"cast":[{"path":[[0.,-33.6,.45],[6.,-27.9,.45]],"clips":[[0.,"nagi_under"],[5.3,"nagi_folded"]],"shade":2,"tint":"ffd9cc","lit":1.1,"fold":4.05},
+			{"path":[[0.,-28.0,-1.75],[6.,-33.1,-1.9]],"clips":[[0.,"girl_folded"],[1.35,"girl_under"]],"shade":1,"tint":"e7b04a","lit":.55,"open":1.35},
+			{"path":[[0.,-28.4,2.7]],"clips":[[0.,"suit_idle"]],"turn":-1.2}],
+		"lamps":[[Vector3(-32.6,1.7,.5),"ffb060",1.7,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"ffc890",1.3,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
+	# 라멘집 앞에 멈춰 올려다본다. 길 건너에서 천천히 다가간다
+	"front":{"clock":60.,"fov":42.,"focus":5.6,"depth":3.2,"blur":.07,"glow":.5,"shut":true,"take":[[0.,Vector3(-28.3,1.28,-2.75),Vector3(-27.5,1.98,4.2)],[4.2,Vector3(-27.3,1.36,-2.0),Vector3(-26.95,2.02,4.2)]],
+		"cast":[{"path":[[0.,-29.9,1.35],[2.2,-27.75,1.5]],"clips":[[0.,"nagi_folded"],[2.2,"nagi_gaze"]],"turn":.12}],
+		"lamps":[[Vector3(-27.1,2.35,3.1),"ffb064",1.1,3.2],[Vector3(-28.35,2.3,3.2),"ff8a4a",.35,2.],[Vector3(-25.1,2.3,3.2),"ff5a30",1.1,2.4],[Vector3(-28.6,1.9,-.1),"ffbe84",1.1,3.2],[Vector3(-29.8,2.8,.6),"7ea2e0",1.0,4.]]},
+	# 내 눈으로 천을 걷고 들어간다
+	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.95,1.6,5.2),Vector3(-26.4,1.42,8.6)]]},
 	"flags":{"clock":49.6,"fov":31.,"focus":22.,"depth":44.,"blur":.02,"take":[[0.,Vector3(-31.4,1.5,.4),Vector3(-16.4,4.05,.4)],[4.,Vector3(-30.,1.5,.4),Vector3(-15.,4.05,.4)]],"lamps":[[Vector3(-20.5,4.6,.4),"ffd6a0",1.5,6.],[Vector3(.4,4.6,.4),"ffd6a0",1.8,6.],[Vector3(21.4,4.6,.4),"ffd6a0",1.8,6.]]},
 	"street":{"clock":49.6,"fov":24.,"focus":16.,"depth":9.,"blur":.08,"take":[[0.,Vector3(-39.,1.35,.9),Vector3(-10.,2.2,.4)],[4.,Vector3(-37.,1.35,.9),Vector3(-9.,2.2,.4)]]},
 	"ramen":{"clock":31.,"fov":46.,"focus":6.,"depth":3.,"blur":.09,"take":[[0.,Vector3(-28.6,1.25,-2.7),Vector3(-27.6,1.95,4.2)],[4.,Vector3(-26.2,1.25,-2.7),Vector3(-26.4,1.95,4.2)]]},
@@ -27,6 +35,11 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 	while k<take.size()-2 and t>take[k+1][0]: k += 1
 	var u := smoothstep(0.,1.,clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)) if cut.get("ease",false) else clampf((t-take[k][0])/(take[k+1][0]-take[k][0]),0.,1.)
 	town.eye.fov = cut.fov
+	if cut.get("pov",false):      # 걷는 눈: 매듭을 둥글게 잇고 걸음마다 조금 오르내린다
+		var tape: RefCounted = load("res://pixel/Film.gd").new()
+		tape.lens = cut.fov
+		tape.place(town,take,t)
+		return
 	town.eye.position = take[k][1].lerp(take[k+1][1],u)
 	town.eye.look_at(take[k][2].lerp(take[k+1][2],u))
 
@@ -53,9 +66,9 @@ func dress(town: Control,cut: Dictionary) -> void:
 	actors = []
 	set_ = Node3D.new()
 	town.stage.add_child(set_)
-	for k: Array in cut.get("cast",[]):
-		var node: MeshInstance3D = town.actor(k[0],Vector3(k[1],0,k[2]),PI*.5*k[3],absf(k[1])*.13)
-		actors.append([node,k,shade_(town,k)])
+	for k: Dictionary in cut.get("cast",[]):
+		var node: MeshInstance3D = town.actor(k.clips[0][1],Vector3(k.path[0][1],0,k.path[0][2]),0.)
+		actors.append([node,k,shade_(town,k) if k.has("shade") else []])
 	for k: Array in cut.get("lamps",[]):
 		var l := OmniLight3D.new()
 		l.position = k[0]
@@ -71,8 +84,15 @@ func dress(town: Control,cut: Dictionary) -> void:
 	for mat: ShaderMaterial in town.threads:
 		mat.set_shader_parameter("neon",0.)
 		if mat.get_shader_parameter("kind")==1: mat.set_shader_parameter("tint",Color("a9bdd6"))
+		mat.set_shader_parameter("spare",.78)
 		if mat.get_shader_parameter("kind")!=0: mat.set_shader_parameter("dry",0. if cut.get("wet",false) else 1.)
 	if cut.get("wet",false): puddles(town)
+	for shop in town.shops:
+		shop.hold = 0. if cut.get("shut",false) else -1.
+		if cut.get("inside",false) and shop.trade=="ramen":      # 천 밑으로 납작한 그림 말고 진짜 방이 보이게
+			shop.hold = 1.
+			shop.gap = 1.
+			shop.spread = 1.
 	if cut.has("thin"):      # 김이 렌즈를 덮는 컷은 옅게
 		for shop in town.shops: for node: Node in shop.find_children("*","MeshInstance3D",true,false):
 			var mat: Material = (node as MeshInstance3D).material_override
@@ -82,40 +102,69 @@ func dress(town: Control,cut: Dictionary) -> void:
 		for shop in town.shops:
 			if shop.trade=="skewer": for m: ShaderMaterial in shop.smoke: m.set_shader_parameter("thick",.45)
 
-# 손에 쥔 종이우산. 살은 여덟, 등불이 종이를 비쳐 나온다
-func shade_(town: Control,k: Array) -> Node3D:
+# 손에 쥔 종이우산. 등불이 종이를 비쳐 나온다. 펴진 것부터 접힌 것까지 여덟 벌을 만들어 두고 하나만 보인다
+func shade_(town: Control,k: Dictionary) -> Array:
 	var hand: Node3D = load("res://pixel/shops/Umbrella.gd").new()
 	var all := Node3D.new()
 	set_.add_child(all)
+	var steps := []
+	var mats := []
 	for inner: bool in [false,true]:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		hand.cone(tool,Vector3(0,.86,0),Vector3.DOWN,.62,.24,inner,12)
-		var node := MeshInstance3D.new()
-		node.mesh = tool.commit()
-		var mat: ShaderMaterial = town.skin("wg_open%d"%k[5]).duplicate()
-		var c := Color(k[6]).srgb_to_linear()
+		var mat: ShaderMaterial = town.skin("wg_open%d"%k.shade).duplicate()
+		var c := Color(k.tint).srgb_to_linear()
 		mat.set_shader_parameter("shine",0.)
 		mat.set_shader_parameter("tint",Vector3(c.r,c.g,c.b)*(.8 if inner else 1.25))
-		mat.set_shader_parameter("open_sky",1.+k[7]*5.)
-		node.material_override = mat
-		all.add_child(node)
+		mat.set_shader_parameter("open_sky",1.+k.lit*5.)
+		mats.append(mat)
+	for n in 8:
+		var shut := smoothstep(0.,1.,n/7.)
+		var one := Node3D.new()
+		all.add_child(one)
+		steps.append(one)
+		for inner: bool in [false,true]:
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			hand.cone(tool,Vector3(0,.88,0),Vector3.DOWN,lerpf(.62,.055,shut),lerpf(.24,.64,shut),inner,12,shut*.3)
+			var node := MeshInstance3D.new()
+			node.mesh = tool.commit()
+			node.material_override = mats[int(inner)]
+			one.add_child(node)
 	hand.free()
 	var stick := MeshInstance3D.new()
 	var rod := BoxMesh.new()
-	rod.size = Vector3(.018,1.,.018)
+	rod.size = Vector3(.022,1.10,.022)
 	stick.mesh = rod
 	stick.position.y = .36
 	stick.material_override = town.skin("wg_dark")
 	all.add_child(stick)
-	return all
+	return [all,steps]
 
 func walk(town: Control,t: float) -> void:
 	for a: Array in actors:
-		var k: Array = a[1]
-		a[0].position = Vector3(k[1]+t*k[3]*k[4],0,k[2])
-		var turn := Basis(Vector3.UP,PI*.5*k[3])
-		a[2].transform = Transform3D(turn*Basis(Vector3.RIGHT,.10)*Basis(Vector3.BACK,-.05+.015*sin(town.clock*5.)),a[0].position+turn*Vector3(.13,1.20+.012*sin(town.clock*12.),.20))
+		var k: Dictionary = a[1]
+		var p: Array = k.path
+		var i := 0
+		while i<p.size()-2 and t>p[i+1][0]: i += 1
+		var from: Array = p[i]
+		var to: Array = p[mini(i+1,p.size()-1)]
+		var u := clampf((t-from[0])/maxf(to[0]-from[0],.01),-1.,1.) if p.size()>1 else 0.
+		var way := Vector2(to[1]-from[1],to[2]-from[2])
+		a[0].position = Vector3(from[1],0,from[2])+Vector3(way.x,0,way.y)*u
+		var heading := atan2(way.x,way.y) if way.length()>.01 else 0.
+		if k.has("turn") and (p.size()==1 or t>=p[-1][0]): heading = lerp_angle(heading,k.turn,1. if p.size()==1 else smoothstep(0.,.5,t-p[-1][0]))
+		a[0].set_meta("heading",heading)
+		var clip: String = k.clips[0][1]
+		for c: Array in k.clips: if t>=c[0]: clip = c[1]
+		town.play(a[0],clip)
+		if a[2]:
+			var shut := 0.
+			if k.has("fold"): shut = clampf((t-k.fold)/.62,0.,1.)
+			if k.has("open"): shut = 1.-clampf((t-k.open-.05)/.5,0.,1.)
+			for n in 8: a[2][1][n].visible = n==roundi(shut*7.)
+			a[2][0].visible = clip.ends_with("_under")
+			var turn := Basis(Vector3.UP,heading)
+			var lean := Basis(Vector3.BACK,lerpf(.13,.02,shut)+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(.06,.25,shut))
+			a[2][0].transform = Transform3D(turn*lean,a[0].position+turn*Vector3(.25,1.19+.012*sin(town.clock*12.)-.05*shut,.17))
 
 var soaked := false
 func puddles(town: Control) -> void:

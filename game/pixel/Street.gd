@@ -544,7 +544,7 @@ func rain() -> void:
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
 		many.mesh = quad
-		many.instance_count = (12000 if "--reel" in OS.get_cmdline_user_args() else 4200 if gloomy else 2600) if kind==1 else 260
+		many.instance_count = (22000 if "--reel" in OS.get_cmdline_user_args() else 4200 if gloomy else 2600) if kind==1 else 260
 		var dice := RandomNumberGenerator.new()
 		dice.seed = 5
 		for i in many.instance_count:
@@ -752,8 +752,9 @@ func dress(node: MeshInstance3D,clip: String) -> void:
 		# c 의 넷째부터는 빈 테두리를 잘라 낸 칸: 왼쪽, 위, 너비, 높이(점)
 		mat.set_shader_parameter("dots",Vector2(c[5],c[6]))
 		var quad := QuadMesh.new()
-		quad.size = Vector2(c[5],c[6])/float(people.ppm)
-		quad.center_offset = Vector3(c[3]+c[5]*.5-people.cell[0]*.5,people.cell[1]-people.foot-c[4]-c[6]*.5,0)/float(people.ppm)
+		var fine: float = c[7] if c.size()>7 else 1.      # 더 촘촘히 찍은 사람(tools/pixel/figure.py)
+		quad.size = Vector2(c[5],c[6])/float(people.ppm)/fine
+		quad.center_offset = Vector3(c[3]+c[5]*.5-people.cell[0]*fine*.5,(people.cell[1]-people.foot)*fine-c[4]-c[6]*.5,0)/float(people.ppm)/fine
 		mat.set_meta("quad",quad)
 		var lean := picture("p_"+clip+".norm")      # 셋째 값은 셰이더가 되살린다. 사람 그림이 램을 가장 많이 먹는다
 		if lean:
