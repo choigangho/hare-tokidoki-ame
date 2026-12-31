@@ -192,7 +192,7 @@ void vertex() {
 	vec3 side = cross(along, to); side /= max(length(side), 1e-5);
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	if (kind == 4) glow *= min(1., pow(3.6 / d, 2.2));      // 먼 우산은 물방울이 한자리에 겹쳐 하얗게 탄다
-	if (kind == 2) glow *= min(1., 7. / d);
+	if (kind == 2) glow *= min(1., pow(8. / d, 2.));
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
 	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
 	if (kind < 5) {
