@@ -5,7 +5,7 @@ from ramen import T
 from own.white import stones
 from brush import CLEAR, Canvas, HUSH, STEP, mottle
 
-for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8)), ("vg_sand", (.35, .9, .9)), ("vg_yard", (.3, .86, .9)), ("vg_line", (.5, .95, .8)), ("vg_chalk", (.5, .95, .8)), ("vg_white", (.5, .95, .85))): HUSH[n] = how
+for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_worn", (.5, .95, .9)), ("vg_form", (.5, .95, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8)), ("vg_sand", (.35, .9, .9)), ("vg_yard", (.3, .86, .9)), ("vg_line", (.5, .95, .8)), ("vg_chalk", (.5, .95, .8)), ("vg_white", (.5, .95, .85))): HUSH[n] = how
 
 
 def crown(name, wide, high, trunk, blobs, seed, dark=1):
@@ -55,6 +55,18 @@ def draw():
     c = Canvas(64, 16, "s4", 8126); [c.rect(c.d.uniform(0, 62), c.d.uniform(0, 15), c.d.uniform(.5, 2), T, c.d.choice(["o1", "s3", "w3"])) for _ in range(26)]; c.save("vg_bar")
     c = Canvas(12, 96, "s3", 8124); c.rect(0, 0, 3, 96, "s4"); c.rect(9, 0, 3, 96, "s2"); c.specks(0, 0, 12, 96, 90, -1, 2); c.save("vg_pole")
     c = Canvas(14, 6, "o5", 8125); c.rect(0, 0, 14, 6, "o6", 235); c.rect(0, 0, 14, 1.4, "s3"); c.save("vg_lamp")
+    c = Canvas(192, 192, "s3", 8140, 2); d = c.d; c.specks(0, 0, 192, 192, 2600, -1, 3); c.specks(0, 0, 192, 192, 1800, 1, 2)      # 닳은 돌계단. 긴 돌을 이어 놓았다
+    for y in range(0, 192, 24):
+        x = d.uniform(0, 30)
+        while x < 192: c.rect(x, y, .8, 24, "k2"); c.rect(x + .8, y, .5, 24, "s4"); [c.rect(x + d.gauss(0, 1), y + d.uniform(0, 23), d.uniform(.5, 1.6), d.uniform(.5, 1.5), d.choice(["g1", "g2"])) for _ in range(9)]; x += d.uniform(22, 44)
+    [c.fade(d.uniform(-20, 170), d.uniform(-20, 170), d.uniform(16, 50), d.uniform(10, 30), d.choice([-1, 1]), .35, 0) for _ in range(22)]; c.save("vg_worn")
+    c = Canvas(192, 256, "s3", 8141, 2); d = c.d; c.specks(0, 0, 192, 256, 3000, -1, 3); c.specks(0, 0, 192, 256, 1800, 1, 2)      # 시멘트 옹벽. 거푸집 자국과 물 빠지는 구멍
+    for y in range(0, 256, 32): c.rect(0, y, 192, .6, "s2"); c.rect(0, y + .6, 192, .5, "s4")
+    for x in range(0, 192, 64): c.rect(x, 0, .7, 256, "s2")
+    for y in (40, 104, 168, 232):
+        for x in (24, 88, 152): u = x + (y // 64 % 2) * 32; c.rect(u % 192, y, 3, 3, "k1"); c.rect(u % 192, y + 3, 3, .6, "s4"); c.drips((u - 1) % 186, y + 3, 5, 5, 46)
+    for _ in range(46): c.drips(d.uniform(0, 180), d.uniform(0, 210), 9, 2, 40)
+    [c.rect(d.uniform(0, 190), d.uniform(0, 254), d.uniform(.5, 2), d.uniform(.5, 1.5), d.choice(["g1", "g2"])) for _ in range(260)]; c.save("vg_form")
     # 학교 운동장과 길의 흰 선
     c = Canvas(192, 192, "w4", 8130, 2); d = c.d; c.specks(0, 0, 192, 192, 3000, -1, 2); c.specks(0, 0, 192, 192, 2600, 1, 2); [c.fade(d.uniform(-20, 170), d.uniform(-20, 170), d.uniform(30, 70), d.uniform(16, 50), d.choice([-1, 1]), .3, 0) for _ in range(18)]; c.save("vg_yard")
     c = Canvas(96, 64, "w5", 8131, 2); c.specks(0, 0, 96, 64, 900, 1, 2); c.save("vg_sand")

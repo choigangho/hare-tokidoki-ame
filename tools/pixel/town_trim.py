@@ -73,7 +73,7 @@ def paint(pile, grid, spots, art, raster):
     """재료의 지도와, 맨 위 땅의 높이를 돌려준다"""
     top = np.full((7, H, W), -99.)
     for (_, _, k), ts in pile.items():
-        if k == 100: continue
+        if k >= 100: continue
         t = np.concatenate(ts); t = t[abs(lean(t)[:, 1]) > .5]
         if len(t): raster(top[k], t, X, Z, 4)
     rank = top + np.array([0, .10, .10, 0, 0, 0, 0])[:, None, None]; kind = rank.argmax(0); high = top.max(0); none = (high < -90) | (kind > 2)
