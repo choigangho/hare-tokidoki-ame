@@ -76,8 +76,35 @@ def goods():
 
 
 def works():
-    c = Canvas(28, 16, None, 420, scale=S); on = shape(c, [(1.6, .6), (26, 0), (27.6, 3), (27.4, 13), (25.6, 15.8), (2, 15.6), (.4, 13), (.2, 3)]); c.a[on] = STEP["w5"]; c.specks(0, 0, 28, 16, 70)      # 콩 자루
-    c.fade(0, 9, 28, 7, -1, 0, 1.); c.text("大豆", 14, 7, 6.6, "b2", bold=1); c.text("国産", 14, 12.6, 2.4, "r3", None, "min"); c.rect(1.6, .8, .5, 14, "r3"); c.a[~on] = CLEAR; c.save("tf_sack", .9)
+    c = Canvas(54, 30, "w5", 420, scale=S); d = c.d      # 콩 자루의 삼베. 둘레를 한 바퀴 도는 그림
+    for i in range(0, 54): c.shift(i, 0, T, 30, -1 if i % 3 else 1)
+    for j in range(0, 30, 1): c.shift(0, j, 54, T, -1)
+    for i in range(15): c.fade(i * 3.6 + d.uniform(0, 1.6), 0, d.uniform(.5, 1.3), 30, -1, .9, .15); c.fade(i * 3.6 + d.uniform(1.5, 3), 12, .7, 18, 1, .1, .6)
+    for i in range(3): c.text("大豆", 9 + i * 18, 16, 6., "b2", bold=1); c.text("北海道", 9 + i * 18, 21.4, 2.4, "r3")
+    c.fade(0, 24, 54, 6, -1, 0, .9); c.save("tf_burlap", .9)
+    c = Canvas(24, 24, "w5", 419, scale=S); d = c.d      # 벌어진 자루 속의 콩
+    for _ in range(420): x, y = d.uniform(0, 23), d.uniform(0, 23); c.rect(x, y, .8, .6, d.choice(["o5", "s6", "w6", "o5", "o4"])); c.shift(x, y + .5, .8, T, -1)
+    c.save("tf_beans", .5)
+    c = Canvas(60, 30, None, 429, scale=S); d = c.d      # 벽의 가로대에 건 연장: 건지개, 국자, 주걱, 소쿠리, 고무장갑, 앞치마
+    c.rect(0, 2, 60, 1.2, "w3"); c.rect(0, 2, 60, .4, "w5"); [c.rect(3 + i * 6.8, 2.8, .5, 1.6, "s2") for i in range(9)]
+    for x, r in ((4, 3.), (11, 2.4)): c.rect(x - .4, 4, .8, 13, "w4"); c.ring(x, 19, r, "s5", "s3"); [c.rect(x - r + .6, 17.4 + k * 1.1, 2 * r - 1.2, T, "s6") for k in range(4)]
+    for x, k in ((17.4, "s4"), (24, "s5")): c.rect(x - .4, 4, .8, 12, k); c.ring(x, 17.6, 2.2, "s6", k)
+    c.rect(29.6, 4, 1.2, 9, "w4"); c.rect(28.4, 13, 3.6, 8, "w5"); c.edge(28.4, 13, 3.6, 8, "w6", "w2", .3); c.ring(37.6, 10, 4.6, "o3", "w4"); [c.rect(34, 7 + k * 1.6, 7.2, T, "o4") for k in range(5)]
+    for x in (43.6, 46.4): poly(c, [(x - 1, 4.4), (x + 1, 4.4), (x + 1.3, 12), (x - 1.3, 12)], "r3"); [c.rect(x - 1.2 + k * .7, 12, .5, 1.8, "r3") for k in range(4)]
+    poly(c, [(50.4, 4), (57, 4), (58.6, 27), (49.4, 27)], "g2"); c.rect(51.8, 13, 4.6, 5, "g3"); [c.fade(50 + k * 2, 5, .8, 22, -1, .2, .7) for k in range(4)]; c.g[c.a != CLEAR] = 26; c.save("tf_tools", .5)
+    c = Canvas(34, 24, "g1", 431, scale=S); c.edge(0, 0, 34, 24, "w4", "w2", 1.); c.text("配達", 17, 4, 4, "s6", None, "min")      # 배달 칠판
+    for i, (a, b) in enumerate((("朝霧湯", "絹二"), ("坂の上", "揚五"), ("みなせ", "木綿一"), ("学校", "六十"))): c.text(a, 10.4, 8.6 + i * 3.7, 2.7, "s5"); c.text(b, 25, 8.6 + i * 3.7, 2.7, "o5"); c.rect(3, 10.4 + i * 3.7, 28, T, "g2")
+    c.save("tf_ledger", .4)
+    c = Canvas(26, 12, None, 432, scale=S)      # 포장한 두부 쌓은 것
+    for j in range(3):
+        for i in range(4 - (j == 2)): x, y = 1 + i * 6 + (j % 2) * .5, 8.4 - j * 3.7; c.rect(x, y, 5.6, 3.4, "s6"); c.rect(x, y, 5.6, .9, "b4"); c.rect(x + 1.4, y + 1.4, 2.8, 1.2, "b2"); c.edge(x, y, 5.6, 3.4, "s6", "s4", .3)
+    c.g[c.a != CLEAR] = 26; c.save("tf_packs", .4)
+    c = Canvas(24, 15, None, 433, scale=S)      # 간장병과 생강, 파
+    for i in range(3): x = 1 + i * 3.8; c.rect(x, 5, 3, 9.8, "k2"); c.rect(x + .8, 2.4, 1.4, 2.8, "k2"); c.rect(x + .7, 1.6, 1.6, 1.1, "r3"); c.rect(x + .2, 7.4, 2.6, 4, "s6"); c.rect(x + .8, 8.2, 1.4, 2.4, "r3")
+    poly(c, [(12.6, 9), (23.6, 9), (22.4, 14.8), (13.8, 14.8)], "w4"); [c.rect(13.2, 10 + k * 1.3, 10, T, "w2") for k in range(4)]
+    for i in range(7): c.line(14 + i * 1.3, 9, 13.6 + i * 1.7, 1.4 + i % 3, "g3", None, .5); c.rect(13.8 + i * 1.3, 7.2, .7, 2, "s6")
+    c.g[c.a != CLEAR] = 26; c.save("tf_soy", .4)
+    c = Canvas(14, 24, None, 434, scale=S); c.rect(0, 0, 14, 2, "s4"); [c.rect(1.4 + i * .2, 2 + i * .3, 11.4, 20, k) for i, k in enumerate(("s5", "s6"))]; [c.fade(2 + i * 2.6, 3, 1, 19, -1, .1, .5) for i in range(4)]; c.g[c.a != CLEAR] = 40; c.save("tf_bags", .3)      # 비닐봉지 묶음
     c = Canvas(44, 36, "s4", 421, scale=S); d = c.d; c.fade(0, 0, 14, 36, 1, .7, 0, across=True); c.fade(28, 0, 16, 36, -1, 0, .9, across=True); c.rect(0, 0, 44, 2.4, "s5"); c.rect(0, 3, 44, .4, "s2"); c.rect(0, 26, 44, 10, "k2"); c.edge(0, 0, 44, 26, "s6", "s2", .5)      # 콩물 끓이는 솥의 앞
     c.rect(14, 28, 16, 6, "k0"); [poly(c, [(15 + i * 2.6, 34), (16.2 + i * 2.6, 34 - 3 - i * 7 % 3), (17.4 + i * 2.6, 34)], "b4") for i in range(5)]; c.light(14, 28, 16, 6, 200); c.ring(36, 9, 2.6, "k1", "s6"); c.line(36, 9, 37.2, 7.4, "r3", None, .3); [c.rect(3 + i * 4, 29.6, 1.6, 1.6, "r3" if i else "g3") for i in range(2)]; c.drips(2, 2.6, 40, 8, 16, 1); c.save("tf_pot", .8)
     c = Canvas(34, 46, None, 422, scale=S); d = c.d      # 누름틀: 나무 상자 위에 돌
@@ -143,7 +170,7 @@ def errand(t):
 
 CAST = {
     "tf_owner": dict(colors=C("c88a62", "3a3430", "e4e2d8", "4a5058", "e8e6dc", over="d8d8d2", trim="b8c0c4", **KIT), top="shirt", low="pants", over="apron", mane=scarf, fat=1.06, belly=.015, sleeve="roll", seed=411),
-    "tf_wife": dict(colors=C("dcaa88", "2e2624", "7a4a56", "3e4450", "e8e6dc", over="5a7a86", trim="5a7a86", **KIT), top="shirt", low="pants", over="apron", hair="bun", fem=True, face="soft", tall=.95, fat=1.06, sleeve="roll", seed=412),
+    "tf_wife": dict(colors=C("dcaa88", "2e2624", "dfe6ea", "3e4450", "e8e6dc", over="2f4a6e", trim="2f4a6e", **KIT), top="shirt", low="pants", over="apron", hair="bun", fem=True, face="soft", tall=.95, fat=1.06, sleeve="roll", seed=412),
     "tf_kid": dict(colors=C("e0ac86", "1e1a1c", "b8483c", "3a4a6a", "8a5a40", **KIT), top="tee", low="pants", hair="bob", face="soft", tall=.70, fat=.88, head=1.07, sleeve="short", seed=413),
 }
 CLIPS = {"tf_owner_fry": ("tf_owner", fry, 32, 6, 16), "tf_wife_scoop": ("tf_wife", scoop, 32, 6, 16), "tf_kid_pot": ("tf_kid", errand, 28, 5.5, 16)}

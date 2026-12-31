@@ -78,7 +78,11 @@ func face_() -> void:
 	var top: float = FL+.09+s.y
 	kit.flat("tf_net",.62,1.74,.02,.58,top+.03)
 	kit.box("sl_grey",.60,1.76,top,top+.028,.0,.60)
-	for i in 3: kit.box("s_paper" if false else "sl_ivory",1.95+i*.02,2.20-i*.01,top+i*.018,top+.016+i*.018,.16,.44)      # 싸는 종이
+	for i in 3: kit.box("sl_ivory",1.86+i*.02,2.08-i*.01,top+i*.018,top+.016+i*.018,.10,.36)      # 싸는 종이
+	town.loose("tf_packs",kit.p(2.32,top,.44))
+	town.loose("tf_soy",kit.p(1.92,top,.50))
+	kit.turn("sl_ivory",kit.p(2.36,0.,.14),[[top+.07,.0],[top+.07,.10],[top+.02,.11],[top,.07]],14)      # 맛보라고 썰어 둔 두부
+	for i in 4: kit.box("ba_white",2.30+(i%2)*.06,2.345+(i%2)*.06,top+.07,top+.105,.10+(i/2)*.06,.145+(i/2)*.06)
 	kit.turn("cf_brass",kit.p(2.62,0.,.30),[[top+.16,.0],[top+.16,.12],[top+.13,.13],[top+.05,.02],[top,.08]],12)      # 접시저울
 	kit.turn("ot_pot_glaze",kit.p(2.94,0.,.32),[[top+.10,.0],[top+.13,.07],[top,.05]],10)      # 잔돈 그릇
 	town.lamp(kit.p(1.8,FL+.8,-.45),"ffe0b0",.35,1.7)
@@ -143,8 +147,19 @@ func shop() -> void:
 	board("tf_cal",Rect2(.30,FL+1.45,.52,.73),BACK-.02)
 	board("ba_clock",Rect2(1.20,FL+1.72,.46,.46),BACK-.03)
 	# 서쪽 벽의 콩 자루
-	var k: Vector2 = town.extent("tf_sack")
-	for i in 5: town.loose("tf_sack",kit.p(4.72-(i%2)*.10,FL+[0.,.40,.80,0.,.38][i],2.55+[0.,.05,.02,.62,.60][i]))
+	for q: Array in [[4.80,2.45,1.,0.],[4.74,3.05,.94,.8],[4.22,2.98,.86,1.9],[4.78,3.66,.9,.3]]: sack(q[0],q[1],q[2],q[3])
+	kit.turn("tf_burlap",kit.p(4.18,FL,2.42),[[.36,.20],[.41,.235],[.34,.25],[.20,.26],[.05,.24],[.0,.20]],14)      # 벌려 둔 자루
+	kit.turn("tf_burlap",kit.p(4.18,FL,2.42),[[.36,.0],[.34,.20]],14)
+	kit.flat("tf_beans",4.02,4.34,2.26,2.58,FL+.365)
+	# 서쪽(보는 이의 왼쪽) 벽: 배달 칠판, 연장을 건 가로대, 비닐봉지, 돌아가는 선풍기
+	for q: Array in [["tf_tools",-3.05,FL+1.42],["tf_ledger",-1.62,FL+1.60],["tf_bags",-.86,FL+1.30]]:
+		var e: Vector2 = town.extent(q[0])
+		town.face(q[0],kit.p(A+.02,q[2]+e.y,-q[1]-e.x),kit.deep,Vector3.DOWN,e)
+	kit.box("sl_grey",A,A+.42,FL+.80,FL+.84,.75,2.35)      # 벽에 붙은 조리대와 그 위의 나무틀
+	for d: float in [.85,2.25]: kit.box("sl_grey",A+.36,A+.40,FL,FL+.80,d-.02,d+.02)
+	for i in 5: kit.box("of_plank",A+.05,A+.37,FL+.84+(i%3)*.10,FL+.93+(i%3)*.10,.85+(i/3)*.50,1.27+(i/3)*.50)
+	kit.turn("tk_blue",kit.p(A+.22,FL+.84,2.08),[[.17,.13],[.0,.10]],12)
+	kit.turn("tf_beans",kit.p(A+.22,FL+.84,2.08),[[.15,.0],[.14,.125]],12)
 	# 안방으로 오르는 턱. 발 너머로 저녁상과 텔레비전 불빛
 	kit.casing("cf_beam",HOME,BACK,Vector2i.ONE,.07,.14)
 	kit.box("of_step",HOME.position.x-.1,HOME.end.x+.1,FL,FL+.22,BACK-.35,BACK+.05)
@@ -192,6 +207,7 @@ func gap() -> void:
 	kit.turn("cf_brass",kit.p(LONG+.30,FL+.98,-.55),[[.15,.055],[.10,.028],[.0,.012]],8)
 
 func yard_() -> void:
+	town.lamp(kit.p(2.6,17.5,-1.75),"ffb25c",1.0,4.4)      # 가게 불빛이 길 건너 돌담까지 번진다
 	# 비지 통과 알림판, 물 뿌린 호스, 화분은 둘만
 
 	kit.turn("sl_grey",kit.p(.15,0.,-.42),[[FL+.44,.0],[FL+.46,.17],[FL+.48,.19],[FL-.03,.15]],14)
@@ -211,3 +227,20 @@ func yard_() -> void:
 func tick(now: float) -> void:
 	super(now)
 	for k: Array in hung: k[0].rotation.y -= TURN      # 앞벽이 틀어진 만큼
+
+func sack(u: float,d: float,k: float,late: float) -> void:      # 목을 묶은 콩 자루. 앞뒤로 조금씩 다르게 주저앉는다
+	var o: Vector3 = kit.p(u,FL,d)
+	var rows := [[.74,.0],[.73,.085],[.67,.06],[.62,.035],[.57,.10],[.50,.19],[.36,.245],[.18,.265],[.05,.25],[.0,.19]]
+	for j in rows.size()-1:
+		for i in 18:
+			var at := func(row: Array,n: int) -> Vector3:
+				var t := TAU*n/18.
+				var fold: float = 1.+.07*sin(t*5.+late+row[0]*3.)*clampf(row[0]*2.4,.3,1.)+.05*sin(t*2.+late*2.)
+				return o+Vector3(sin(t)*1.08,0,cos(t)*.92)*row[1]*fold*k+Vector3(.05*sin(late),0,.04*cos(late))*row[0]+Vector3.UP*row[0]*k
+			var v := [at.call(rows[j],i),at.call(rows[j],i+1),at.call(rows[j+1],i+1),at.call(rows[j+1],i)]
+			var s := 1.6875/18.
+			var w := late*.3
+			var t := [Vector2(i*s+w,.80-rows[j][0]),Vector2((i+1)*s+w,.80-rows[j][0]),Vector2((i+1)*s+w,.80-rows[j+1][0]),Vector2(i*s+w,.80-rows[j+1][0])]
+			var m := Vector3(sin(TAU*(i+.5)/18.),.15,cos(TAU*(i+.5)/18.)).normalized()
+			kit._tri("tf_burlap",[v[0],v[1],v[2]],[t[0],t[1],t[2]],m)
+			kit._tri("tf_burlap",[v[0],v[2],v[3]],[t[0],t[2],t[3]],m)

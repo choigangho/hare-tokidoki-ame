@@ -223,30 +223,33 @@ func tick(now: float) -> void:
 		air.set_instance_transform(i,Transform3D(Basis.from_euler(Vector3(t*2.1+f[3],t*1.4,t*2.7)),o))
 
 # --- 담의 풀과 나무 --------------------------------------------------------
+# 담쟁이 한 덩어리. g 는 가운데 x, 반너비, 늘어지는 길이
+func vine(g: Array,ivy: Array) -> void:
+	for i in int(g[1]*46.):
+		var off := dice.randfn()*.5
+		var x: float = g[0]+off*g[1]
+		var line: Array = wall_at(x)
+		if line.is_empty(): continue
+		var y: float = midway.along(line,x,2)+.02
+		var low: float = y-g[2]*exp(-off*off*2.2)*dice.randf_range(.35,1.15)
+		var out: float = -.16
+		var drift := dice.randfn()*.35
+		while y>maxf(low,midway.road(x)+.05):
+			var rim: float = midway.along(line,x,2)
+			out = minf(out+.07,.09) if y>rim-.03 else maxf(out-.012,.045)
+			if out>.05 or y<rim: y -= dice.randf_range(.03,.055)
+			x += (drift+dice.randfn()*.5)*.035
+			var n := Vector3(dice.randfn()*.5,.45+dice.randfn()*.3,1.).normalized()
+			var side := n.cross(Vector3(dice.randfn()*.35,1.,0.)).normalized()
+			var b := Basis(-side,n.cross(-side),n)*dice.randf_range(.55,1.15)
+			var late := (rim-y)/maxf(g[2],.1)+dice.randfn()*.3      # 끝으로 갈수록 먼저 물든다
+			ivy[0 if late<.55 else 1 if late<.95 else 2].append(Transform3D(b,Vector3(x,y,midway.along(line,x)+out+dice.randf()*.03)))
+
 # 담쟁이는 담 위에서 몇 군데만 덩어리로 흘러내리고, 고사리는 이음매에, 키 큰 풀은 담 밑과 담 위 가장자리에 모인다.
 func green() -> void:
 	dice.seed = 905
 	var ivy := [[],[],[]]
-	for g: Array in [[-107.4,1.5,1.0],[-94.6,.9,.8],[-88.6,1.1,1.3],[-82.3,1.5,1.1],[-77.2,1.2,1.5],[-73.2,1.0,.8],[-69.0,.9,.9]]:      # 가운데 x, 반너비, 늘어지는 길이
-		for i in int(g[1]*46.):
-			var off := dice.randfn()*.5
-			var x: float = g[0]+off*g[1]
-			var line: Array = wall_at(x)
-			if line.is_empty(): continue
-			var y: float = midway.along(line,x,2)+.02
-			var low: float = y-g[2]*exp(-off*off*2.2)*dice.randf_range(.35,1.15)
-			var out: float = -.16
-			var drift := dice.randfn()*.35
-			while y>maxf(low,midway.road(x)+.05):
-				var rim: float = midway.along(line,x,2)
-				out = minf(out+.07,.09) if y>rim-.03 else maxf(out-.012,.045)
-				if out>.05 or y<rim: y -= dice.randf_range(.03,.055)
-				x += (drift+dice.randfn()*.5)*.035
-				var n := Vector3(dice.randfn()*.5,.45+dice.randfn()*.3,1.).normalized()
-				var side := n.cross(Vector3(dice.randfn()*.35,1.,0.)).normalized()
-				var b := Basis(-side,n.cross(-side),n)*dice.randf_range(.55,1.15)
-				var late := (rim-y)/maxf(g[2],.1)+dice.randfn()*.3      # 끝으로 갈수록 먼저 물든다
-				ivy[0 if late<.55 else 1 if late<.95 else 2].append(Transform3D(b,Vector3(x,y,midway.along(line,x)+out+dice.randf()*.03)))
+	for g: Array in [[-107.4,1.5,1.0],[-94.6,.9,.8],[-88.6,1.1,1.3],[-82.3,1.5,1.1],[-77.2,1.2,1.5],[-73.2,1.0,.8],[-69.0,.9,.9]]: vine(g,ivy)
 	for k in 3: scatter("qt_ivy%d"%k,ivy[k])
 	var fern := []
 	var grass := [[],[]]
@@ -274,6 +277,21 @@ func green() -> void:
 		var under := i%3==0
 		var y: float = midway.road(x)+.02+dice.randf()*.08 if under else midway.along(line,x,2)-.02-dice.randf()*.04
 		moss[i%2].append(Transform3D(Basis(Vector3.RIGHT,-.35)*dice.randf_range(.6,1.25),Vector3(x,y,midway.along(line,x)+.075+dice.randf()*.02)))
+	for k in 2: scatter("qt_moss%d"%k,moss[k])
+	# 두부 가게 건너편으로 이은 담도 같은 손으로. 두 담의 이음매는 늘어진 담쟁이가 덮는다
+	ivy = [[],[],[]]
+	for g: Array in [[-67.75,.75,2.1],[-65.2,1.0,1.0],[-62.0,.9,.6]]: vine(g,ivy)
+	for k in 3: scatter("qt_ivy%d"%k,ivy[k])
+	moss = [[],[]]
+	for i in 130:
+		var x := dice.randf_range(-68.6,-61.)
+		var line: Array = wall_at(x)
+		if line.is_empty(): continue
+		if i<9:
+			var y: float = midway.road(x)+pow(dice.randf(),1.4)*(midway.along(line,x,2)-midway.road(x)-.3)
+			for a: float in [-.5,.6]: fern.append(up_card("qt_fern",Vector3(x,y,midway.along(line,x)+.07),a,dice.randf_range(.55,1.0)))
+		var y2: float = midway.road(x)+.02+dice.randf()*.08 if i%3==0 else midway.along(line,x,2)-.02-dice.randf()*.04
+		moss[i%2].append(Transform3D(Basis(Vector3.RIGHT,-.35)*dice.randf_range(.6,1.25),Vector3(x,y2,midway.along(line,x)+.075+dice.randf()*.02)))
 	for k in 2: scatter("qt_moss%d"%k,moss[k])
 	scatter("qt_fern",fern)
 	for k in 2: scatter("qt_grass%d"%k,grass[k])
