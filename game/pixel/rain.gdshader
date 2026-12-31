@@ -4,7 +4,7 @@ shader_type spatial;
 // 바람: 세졌다 잦아드는 돌풍에 방울이 밀리고(가는 방울일수록 더 눕는다), 짙고 성긴 비의 장막이 바람을 타고 흘러간다.
 // 본편 Rainfall.gdshader 의 셈(방울 크기와 빠르기, 돌풍에 따른 짙기, 튀는 물 밑의 물안개)을 도트로 옮기고 휘는 길과 장막을 더했다.
 render_mode world_vertex_coords, unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
-// 1 빗줄기, 2 바닥에서 튀는 물, 3 처마에서 떨어지는 물, 4 우산에 부딪혀 튀는 물, 5 땅에 깔린 물안개
+// 1 빗줄기, 2 바닥에서 튀는 물, 3 처마에서 떨어지는 물, 4 우산에 부딪혀 튀는 물, 5 땅에 깔린 물안개, 6 처마 홈통에서 넘쳐 쏟아지는 물줄기와 그 밑의 물튐
 uniform int kind = 1;
 uniform float now = 0.;
 uniform float focus = 8.;
@@ -12,13 +12,20 @@ uniform float blur = .05;
 uniform vec4 lamp_at[14];
 uniform vec4 lamp_tone[14];
 uniform int lamps = 0;
-uniform vec4 shade_a = vec4(0., -9., 0., 0.);
-uniform vec4 shade_b = vec4(0., -9., 0., 0.);
+// 펴 든 우산들의 한가운데
+uniform vec4 shades[8];
+uniform int shade_count = 0;
+// kind 4 의 우산: 걸어가는 빠르기(m/s)와 펴진 정도
+uniform vec3 carry = vec3(0.);
+uniform float open_ = 1.;
 // 위에서 내려다본 높이 지도(Squall.gd)와 그 땅(x, z, 너비, 깊이), 처마 물이 떨어지는 자리들(x, 높이, z, 바닥)
 uniform sampler2D tops : filter_nearest, repeat_disable;
 uniform vec4 land = vec4(-62., -18., 64., 36.);
 uniform sampler2D lips : filter_nearest, repeat_disable;
 uniform int lip_count = 0;
+// 넘치는 자리: x, 높이, z, 물의 양(0~1)
+uniform vec4 spouts[8];
+uniform int spout_count = 0;
 uniform float gain = 1.;
 // 바람(m/s): 불어 가는 쪽(x, z)과 평균 빠르기, 돌풍의 폭
 uniform vec4 wind = vec4(.25, .97, 2.6, .8);
@@ -54,19 +61,32 @@ float top(vec2 p) {
 	return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? 0. : textureLod(tops, u, 0.).r;
 }
 // 방울이 온 길을 바람 쪽으로 거슬러 올라가며 지붕에 막히는지 본다. 그래서 바람받이 처마 밑으로는 비가 들이친다
+// 지붕 옆이 골목으로 트인 데(서쪽·동쪽 끝 x, 처마 끝 z, 처마 높이). 높이 지도만으로는 지붕 밑이 다 막힌 것이 되니 따로 셈한다
+uniform vec4 gap = vec4(0.);
 bool inside(vec3 p, vec2 lean) {
+	if (gap.w > 0. && p.x > gap.x && p.x < gap.y + 3. && p.z > gap.z && p.z < gap.z + 6. && p.y < gap.w) {
+		if (lean.y < .03) return true;
+		float up_ = (p.z - gap.z + .1) / lean.y; p = vec3(p.x - lean.x * up_, p.y + up_, p.z - lean.y * up_);      // 처마 끝을 지나던 때로 되돌린다
+		if (p.y > gap.w || p.x < gap.x || p.x > gap.y) return true;
+	}
 	const float up[9] = {0., .22, .55, 1., 1.7, 2.7, 4.2, 6., 8.5};
 	for (int i = 0; i < 9; i++) if (top(p.xz - lean * up[i]) > p.y + up[i] + .06) return true;
 	return false;
 }
 // 바람이 불어 오는 쪽으로 비스듬히 거슬러 올라가 우산에 막히는지 본다
 bool under(vec3 p, vec4 s, vec2 lean) { return p.y < s.y + .1 && length(p.xz - lean * (s.y - p.y) - s.xz) < .60; }
-bool dry(vec3 p, vec2 lean) { return under(p, shade_a, lean) || under(p, shade_b, lean) || inside(p, lean); }
+bool dry(vec3 p, vec2 lean) { for (int i = 0; i < shade_count; i++) if (under(p, shades[i], lean)) return true; return inside(p, lean); }
+// 우산 천의 한 점(우산 자리)과 그 자리의 천이 보는 쪽. way 는 돌아간 각, s 는 꼭대기 0 에서 끝 1
+vec3 cloth(float way, float s) { float sag = pow(abs(sin(way * 4.)), .7); float r = .62 * s * (1. - sag * s * .04); return vec3(cos(way) * r, .88 - .27 * pow(max(s, 0.), 1.7) + .025 * sag * s, sin(way) * r); }
+vec3 cloth_way(float way, float s) {
+	s = max(s, .06); vec3 n = cross(cloth(way + .03, s) - cloth(way - .03, s), cloth(way, s + .02) - cloth(way, s - .02));
+	return normalize(n.y < 0. ? -n : n);
+}
 void vertex() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	float id = float(INSTANCE_ID), a = h1(id * .731 + 1.3), b = h1(id * 1.317 + 7.1), c = h1(id * .417 + 3.7), e = h1(id * 2.113 + 9.2);
 	float px = 2. / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);      // 거리 1m 에서 화면 한 점의 크기
-	vec3 p; vec3 along = vec3(0., 1., 0.); float wide = .002, tall = .01, power = 1.; bool gone = false;
+	vec3 p; vec3 along = vec3(0., 1., 0.); float wide = .002, tall = .01, power = 1., glow_side = 1.; bool gone = false;
 	vec2 air = wind.xy * gust(now); 
 	if (kind == 1) {
 		// 세 겹: 렌즈 앞 6m, 14m, 34m 상자를 되풀이한다. 앞은 드물고 뒤는 촘촘하다
@@ -104,11 +124,51 @@ void vertex() {
 		p = lip.xyz; p.y -= 4.9 * f * f; p.xz += air * .30 * f * f; along = normalize(vec3(air.x * .6 * f, -9.8 * f - .01, air.y * .6 * f));
 		wide = .0036; tall = .014 + 9.8 * f * .022; power = 1.7; gone = p.y < lip.w + .03 || t > 1.4;
 	} else if (kind == 4) {
-		// 우산 천(로컬 자리: 꼭대기 .88, 반지름 .62, 처짐 .27)
-		float t, way = a * 6.2832; vec2 slip;
-		if (INSTANCE_ID % 4 == 0) { t = mod(now + b * 1.3, 1.3) - .4; way = floor(a * 16.) / 16. * 6.2832; float f = max(t, 0.); p = vec3(cos(way) * .63, .60 - 4.9 * f * f, sin(way) * .63); slip = air * .35 * f * f; wide = .0030; tall = .012 + 9.8 * f * .024; power = 1.2; if ((MODEL_MATRIX * vec4(p.x, 0., p.z, 0.)).y > -.04 && e > .2) power = 0.; }      // 물은 기운 우산의 낮은 쪽으로 모인다
-		else { float life = .15 + .1 * c, run = now / life + b, turn = floor(run); t = fract(run) * life; float r = sqrt(h1(id + turn)) * .6; way = h1(id * 1.7 + turn) * 6.2832; float w2 = h1(id * 2.7 + turn) * 6.2832; p = vec3(cos(way) * r + cos(w2) * .4 * t, .89 - .27 * r / .62 + (.35 + .6 * e) * t - 4.9 * t * t, sin(way) * r + sin(w2) * .4 * t); slip = air * .3 * t; wide = .0016; tall = .003; power = .7; }
-		p = (MODEL_MATRIX * vec4(p, 1.)).xyz; p.xz += slip; gone = inside(p, air / 8.) || p.y < .02;
+		// 우산 천(Brolly.gd 의 canopy 와 같은 모양)에 맞은 방울. 맞은 자리의 천이 보는 쪽으로 튀고, 살로 모여 흐르고, 살 끝 여덟 곳에서 떨어진다
+		mat3 pose = mat3(MODEL_MATRIX); vec3 fallen = normalize(vec3(-air.x, 7.6, -air.y)); int job = INSTANCE_ID % 16; float still = step(open_, .85);
+		if (job < 11) {
+			// 한 번 맞으면 다섯 알과 천 위의 번쩍임 하나. 한 알이라도 같은 자리에서 나온다
+			float hit = floor(id / 16.) * 2. + floor(float(job) / 6.), bead = float(job % 6), life = .13 + .15 * h1(hit + 4.), run = now / life + h1(hit * 1.7), turn = floor(run), t = fract(run) * life;
+			float way = h1(hit * 3.1 + turn) * 6.2832, s = sqrt(h1(hit * 5.3 + turn * 1.3)) * .99, big = .45 + pow(h1(hit * 2.3 + turn), 3.);
+			vec3 n = normalize(pose * cloth_way(way, s)), at_ = (MODEL_MATRIX * vec4(cloth(way, s), 1.)).xyz; float face = dot(n, fallen);
+			if (bead < .5) { vec3 r = pose * vec3(-sin(way), 0., cos(way)); p = at_ + n * .004; along = normalize(cross(n, r)); wide = .013 * big * (.4 + fract(run)); tall = .006; power = 1.3 * (1. - smoothstep(.10, .40, fract(run))); }
+			else {
+				vec3 toss = vec3(h1(id * 1.3 + turn), h1(id * 2.7 + turn), h1(id * 3.9 + turn)) - .5; toss -= n * min(dot(toss, n), 0.);
+				vec3 out_ = n * (.45 + 1.15 * h1(id * 4.1 + turn)) * sqrt(big) + toss * 1.3; vec3 v = out_ - vec3(0., 9.8 * t, 0.);
+				p = at_ + n * .004 + out_ * t - vec3(0., 4.9 * t * t, 0.); p.xz += air * .9 * t * t; p -= carry * t * .6; along = normalize(v + vec3(0., 1e-4, 0.));
+				wide = (.0011 + .0017 * h1(id * 3.3)) * big; tall = wide + length(v) * .009; power = 1.25 * (1. - .55 * t / life);
+			}
+			gone = h1(hit * 7.7 + turn) > clamp(face, .06, 1.) || still > .5 || inside(at_, air / 8.);
+		} else if (job < 14) {
+			// 멈칫멈칫 살 쪽으로 모였다가 살을 타고 끝까지 흐른다
+			float span = 1.1 + 1.6 * b, run = now / span + a, turn = floor(run), u = fract(run); u += .035 * sin(u * 31. + id); u = clamp(u, 0., 1.);
+			float way = h1(id * 1.9 + turn) * 6.2832, rib = floor(way / .7854 + .5) * .7854, s0 = h1(id * 2.3 + turn) * .7, s = mix(s0, 1., u * u), w2 = mix(way, rib, smoothstep(.0, .55, u)), ds = min(s + .03, 1.03);
+			vec3 here = cloth(w2, s), next = cloth(mix(way, rib, smoothstep(.0, .55, u + .02)), ds); vec3 n = normalize(pose * cloth_way(w2, s));
+			p = (MODEL_MATRIX * vec4(here, 1.)).xyz + n * .005; along = normalize(pose * (here - next)); wide = .0016 + .0016 * e; tall = .008 + .030 * u * c; power = .75 + .5 * u; gone = still > .5;
+			glow_side = max(dot(n, normalize(eye - p)), 0.); if (glow_side <= .02) gone = true;
+		} else {
+			// 살 끝: 맺혀 부풀다가 떨어진다. 기운 우산은 낮은 쪽 살이 더 자주 떨어뜨린다
+			float rib = float((INSTANCE_ID / 16) % 8), slot = floor(id / 128.) * 2. + float(job - 14); vec3 tip = cloth(rib * .7854, 1.), end_ = (MODEL_MATRIX * vec4(tip, 1.)).xyz;
+			float low = clamp((MODEL_MATRIX[3].y + (pose * vec3(0., tip.y, 0.)).y - end_.y) * 2.6 + .5, .12, 1.), every = 1.7, run = (now + h1(rib * 3.3 + slot * 5.1) * every) / every, turn = floor(run), t = fract(run) * every - .35, f = max(t, 0.);
+			p = end_ - vec3(0., .012 + 4.9 * f * f, 0.); p.xz += air * .34 * f * f; p -= carry * f * .7; along = normalize(vec3(air.x * .6 * f - carry.x * .7, -9.8 * f - .02, air.y * .6 * f - carry.z * .7) + vec3(0., t < 0. ? -1. : 0., 0.));
+			float full_ = clamp(t / .35 + 1., 0., 1.); wide = .0034 * (.4 + .6 * full_); tall = t < 0. ? .006 + .008 * full_ : .010 + 9.8 * f * .020; power = 1.7; gone = h1(turn * 1.7 + rib + slot * 3.) > low || p.y < top(p.xz + vec2(0., .001)) * step(top(p.xz), 1.) + .02 || t > .75 || still > .5;
+		}
+	} else if (kind == 6) {
+		// 위에서는 이어진 한 줄이다가 빨라지며 끊어져 토막과 방울이 된다. 나온 때마다 흔들림이 달라 줄이 휘청이며 내려온다
+		int spot = INSTANCE_ID % max(spout_count, 1), n = INSTANCE_ID / max(spout_count, 1); vec4 s = spouts[spot];
+		float ground = top(s.xz + vec2(0., .5)); ground = ground > 1. ? 0. : ground; float fall = sqrt(2. * (s.y - ground) / 9.8), strand = 170.;
+		if (n % 2 == 0) {
+			float t = fract(float(n / 2) / strand + now / fall) * fall, e_ = now - t + float(spot) * 3.7, v = 9.8 * t, u = t / fall;
+			float sway = (sin(e_ * 5.3) * .5 + sin(e_ * 13.1 + 1.) * .3 + sin(e_ * 31. + 2.) * .2), flow = s.w * (.65 + .35 * sin(e_ * 2.1 + sin(e_ * .9) * 2.));
+			p = s.xyz + vec3(sway * .055 * u, -4.9 * t * t, (sin(e_ * 7.7) * .06 + .02) * u); p.xz += wind.xy * gust(e_) * .11 * t * t + (vec2(a, b) - .5) * .05 * u * u;
+			along = normalize(vec3(wind.x * gust(e_) * .22 * t, -v - .05, wind.y * gust(e_) * .22 * t)); float gap_ = (v + .3) * fall / strand;
+			wide = mix(.0060, .0130, flow) * mix(1.15, .7, u) * mix(.7, 1.3, c); tall = gap_ * mix(2.6, 1.1, smoothstep(.30, 1., u)) * mix(.8, 1.2, b); power = mix(1.2, 2.4, c) * mix(.8, 1.15, u);
+			gone = h1(floor(e_ * 42.) + float(spot)) > flow * 1.2 + .35 - .35 * u || p.y < ground + .01;
+		} else {
+			float life = .20 + .24 * c, run = now / life + b, turn = floor(run), t = fract(run) * life, way = h1(id + turn) * 6.2832, up = (.7 + 1.7 * h1(id * 1.3 + turn)) * sqrt(s.w), out_ = (.15 + .75 * h1(id * 2.3 + turn)) * sqrt(s.w);
+			p = vec3(s.x, ground, s.z) + vec3(cos(way) * out_ * t, .01 + up * t - 4.9 * t * t, sin(way) * out_ * t); p.xz += wind.xy * gust(now) * (.11 * fall * fall + .2 * t);
+			wide = mix(.0022, .0056, e * e); tall = wide + abs(up - 9.8 * t) * .012; power = 1.9 * (1. - .5 * t / life); gone = p.y < ground + .004;
+		}
 	} else {
 		// 바닥을 쓸고 가는 물보라
 		vec2 q = vec2(a * 20., b * 16.) + wind.xy * blown(now) * .55; q = mod(q, vec2(20., 16.)) + vec2(-48., -8.);
@@ -119,7 +179,7 @@ void vertex() {
 	vec3 side = normalize(cross(along, to));
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
-	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
+	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
 	if (kind < 5) {
 		float fuzz = kind == 1 ? abs(1. / d - 1. / focus) * blur * .22 * d : 0.;      // 초점 밖에서 번지는 크기(m)
 		w = max(max(wide, one * cell), min(fuzz, one * cell * 1.7)); tall = max(tall, w);

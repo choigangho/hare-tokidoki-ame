@@ -363,7 +363,8 @@ func bridge() -> void:
 	screen("al_block",Vector2(-10.12,-10.2),Vector2(-10.12,-15.25),0.,1.9)
 	screen("al_block",Vector2(-16.0,-9.9),Vector2(-16.0,-15.25),0.,1.9)
 	screen("al_block",Vector2(-11.85,-9.3),Vector2(-10.1,-9.3),0.,1.9)
-	ground("hu_conc",-16.1,-10.,-15.4,NORTH-.1,.015)
+	if town.gloomy: wet("al_side",Vector3(-16.1,.015,-15.4),Vector2(6.1,15.4+NORTH+.1))      # 비 오는 날은 젖어 비치는 돌바닥
+	else: ground("hu_conc",-16.1,-10.,-15.4,NORTH-.1,.015)
 
 # 옆에서 본 비스듬한 옆판. low 는 아랫변의 앞 끝, high 는 뒤 끝, 곧게 선 높이 h
 func tilted(title: String,low: Vector3,high: Vector3,h: float) -> void:

@@ -12,6 +12,8 @@ var lips: ImageTexture
 var lip_count := 0
 var mats: Array[ShaderMaterial] = []
 var caps: Array = []        # 우산에 튀는 물
+var worn: Array = []        # 그 우산들
+var shared: Array = []
 var wind := Vector4(.25,.97,3.4,.8)      # 불어 가는 쪽(x, z), 평균 빠르기(m/s), 돌풍의 폭. 빗줄기와 우산이 함께 쓴다
 
 # 높이 지도를 찍는다. shut: 유리 지붕처럼 비치지만 비는 막는 데 [Rect2(x,z), 높이]
@@ -93,6 +95,16 @@ func edges(raw: PackedFloat32Array,size_: Vector2i) -> void:
 	for i in lip_count: img.set_pixel(i,0,found[i])
 	lips = ImageTexture.create_from_image(img)
 
+# x 에서 z 를 훑어 처음 만나는 높은 지붕의 끝
+func brink(x: float,from: float,to: float) -> Vector3:
+	var img := tops.get_image()
+	var z := from
+	while absf(z-to)>CELL*.5:
+		var c := Vector2i((Vector2(x,z)-land.position)/CELL)
+		if Rect2i(Vector2i.ZERO,img.get_size()).has_point(c) and img.get_pixelv(c).r>4.: return Vector3(x,img.get_pixelv(c).r,z-signf(to-from)*.04)
+		z += signf(to-from)*CELL*.5
+	return Vector3.ZERO
+
 # set_in: lamps [[자리, 색, 세기, 닿는 거리]…], focus·blur 렌즈, gain 밝기, wind Vector4(부는 쪽 x, z, 평균 m/s, 돌풍 폭 0~1), caps 우산 노드들
 func pour(set_in: Dictionary) -> void:
 	clear()
@@ -104,41 +116,77 @@ func pour(set_in: Dictionary) -> void:
 		at.append(Vector4(k[0].x,k[0].y,k[0].z,k[3]))
 		tone.append(Vector4(c.r,c.g,c.b,0.))
 	var jobs := [[1,56000,self],[2,56000,self],[3,lip_count*4,self],[5,90,self]]
-	for node: Node3D in set_in.get("caps",[]): jobs.append([4,320,node])
+	var spouts := PackedVector4Array()
+	for k: Array in set_in.get("spouts",[]):      # [x, 어디서부터 어디까지 z 를 훑을지, 물의 양]
+		var lip := brink(k[0],k[1],k[2])
+		if lip.y>1. and spouts.size()<8: spouts.append(Vector4(lip.x,lip.y-.05,lip.z,k[3]))
+	if spouts: jobs.append([6,spouts.size()*340,self])
+	var gap := Vector4.ZERO
+	if "gap" in set_in:      # 지붕 옆으로 트인 골목 [서쪽 x, 동쪽 x, z 를 훑을 처음과 끝]
+		var g: Array = set_in.gap
+		var lip := brink(g[1]-.6,g[2],g[3])
+		if lip.y>1.: gap = Vector4(g[0],g[1],lip.z,lip.y)
+	for node: Node3D in set_in.get("caps",[]): jobs.append([4,4096,node])
+	shared = [["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["tops",tops],["land",Vector4(land.position.x,land.position.y,land.size.x,land.size.y)],["lips",lips],["lip_count",lip_count],["spouts",spouts],["spout_count",spouts.size()],["gap",gap],["focus",set_in.get("focus",8.)],["blur",set_in.get("blur",.05)],["gain",set_in.get("gain",1.)],["wind",wind]]
 	for job: Array in jobs:
-		if job[1]<=0: continue
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = QuadMesh.new()
-		many.instance_count = job[1]
-		for i in job[1]: many.set_instance_transform(i,Transform3D.IDENTITY)
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://pixel/rain.gdshader")
-		mat.render_priority = 1
-		for pair: Array in [["kind",job[0]],["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["tops",tops],["land",Vector4(land.position.x,land.position.y,land.size.x,land.size.y)],["lips",lips],["lip_count",lip_count],["focus",set_in.get("focus",8.)],["blur",set_in.get("blur",.05)],["gain",set_in.get("gain",1.)],["wind",wind]]: mat.set_shader_parameter(pair[0],pair[1])
-		node.material_override = mat
-		node.layers = 4
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.custom_aabb = AABB(Vector3(-200,-30,-200),Vector3(400,80,400))
-		job[2].add_child(node)
-		mats.append(mat)
-		if job[0]==4: caps.append(node)
+		if job[1]>0: lay(job[0],job[1],job[2])
+
+# 우산 하나에 튀고 흐르고 떨어지는 물을 입힌다(Brolly.gd 의 우산 노드). 비가 내리는 동안 언제든 부른다
+func wear(node: Node3D) -> void:
+	if node not in worn and not shared.is_empty(): lay(4,4096,node)
+
+func lay(kind: int,count: int,where: Node3D) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = QuadMesh.new()
+	many.instance_count = count
+	for i in count: many.set_instance_transform(i,Transform3D.IDENTITY)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://pixel/rain.gdshader")
+	mat.render_priority = 1
+	mat.set_shader_parameter("kind",kind)
+	for pair: Array in shared: mat.set_shader_parameter(pair[0],pair[1])
+	node.material_override = mat
+	node.layers = 4
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-200,-30,-200),Vector3(400,80,400)) if kind!=4 else AABB(Vector3(-2,-3,-2),Vector3(4,5,4))
+	where.add_child(node)
+	mats.append(mat)
+	if kind==4:
+		caps.append(node)
+		worn.append(where)
 
 func clear() -> void:
 	mats.clear()
 	for node in caps: if is_instance_valid(node): node.queue_free()
 	caps.clear()
+	worn.clear()
+	shared.clear()
 	for node in get_children(): node.queue_free()
 
-# now: 초. shades: 우산 꼭대기 자리(둘까지)
+# now: 초. shades: 펴 든 우산 한가운데 자리(여덟까지).
 func tick(now: float,shades: Array = []) -> void:
+	var at := PackedVector4Array()
+	for p: Vector3 in shades.slice(0,8): at.append(Vector4(p.x,p.y,p.z,0.))
+	for i in range(caps.size()-1,-1,-1):      # 떠난 사람의 우산
+		if not is_instance_valid(caps[i]):
+			caps.remove_at(i)
+			worn.remove_at(i)
+	for node in caps:      # 걸으면 떨어진 물이 뒤로 처진다
+		var p: Vector3 = node.global_position
+		var was: Array = node.get_meta("was",[now,p,Vector3.ZERO])
+		if now>was[0]+.001:
+			var v: Vector3 = (p-was[1])/(now-was[0])
+			was = [now,p,was[2].lerp(Vector3(v.x,0,v.z),.35) if v.length()<4. else Vector3.ZERO]
+		node.set_meta("was",was)
+		node.material_override.set_shader_parameter("carry",was[2])
+		node.material_override.set_shader_parameter("open_",node.get_parent().get_meta("open",1.))
 	for mat in mats:
 		mat.set_shader_parameter("now",now)
-		for n in 2:
-			var p: Vector3 = shades[n] if n<shades.size() else Vector3(0,-20,0)
-			mat.set_shader_parameter(["shade_a","shade_b"][n],Vector4(p.x,p.y,p.z,0.))
+		mat.set_shader_parameter("shades",at)
+		mat.set_shader_parameter("shade_count",at.size())
 
 # 지금 부는 바람(m/s). rain.gdshader 의 gust() 와 같은 식
 func gust(t: float) -> float: return wind.z*(1.+wind.w*(.62*sin(t*1.15+.4)+.38*sin(t*2.7+1.9)))
