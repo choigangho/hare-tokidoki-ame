@@ -130,3 +130,16 @@
 - 풀과 덤불, 집 사이 나무는 `green()`. 그림은 `python3 tools/pixel/draw.py slope`(`sl_*`).
 - 축대는 땅 모양은 그대로 두고 `land.gdshader` 의 `earthy` 가 흰 난간 선 앞쪽만 흙과 풀(`sl_earth`)로 입힌다. 언덕 꼭대기의 누각과 흰 건물은 `crest()`.
 - 길가에 서는 것은 `Kit.gd` 를 `on(town)` 으로 연 뒤 `halt`(정지 표지), `busstop`(정류장 표지), `bench(자리, 방향, 길이)`, `board`(글자 없는 흰 판)로 어디든 세운다. 방향은 앞면이 보는 쪽(라디안, 0 이면 +z). 그림은 `draw.py wayside`(`wy_*`).
+
+## 행인(Passers.gd)
+
+- 사람을 통째로 그리지 않고 몸·머리·팔·든 것을 따로 찍어 섞는다. 그림은 `python3 tools/pixel/passers.py`(전체 7분 30초쯤, 이름을 적으면 그것만)로 찍고, `art/passers.json` 이 있으면 옛 행인 대신 이것이 걷는다.
+- 그림의 R 은 재료와 밝기의 번호, G·B 는 면의 방향, A 는 깊이다. `passer.gdshader` 가 점마다 맨 앞의 겹을 골라 사람마다 다른 색을 입힌다.
+- 지금 계절은 장마철. 겨울옷은 `passers.py` 의 `WINTER` 묶음에 따로 있다(`--winter`).
+- 다른 거리에서 쓰려면 `routes()` 의 gates(드나드는 길)·visits(들어갈 가게)·stands(구경할 자리)를 그 거리 것으로 채운다.
+- 켤 때: `--folk=사람수`, `--folk-seed=수`, `--no-folk`, `--folk-line`(줄 세워 보기), `--folk-list`(누가 어디 있는지).
+- 영상: `--fixed-fps 24 … -- --film 폴더 folk 0 169 --fps=24 --folk=80 --folk-seed=11`, 마당 쪽은 `folk_yard` 와 `--folk-seed=42`.
+
+### 우산을 접고 펴는 사람(Brolly.gd)
+- 우산은 `Brolly.gd` 의 `make()` 로 한 번 만들고 장마다 `stand()` 를 부른다. 영상의 나기와 여자는 `brolly.json`, 행인은 `passers.json` 의 `u_소매_l` 이 적은 `grip`·`up`·`um` 을 준다.
+- 행인의 두 팔은 `u_소매_l`(우산 쥔 +x 손)과 `u_소매_r`(대를 훑는 손) 스물네 장이다. 0 이 편 우산, 23 이 접어 든 우산. 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 1.6초(걸음 한 바퀴 반) 걸린다. 펴기의 장 번호는 `own/reel.py` 의 `unfurl` 을 따른다.

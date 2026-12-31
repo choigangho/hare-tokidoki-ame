@@ -800,7 +800,14 @@ func pose(node: MeshInstance3D,now: float) -> void:
 	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),row))
 
 # 길을 오가는 사람과 가게 앞에 선 사람
+var mixed := FileAccess.file_exists("res://pixel/art/passers.json") and "--no-folk" not in OS.get_cmdline_user_args()
+var passers: Node3D      # 부품을 섞어 만든 행인들(Passers.gd). 그림을 아직 안 찍었으면 옛 사람들이 걷는다
 func crowd() -> void:
+	if mixed:
+		passers = load("res://pixel/Passers.gd").new()
+		street.add_child(passers)
+		passers.build(self)
+		return
 	for k: Array in [["suit_walk",-30.,1.5,1.,1.25],["aunt_walk",-20.,-.9,-1.,1.05],["student_walk",-14.,.3,1.,1.1],["coat_walk",-33.,-1.3,1.,1.2],["worker_walk",-24.5,.9,-1.,1.25],["girl_walk",-6.,1.7,-1.,1.3],["grandpa_walk",-17.,2.2,1.,.7],["suit_walk",4.,-1.2,-1.,1.25],["aunt_walk",10.,1.2,1.,1.05],["coat_walk",20.,.2,-1.,1.2]]+(longer.FOLK if longer else []):
 		var node := actor(k[0],Vector3(k[1],0,k[2]),PI*.5*k[3],absf(k[1])*.13)
 		node.set_meta("home",k[1])
@@ -870,6 +877,7 @@ func refresh() -> void:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)
 	lanes.tick(now)
+	if passers: passers.pose()
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+node.get_meta("sway",.16)*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
 	for node: MeshInstance3D in frames:
@@ -885,6 +893,7 @@ func _process(delta: float) -> void:
 	if stop:
 		return
 	clock += delta
+	if passers: passers.tick(delta)
 	for node in walkers:
 		node.position.x = fposmod(node.get_meta("home")+45.+clock*node.get_meta("pace"),234. if longer else 96.)-45.
 		if node.has_meta("brolly"): node.get_meta("brolly").visible = node.position.x<-29.6
