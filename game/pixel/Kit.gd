@@ -16,6 +16,11 @@ func at(plaza_in: RefCounted,zero_in: Vector3,right_in: Vector3) -> RefCounted:
 	deep = Vector3.UP.cross(right_in)
 	return self
 
+func on(town_in: Control) -> RefCounted:      # 벽 없이 기둥이나 울타리만 세울 때
+	town = town_in
+	right = Vector3.RIGHT
+	return self
+
 func p(u: float,y: float,d: float) -> Vector3: return zero+right*u+Vector3.UP*y+deep*d
 
 # a 에서 b 로 놓은 각재. 나뭇결은 길이를 따라 흐른다. wide 는 벽 방향 두께, thick 은 깊이 방향 두께
