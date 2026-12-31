@@ -160,7 +160,7 @@ func fold_(words: String) -> String:
 		var before: String = words.substr(0,i).get_slice(" ",words.substr(0,i).count(" "))
 		var after: String = words.substr(i+1).get_slice(" ",0)
 		var c := absf(i-words.length()*.5)
-		if after.rstrip(".,?!…").length()<2: c += 9.
+		if after.rstrip(".,?!…").length()<2 and before==before.rstrip(".,?!…"): c += 9.
 		if before.rstrip(".,?!…").length()<2 and before==before.rstrip(".,?!…"): c += 5.
 		if before in NUMBERS: c += 12.
 		if before!=before.rstrip(".,?!…"): c -= 3.
@@ -187,7 +187,7 @@ func write(b: Bubble,kind: Dictionary) -> Image:
 	var wide := 0
 	var spots := []
 	var beat: Array = BEAT[b.mood]
-	var pace: float = PACE*beat[0]*(1. if b.loud<1.2 else .62)      # 외침은 한 번에 튀어나온다
+	var pace: float = PACE*beat[0]*(1. if b.loud<1.2 else .82)
 	var t := .10
 	for y in rows.size():
 		var x := 0.
@@ -231,7 +231,7 @@ func tick(delta: float,now: float) -> void:
 		if b.to=="me": b.since += delta*(1.-smoothstep(.10,.45,b.mind))      # 물러난 만큼 말이 느려지다 멎는다
 	for b: Bubble in all.duplicate():
 		if not is_instance_valid(b.who) or now-b.since>b.stay or now<b.since-.001: drop(b)
-	air.tick(self,eye,delta,now)
+	air.tick(self,town,eye,delta,now)
 	if not eye or not all: return
 	var view := eye.get_viewport().get_visible_rect().size
 	var tan_ := tan(deg_to_rad(eye.fov*.5))
@@ -254,7 +254,7 @@ func tick(delta: float,now: float) -> void:
 # 이 말의 모습. gap 머리에서 떨어진 만큼, turn 듣는 쪽으로 돌아앉은 각, spike 외침의 뾰족함, soft 가장자리의 일렁임, dash 끊어진 테두리, drop 아래로 숙인 각
 func taste(b: Bubble) -> Dictionary:
 	var shout := maxf(b.loud-1.,0.)
-	var out := {"loud":b.loud,"gap":TAIL+9.*shout-5.*maxf(1.-b.loud,0.),"turn":.10,"spike":9.*shout,"soft":0.,"dash":0.,"drop":0.,"me":0.}
+	var out := {"loud":b.loud,"gap":TAIL+9.*shout-5.*maxf(1.-b.loud,0.),"turn":.10,"spike":4.*shout,"soft":0.,"dash":0.,"drop":0.,"me":0.}
 	match b.to:
 		"me": out.merge({"turn":.05,"me":1.},true)
 		"other": out.turn = .30
@@ -267,11 +267,12 @@ func taste(b: Bubble) -> Dictionary:
 	return out
 
 # 지금의 모습을 이 말의 모습으로 조금씩 옮기고, 글자가 나온 만큼 몸통을 키운다
+var town: Control      # 등을 낮출 거리. 없으면 소리와 초점만 바뀐다
 var air: RefCounted = load("res://pixel/Air.gd").new()      # 말에 따라 달라지는 가게의 공기
 var focus := 0.      # 나에게 하는 말이 또렷한 정도. 그동안 다른 말은 물러난다
 func change(b: Bubble,now: float,delta: float) -> void:
 	var goal := taste(b)
-	var k := 1.-exp(-delta*(16. if b.loud>1.2 else 5.))
+	var k := 1.-exp(-delta*(8. if b.loud>1.2 else 5.))
 	for name_: String in goal: b.is_[name_] = lerpf(b.is_[name_],goal[name_],k)
 	var t := age(b,now)+.07
 	var size_ := Vector2(15.,23.)

@@ -76,21 +76,25 @@ func bubble(words: String,one: One,now: float,more := {}) -> float:
 	var set_ := {"mouth":Vector3(0,one.tall-.21,0),"head":.21,"look":one.name,"loud":.75,"to":"other"}
 	set_.merge(more,true)
 	one.live = speech.say(words,one.node,set_,now)
-	if set_.loud>1.5: startle(one,now,speech.air.power)
+	if set_.loud>1.2 and set_.to=="all": startle(one,now,speech.air.power)
 	return one.live.stay+.15
 
-# 큰 소리가 나면 가까운 몇 사람이 하나씩 돌아본다
+# 주문을 부르면 가장 가까운 손님 하나가 고개를 든다
 func startle(from: One,now: float,power: float) -> void:
 	if power<=0.: return
 	var mouth := shop.to_local(from.node.global_position)+Vector3(0,1.5,0)
-	var n := 0
+	var near: One = null
+	var best := 2.6
 	for one: One in all.values():
-		if one==from or not one.ways or one.talking or one.until>now or mouth.distance_to(shop.to_local(one.node.global_position))>4.2: continue
-		one.gaze = mouth
-		one.side = side_to(one,mouth)
-		one.late = now+.30+.22*n
-		one.until = one.late+1.7
-		n += 1
+		var far := mouth.distance_to(shop.to_local(one.node.global_position))
+		if one==from or not one.ways or one.swing<0. or one.talking or one.until>now or far>best: continue
+		best = far
+		near = one
+	if not near: return
+	near.gaze = mouth
+	near.side = side_to(near,mouth)
+	near.late = now+.35
+	near.until = near.late+1.5
 
 func live(one: One) -> bool: return one.live!=null and one.live in town.voices().all
 
@@ -170,7 +174,11 @@ func converse(one: One,delta: float,inside: bool,now: float) -> void:
 	if not one.queue:
 		one.queue.append_array(Array((one.lines[one.next] as String).split("|")))
 		one.next = (one.next+1)%one.lines.size()
-	bubble(one.queue.pop_front(),one,now,{"to":"me","loud":1.})
+	var words: String = one.queue.pop_front()
+	var hide := words.begins_with("~")
+	words = words.trim_prefix("~")
+	if hide and one.queue: one.queue[0] = "~"+one.queue[0]      # 숨기는 말은 뒷줄까지 이어진다
+	bubble(words,one,now,{"to":"me","loud":.5,"mood":"hide"} if hide else {"to":"me","loud":1.})
 	one.wait = .15 if one.queue else 20. if one.next==0 else 2.2
 
 # 손님끼리 주고받는 말. 내가 아무와도 말하지 않을 때만 이어진다

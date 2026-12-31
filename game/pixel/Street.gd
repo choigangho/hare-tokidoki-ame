@@ -934,6 +934,7 @@ func voices() -> Node3D:
 	if not speech:
 		speech = load("res://pixel/Speech.gd").new()
 		speech.eye = eye
+		speech.town = self
 		street.add_child(speech)
 	return speech
 

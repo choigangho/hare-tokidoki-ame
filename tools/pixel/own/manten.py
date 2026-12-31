@@ -7,7 +7,7 @@ from brush import HUSH, Canvas
 import people
 from brush import ROOT
 from people import C, S_, V, keys
-from ramen import T, grime, lines, plank
+from ramen import T, grime, plank
 
 for n, how in (("wall", (.45, .98, .95)), ("end", (.45, .98, .95)), ("steel", (.35, 1., .9)), ("range", (.2, 1., .95)), ("board", (.3, 1., .95))): HUSH["mt_" + n] = how
 
@@ -23,6 +23,16 @@ def wall():
     c.rect(0, 62, 160, 26, "s3"); c.rect(0, 62, 160, .7, "s6"); [c.shift(c.d.uniform(0, 150), c.d.uniform(63, 87), c.d.uniform(3, 14), T, c.d.choice([1, -1])) for _ in range(90)]
     for x in range(0, 160, 32): c.rect(x, 62, T * 2, 26, "s1"); [c.rect(x + 1.4, y, .7, .7, "s5") for y in (65, 84)]
     grime(c, 160, 88, 1.1, .7); c.save("mt_wall"); e = Canvas(62, 88, "s4", 2602); e.lay(c.a[:, 285:471], c.g[:, 285:471], 0, 0); e.save("mt_end")
+
+
+def carton():
+    """회사원이 회사에서 들고 나온 상자. 앞판에 손잡이 구멍과 떼다 만 테이프"""
+    for name, w, seed in (("mt_carton", 10.4, 2671), ("mt_carton_side", 7.4, 2672)):
+        c = Canvas(w, 6.6, "w4", seed, 8); [c.shift(c.d.uniform(-2, w), c.d.uniform(0, 6.6), c.d.uniform(1, 5), T / 2, c.d.choice([1, -1])) for _ in range(26)]      # 골판지의 가로 결
+        c.edge(0, 0, w, 6.6, "w6", "w2", T); c.rect(w / 2 - 1.2, 1.5, 2.4, .9, "k1"); c.rect(w / 2 - 1.2, 2.4, 2.4, .15, "w6")
+        if name == "mt_carton": c.rect(w / 2 - .7, 3.6, 1.4, 3., "w6"); c.text("私物", 2.2, 4.9, 1.5, "k1", None, "min")
+        c.fade(0, 4.6, w, 2., -1, 0, .7); c.save(name)
+    c = Canvas(4.4, 5.6, "k2", 2673, 8); c.edge(0, 0, 4.4, 5.6, "w5", "k0", T); c.rect(.6, .6, 3.2, 4.4, "s3"); c.rect(1., 2.4, 1., 2.6, "b2"); c.rect(1.1, 1.5, .8, .9, "w6"); c.rect(2.3, 3.2, .9, 1.8, "r3"); c.rect(1.1, 1.3, .8, .4, "k1"); c.rect(2.4, 2.4, .7, .8, "w6"); c.rect(2.35, 2.2, .8, .4, "k1"); c.save("mt_photo")      # 책상에 두던 식구 사진
 
 
 def metal():
@@ -138,4 +148,4 @@ CLIPS["mt_aunt_meet"] = ("aunt", functools.partial(meet, people.sit_talk, .7, 1,
 CLIPS["mt_mate_meet"] = ("mate", functools.partial(meet, people.note, 0., 1, .0, .0), 16, 10, 16)
 
 
-def draw(): wall(); metal(); wares()
+def draw(): wall(); metal(); wares(); carton()
