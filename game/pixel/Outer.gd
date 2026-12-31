@@ -270,7 +270,6 @@ func poles() -> void:
 	for i in 9: plaza.pole("ot_iron",q+Vector3(0,3.4+i*.42,(-.13 if i%2 else .13)),q+Vector3(0,3.42+i*.42,(-.29 if i%2 else .29)),.010,6)
 	plaza.pole("ot_iron",q+Vector3(-.10,.0,-.13),q+Vector3(-.08,6.4,-.11),.024,8)
 	town.crate("ot_meter","pz_steel",q+Vector3(-.21,1.62,.02),.12,-PI*.5)
-	town.crate("ot_en_white","pz_steel",q+Vector3(-.18,1.15,.0),.012,-PI*.5,false)
 
 # 쇠갓을 쓴 등 하나. 유백색 알이 갓 밑으로 보인다
 func lantern(p: Vector3,power: float,far: float,wide := .17) -> void:
@@ -381,16 +380,14 @@ func white_wall() -> void:
 # ---- 카페: 창 밑 화분대, 매단 둥근 간판, 처마 물받이
 func cafe() -> void:
 	const Z := 4.66
-	var x0: float = -30.13-town.extent("pz_cafe").x
-	plaza.pole("ot_pipe",Vector3(x0-.15,5.86,Z-.56),Vector3(-30.05,5.86,Z-.56),.055,10)
-	plaza.pole("ot_pipe",Vector3(x0+.08,5.86,Z-.5),Vector3(x0+.08,5.4,Z-.08),.04,8)
+	var x0: float = -30.13-5.625
+	plaza.pole("ot_pipe",Vector3(x0-.15,5.86,Z-.56),Vector3(-30.05,5.86,Z-.68),.055,10)
+	plaza.pole("ot_pipe",Vector3(x0+.08,5.86,Z-.66),Vector3(x0+.08,5.4,Z-.08),.04,8)
 	plaza.pole("ot_pipe",Vector3(x0+.08,5.4,Z-.08),Vector3(x0+.08,0.,Z-.08),.04,8)
-	var mid := -30.13-103./32.
-	town.crate("ot_bronze","ot_bronze",Vector3(mid,.62,Z-.14),.24,PI,true,Vector2(1.2,.19))
-	for i in 6: bush(Vector3(mid-.5+i*.2,.78,Z-.15),.12,.20,"ot_leaf_herb",90,.9,"gera",4)
-	gooseneck(Vector3(-30.13-61./32.,2.35,Z-.02),Vector3(0,0,-1),1.1,3.4)
-	gooseneck(Vector3(mid-.1,2.35,Z-.02),Vector3(0,0,-1),.9,3.)
-	var top := pot("ot_pot_glaze",Vector3(-30.13-31./32.,.012,Z-.36),.20,.34)
+	var mid := -30.13-3.55      # 현관 안 창 밑
+	town.crate("ot_bronze","ot_bronze",Vector3(mid,.02,Z+.50),.26,PI,true,Vector2(1.2,.34))
+	for i in 6: bush(Vector3(mid-.5+i*.2,.40,Z+.50),.13,.22,"ot_leaf_herb",90,.9,"gera",4)
+	var top := pot("ot_pot_glaze",Vector3(-30.13-.52,.012,Z-.36),.20,.34)
 	bush(top,.24,.75,"ot_leaf_camellia",330,.95,"ot_fl_camellia",7)
 	top = pot("ot_pot_clay",Vector3(x0+.45,.012,Z-.34),.18,.28)
 	fountain(top,26,1.3,"ot_leaf_long",1.9,.9)
