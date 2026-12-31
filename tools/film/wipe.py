@@ -213,12 +213,64 @@ def noren(a, b, p, t=0.0, v=0.0, dot=0):
     return g.join(a2, b2, d < 0)
 
 
+def bayer(n):
+    """점을 고르게 흩어 놓는 순서표(n x n, 0~1)."""
+    m = np.zeros((1, 1))
+    while len(m) < n:
+        m = np.block([[4 * m, 4 * m + 2], [4 * m + 3, 4 * m + 1]])
+    return (m + 0.5) / m.size
+
+
+def cloud(x, y, seed, t=0.0):
+    """구름 결. 0 을 가운데 둔 부드러운 덩어리들(-1~1)."""
+    out, k = 0, 1.0
+    for n, (f, move) in enumerate(((3.1, .10), (6.7, -.16), (14.0, .22), (29.0, -.3))):
+        u, w = x * f + t * move + 50, y * f + 50
+        i, j = np.floor(u), np.floor(w)
+        a, b = smooth(u - i), smooth(w - j)
+        c = [rnd(i + p, j + q, seed, n) for p in (0, 1) for q in (0, 1)]
+        out = out + k * ((c[0] * (1 - b) + c[1] * b) * (1 - a) + (c[2] * (1 - b) + c[3] * b) * a - 0.5)
+        k *= 0.52
+    return out
+
+
+def clearing(a, b, p, t=0.0, v=0.0, dot=0, wide=0.17, puff=0.20, light=1.0, calm=0.0):
+    """구름이 걷히고 해가 드는 자리. 점이 성기게, 점점 빽빽하게 번지며 b 가 된다.
+
+    빛과 그늘은 경계 언저리에만 단계로 깔리고, 멀어지면 양쪽 그림은 제 색 그대로다.
+    wide 번지는 너비(폭의 비율), puff 구름 가장자리의 굴곡, light 빛의 세기,
+    calm 이 크면 섞이는 자리의 밝기 차이가 줄어 점이 더 곱게 녹는다.
+    """
+    if p <= 0 or p >= 1:
+        return (a if p <= 0 else b).copy()
+    g = Dots(a, dot)
+    x, y = g.x / g.gw, g.y / g.gw
+    lean, far = 0.42, 0.30
+    tall = lean * g.gh / g.gw
+    line = -far + p * (1 + tall + 2 * far)
+    u = line - x - y * lean + puff * cloud(x, y * 1.25, 3, t)       # + 는 갠 쪽
+    order = bayer(8)[g.y.astype(int) % 8, g.x.astype(int) % 8]
+    side = smooth(u / wide + 0.5) > order
+    step = lambda k, n: np.floor(np.clip(k, 0, 1) * n + order) / n  # 점으로 나눈 밝기 단계
+    fade = lambda d, r: np.clip(1 - np.abs(d) / r, 0, 1) ** 1.6
+    warm = light * step(fade(u - 0.02 - 0.09 * calm, 0.24) * 0.85, 5) * side
+    dim = light * step(fade(u + 0.03 + 0.08 * calm, 0.20) * 0.9, 5) * ~side
+    W, D = g.big(warm)[..., None], g.big(dim)[..., None]
+    b2 = b * (1 + W * [0.24, 0.17, 0.02]) + W * [34, 23, 5]
+    a2 = a * (1 - D * [0.36, 0.30, 0.20])
+    over = b2.max(-1, keepdims=True)
+    b2 = np.where(over > 235, b2 * (235 + (over - 235) * 0.35) / np.maximum(over, 1), b2)   # 흰 간판이 날아가지 않게
+    b2 = np.where(W > 0, b2, b)
+    return g.join(a2, b2, side)
+
+
 def stroll(t):
     """우산을 들고 왼쪽에서 오른쪽으로 걷는 자리."""
     return 0.27 + 0.47 * float(smooth((t - 1.3) / 1.9)), 0.56 - 0.010 * abs(np.sin(t * 5)) * (1.3 < t < 3.2)
 
 
 SHOW = {"rain": (rain, [(0, 0), (.5, 0), (1.7, .66), (2.4, .66), (3.2, .34), (3.8, .34), (4.6, 1), (5, 1)], {}),
+        "clearing": (clearing, [(0, 0), (.4, 0), (1.8, .64), (2.5, .64), (3.5, .36), (4.1, .36), (5.2, 1), (5.6, 1)], {}),
         "umbrella": (umbrella, [(0, 0), (.4, 0), (.75, .33), (.95, .30), (3.7, .30), (4.5, 1), (5, 1)], {"at": stroll}),
         "noren": (noren, [(0, 0), (.4, 0), (1.5, .62), (2.3, .62), (3.1, .34), (3.7, .34), (4.5, 1), (5, 1)], {})}
 
