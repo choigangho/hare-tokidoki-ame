@@ -36,7 +36,7 @@ PROFILE=np.array([
     [45.31,6.83,6.204,5.29,-3.838,-7.398],
     [46.79,6.854,6.245,5.316,-3.811,-7.357],
     [48.53,6.788,6.24,5.29,-3.865,-7.283],
-    [50.75,7.11,6.31,5.277,-3.933,-7.16]])
+    [50.75,6.425,5.958,4.993,-3.933,-7.16]])
 
 
 def local(p):
@@ -46,6 +46,12 @@ def local(p):
 def fit(by):
     if 'road73:rail' not in by:return
     west,east=by['road73'],by['road73:rail']
+    # End of the high rail curb as seen back from N147 and N153.
+    a,b=np.array(east['rows'][1][3:7]).reshape(2,2)
+    t0,t1=local([a,b])[:,1]
+    rim=np.round(a+(b-a)*((6.425-t0)/(t1-t0)),6).tolist()
+    east['rows'][1][5:7]=rim
+    east['junction'][1]=rim
     # The last cut is shared. Work in increasing chainage until both
     # profiles are complete, then turn back for the opposing graph edge.
     join=len(west['rows'])-1
@@ -70,14 +76,13 @@ def fit(by):
         if i==len(rows)-1 or cuts[i-1] is None:
             north=local(r[3:5])[1]
             south=local(r[5:7])[1]
-            taper=0
+            taper=float(i==len(rows)-1)
         else:
-            # Keep the two intersection faces unchanged, including their elevations.
             for j,value in [(3,north),(5,south)]:
                 along=local(r[j:j+2])[0]
                 r[j:j+2]=list(np.round(ORIGIN+[along,value]@FRAME,5))
             r[8]=1
-            taper=np.interp(s,[3.13,5.3,48.83,50.73],[0,1,1,0])
+            taper=np.interp(s,[3.13,5.3],[0,1])
         # Independent returns at the two post gaps. The red bridging
         # plate is shallow. No flight of steps across either entrance.
         n=taper*np.interp(s,[4.,7.,11.2,14.6,16.8,20,24.2,27.6,30,33.2,35.4,39,41,43,47,49],

@@ -88,8 +88,7 @@ def avenue73_banks(by):
 
 
 def check_avenue73(by,campus):
-    import csv
-    from avenue73 import local,FRAME
+    from avenue73 import local
     lines=avenue73_banks(by)
     check_banks('avenue73_banks.csv','avenue73',lines,campus,773,2)
     west,east=by['road73'],by['road73:rail']
@@ -98,8 +97,12 @@ def check_avenue73(by,campus):
     assert np.allclose(west['bank_cuts'][-1],1-np.array(east['bank_cuts'][-1][::-1]))
     for e in west,east:
         assert np.all(np.diff(e['bank_cuts'][1:],axis=1)>0)
-        assert np.allclose(e['side_heights'][1],e['rows'][1][2])
-        assert np.allclose(e['bank_levels'][1],e['rows'][1][2])
+        if e is west:
+            assert np.allclose(e['side_heights'][1],e['rows'][1][2])
+            assert np.allclose(e['bank_levels'][1],e['rows'][1][2])
+        else:
+            assert np.allclose(np.array(e['bank_levels'][1])-e['rows'][1][2],
+                               [.088,0,0,.193,.179,.165])
     width=local(lines['north'])[:,1]-local(lines['south'])[:,1]
     assert 8.6<min(width)<8.85 and 9.1<max(width)<9.3
     for k in ['north','south']:
@@ -112,15 +115,21 @@ def check_avenue73(by,campus):
                           [False,True,False,True,False,True,False])
     # Recover metric estimates from the two picked y values independently of the kerb.
     path=np.array(west['rows'][1:]+east['rows'][-2:0:-1])
+    check_relief('avenue73',57,path,campus)
+
+
+def check_relief(region,count,path,campus):
+    import csv
+    from avenue73 import local,FRAME
     stations=local(path)[:,0]
     assert min(np.diff(stations))>0
-    with Path(__file__).with_name('avenue73_relief.csv').open(encoding='utf8') as f:
+    with Path(__file__).with_name(region+'_relief.csv').open(encoding='utf8') as f:
         rows=list(csv.DictReader(f))
-    assert len(rows)==57
+    assert len(rows)==count
     for obs in rows:
         x,t,b=[int(obs[k]) for k in ('x_px','top_y_px','bottom_y_px')]
         assert 0<=x<640 and 0<t<b<640
-        eye,(u,v)=view_rays(campus['avenue73',obs['view']],[[x,t],[x,b]])
+        eye,(u,v)=view_rays(campus[region,obs['view']],[[x,t],[x,b]])
         h=np.interp(local(eye)[0],stations,path[:,2])
         for _ in range(9):
             foot=eye+v*((h-eye[2])/v[2])
@@ -133,6 +142,65 @@ def check_avenue73(by,campus):
         assert (offset>0)==(obs['side']=='north')
         assert np.allclose([along,offset,rise],
             [float(obs[k]) for k in ('along_m','offset_m','estimated_rise_m')],atol=.00055,rtol=0)
+
+
+def cross166_banks(by):
+    from cross166 import section
+    e=by['road73:rail']
+    z=e['rows'][0][2]
+    parts=[np.c_[p,z+np.array(r)] for p,r in zip(e['junction_parts'],e['junction_rises'],strict=True)]
+    asphalt=parts[-1]
+    points={'north':asphalt[:14].tolist(),'east':asphalt[14:28].tolist(),
+            'west':asphalt[28:].tolist()}
+    for name,k in [('north_top',3),('apron',1),('back',0)]:
+        points[name]=[parts[i][0] for i in range(k,52,4)]+[parts[48+k][1]]
+    for key,i in [('road88',2),('road88:east',1)]:
+        profile=section(by[key],i)
+        profile[:,2]+=by[key]['rows'][i][2]
+        if key=='road88:east':profile=profile[::-1]
+        for name,index in [('north',4),('east',5),('north_top',3),('apron',1),('back',0)]:
+            if name=='east':points[name].insert(0,profile[index])
+            else:points[name].append(profile[index])
+    for k in ('east','west'):
+        i=3 if k=='east' else 5
+        r=by['road89:0']['rows'][2]
+        p=[*r[i:i+2],r[2]]
+        if k=='east':points[k].append(p)
+        else:points[k].insert(0,p)
+    points['stair']=np.c_[e['junction'][2:4],np.full(2,z)]
+    return {k:np.array(v)for k,v in points.items()}
+
+
+def check_cross166(by,campus):
+    from cross166 import section
+    e=by['road73:rail']
+    banks=cross166_banks(by)
+    check_banks('cross166_banks.csv','cross166',banks,campus,289,4)
+    assert len(e['junction_grays'])==len(e['junction_parts'])==len(e['junction_rises'])
+    heights={}
+    def test_point(point,rise):
+        key=tuple(np.round(point,6))
+        assert abs(heights.setdefault(key,rise)-rise)<.00001
+        assert 0<=rise<.24
+    for p,r in zip(e['junction_parts'],e['junction_rises'],strict=True):
+        for point,rise in zip(p,r,strict=True):test_point(point,rise)
+    for edge in e['junction_skirt']:
+        for x,y,h in edge:test_point([x,y],h)
+    for approach in (e,by['road88']):
+        for x,y,h in section(approach,1):
+            assert tuple(np.round([x,y],6)) in heights
+            test_point([x,y],h)
+    for i in (2,3,6,7):
+        assert heights[tuple(np.round(e['junction'][i],6))]==0
+    assert np.allclose(section(by['road88'],2),section(by['road88:east'],2)[::-1])
+    for key,lo,hi in [('road89:0',3.12,3.25),('railpass:s',2.25,2.4)]:
+        lip=by[key]['rows'][1]
+        assert lo<np.linalg.norm(np.subtract(lip[3:5],lip[5:7]))<hi
+    assert banks['north_top'][4,2]-banks['north'][4,2]>.19
+    assert np.max(banks['north_top'][7:12,2]-banks['north'][7:12,2])<.04
+    path=np.array(by['road73']['rows'][1:]+e['rows'][-2:0:-1]+by['road88']['rows'][1:]
+                  +by['road88:east']['rows'][1:2]+by['road90']['rows'][1:])
+    check_relief('cross166',23,path,campus)
 
 
 def check_locked_alley(by,campus):
@@ -2934,6 +3002,7 @@ def check_photo_steps(by,houses):
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     check_locked_alley(by,campus)
     check_avenue73(by,campus)
+    check_cross166(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -8752,7 +8821,8 @@ def check(d):
         surface=sh.Polygon(outline)
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
-            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5}.get(owner['id'],2)
+            assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5,
+                                'road73:rail':103}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):

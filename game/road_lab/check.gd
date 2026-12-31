@@ -631,6 +631,39 @@ func run() -> void:
 				fails += 1
 				print("RAIL AVENUE BLOCK ",route73[0]," ",direction)
 			route73.reverse()
+	# N166 corner approaches and N140 lowered crossing. Read the profiles
+	# from the drawn faces so every stop has an independent target height.
+	var gate166: Dictionary = by_id["road73:rail"]
+	var north166 := PackedVector3Array()
+	var paths166 := []
+	for i in range(0,52,4):
+		var top := corner166(gate166,i+1,0).lerp(corner166(gate166,i+1,3),.5)
+		north166.append(top)
+		if i in [8,20,28,40,48]:
+			var down := corner166(gate166,i+3,3)
+			var over := down+(down-top).normalized()*.5
+			over.y = gate166.rows[0][2]
+			var across166 := PackedVector3Array([top,over])
+			paths166.append(across166)
+	paths166.append(north166)
+	for span in [range(53,76,2),range(77,102,2)]:
+		var turn166 := PackedVector3Array()
+		for index in span:
+			var bank := corner166(gate166,index,0)
+			var inner := bank.lerp(corner166(gate166,index,2),.16)
+			turn166.append(inner)
+			if index in [61,69,89,97]:
+				var foot166 := bank+(bank-inner).normalized()*.49
+				foot166.y = gate166.rows[0][2]
+				paths166.append(PackedVector3Array([inner,foot166]))
+		paths166.append(turn166)
+	for route166 in paths166:
+		for direction in 2:
+			turns += 1
+			if not walk_path(route166):
+				fails += 1
+				print("CORNER BLOCK ",route166[0]," ",direction)
+			route166.reverse()
 	# F353 to F338. Start inside the south paving, cross both drain
 	# covers and climb both lips, including the short eastern tread.
 	for side in [.18,.50,.82]:
@@ -2509,6 +2542,11 @@ func check_strip(edge: Dictionary,reverse: bool,side: String) -> bool:
 	if reverse:
 		path.reverse()
 	return walk_path(path)
+
+func corner166(e: Dictionary,i: int,j: int) -> Vector3:
+	var xy: Array = e.junction_parts[i][j]
+	return Vector3(xy[0],e.rows[0][2]+e.junction_rises[i][j],-xy[1])
+
 
 func walk_path(path: PackedVector3Array) -> bool:
 	lab.foot = path[0]
