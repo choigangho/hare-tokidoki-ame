@@ -97,7 +97,11 @@ func build() -> void:
 	town.face("rm_nook",Vector3(-1.2,tall,-deep),Vector3.RIGHT,Vector3.DOWN,Vector2(2.8,tall))
 	town.face("rm_right",Vector3(1.6,tall,-deep),Vector3.RIGHT,Vector3.DOWN,Vector2(RIGHT-1.6,tall),Vector2(.17,0))
 	town.face("rm_floor",Vector3(LEFT,.02,-deep),Vector3.RIGHT,Vector3.BACK,Vector2(w,deep),Vector2.ZERO,null,Vector2i(1,n))
-	town.face("rm_ceil",Vector3(LEFT,tall,-deep),Vector3.RIGHT,Vector3.BACK,Vector2(STAIR-LEFT,deep),Vector2.ZERO,null,Vector2i(1,n))
+	if "--loft=a" in OS.get_cmdline_user_args():
+		for k: Array in [[LEFT,STAIR,-deep,-4.55],[-.75,STAIR,-4.55,-1.55],[LEFT,STAIR,-1.55,0.]]:
+			town.face("rm_ceil",Vector3(k[0],tall,k[2]),Vector3.RIGHT,Vector3.BACK,Vector2(k[1]-k[0],k[3]-k[2]),Vector2(k[0]-LEFT,k[2]+deep),null,Vector2i(1,maxi(1,int((k[3]-k[2])/.07))))
+	else:
+		town.face("rm_ceil",Vector3(LEFT,tall,-deep),Vector3.RIGHT,Vector3.BACK,Vector2(STAIR-LEFT,deep),Vector2.ZERO,null,Vector2i(1,n))
 	for k: Array in [[WELL,0.],[-deep,HEAD]]:      # 계단 위는 뚫려 있다
 		town.face("rm_ceil",Vector3(STAIR,tall,k[0]),Vector3.RIGHT,Vector3.BACK,Vector2(RIGHT-STAIR,k[1]-k[0]))
 	for z: float in [-.9,-2.1,-3.3,-4.5,-6.]:
@@ -594,6 +598,26 @@ func upstairs() -> void:
 	town.stage = up_
 	town.bins = {}
 	town.lamp_layers = UP
+	for a in OS.get_cmdline_user_args():      # 구조 안 견주기
+		if a.begins_with("--loft="):
+			var plan: RefCounted = load("res://pixel/shops/RamenUp.gd").new(self)
+			plan.build(a.trim_prefix("--loft="))
+			town.pack()
+			paint_(up_)
+			plan.clay(up_)
+			lift_.append(piece(Vector3(0,-3.,0),func() -> void: pass))
+			var fill := OmniLight3D.new()
+			fill.position = Vector3(.6,5.6,-3.2)
+			fill.omni_range = 9.
+			fill.omni_attenuation = .5
+			fill.light_energy = .45
+			fill.light_cull_mask = UP
+			up_.add_child(fill)
+			for pos: Vector3 in [Vector3(0,5.1,-.1)]:
+				far_up = MeshInstance3D.new()
+				far_up.position = pos
+				front_.add_child(far_up)
+			return
 	for k: Array in [[LEFT,STAIR,-deep,0.],[STAIR,RIGHT,-deep,HEAD],[STAIR,RIGHT,WELL,0.]]:
 		town.face("mu_floor",Vector3(k[0],F2,k[2]),Vector3.RIGHT,Vector3.BACK,Vector2(k[1]-k[0],k[3]-k[2]),Vector2(k[0]+4.,k[2]+9.))
 	town.face("rm_ceil",Vector3(LEFT,TOP,-deep),Vector3.RIGHT,Vector3.BACK,Vector2(RIGHT-LEFT,deep))
