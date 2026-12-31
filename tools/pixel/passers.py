@@ -329,6 +329,8 @@ HANG, UP = (.05, .15, .10), (.42, 1.95, .02)
 mixed = lambda a, b, t: tuple(x + (y - x) * people.ease(t) for x, y in zip(a, b))
 STILL = [HANG, *(mixed(HANG, UP, i / 5) for i in range(1, 6)), (.10, 1.62, .05), (.42, 1.72, -.14), (.06, 2.42, .10), (.95, .55, .02), (.30, .62, .03), (.30, 2.02, .02), (.44, 1.88, .02), (1.02, 1.62, -.24), (.55, 2.25, .34), (.55, 2.05, .62), (.62, .20, -.10), (-.25, .95, .16)]      # 11·12 부채질, 13 사진 찍기, 14·15 손 흔들기, 16 앞으로 늘어뜨림(신발 끈), 17 허리에 손, 0 늘어뜨림, 1~5 우산 들기, 6 팔에 가방 걸기, 7 전화, 8 어깨끈 잡기, 9 손 뻗기, 10 수레 밀기
 ARMS = {"short": who(tall=.98, top="shirt", sleeve="short", fat=.92, slope=.02, shoulder=.9, seed=2), "shortb": who(tall=.98, top="tee", sleeve="short", fat=1.30, seed=3), "shortf": who(tall=.93, fem=True, top="tee", sleeve="short", fat=.98, seed=4), "shortfb": who(tall=.91, fem=True, top="tee", sleeve="short", fat=1.40, seed=5), "coat": who(tall=1.02, sleeves=1, arm=1.20, seed=6), "coatf": who(tall=.90, fem=True, sleeves=1, arm=1.32, seed=7)}
+# 덧붙인 팔(k_*). a_* 를 다시 찍지 않아도 되게 따로 둔다. 0 무릎에 얹기, 1 바가지로 물 뜨기, 2~5 뒤로 젖혔다가 앞으로 뿌리기
+MORE = [(.50, .80, -.10), (.46, .30, -.04), (-.42, .55, .14), (.12, .42, .04), (.86, .22, .02), (1.12, .34, -.16)]
 def swing(t): s = S_(t, 1, .25); late = S_(t, 1, .20); return .05 + .33 * s, .24 + .16 * late, .105
 
 
@@ -367,12 +369,17 @@ def props():
     def flowers(c):
         c.part("b"); c.cord([V(0, -.14, -.02), V(0, .02, .02), V(0, .15, .07)], [.016, .034, .070], "paper", .01, amp=.006, freq=9); r = np.random.default_rng(4)
         for i in range(16): a = V(*(r.uniform(-.065, .065), .19 + r.uniform(-.03, .05), .085 + r.uniform(-.06, .05))); c.part("f"); c.rod(a, a + V(0, .004, 0), .020, .020, ("tie", "trim", "leaf", "tie")[i % 4], amp=.006, freq=90)
+    def pail(c):      # 나무 물통
+        c.part("b"); c.loft(V(0, -.46, 0), V(0, -.22, 0), [(0, .105, .105), (1, .130, .130)], V(0, 0, 1), "trim", thick=.010); c.part("b"); c.rod(V(0, -.262, 0), V(0, -.255, 0), .118, .118, "phone", flat=(V(0, 1, 0), .10))
+        for y in (-.42, -.29): c.part("b"); c.loft(V(0, y, 0), V(0, y + .020, 0), [(0, .112 + (y + .46) * .11, .112 + (y + .46) * .11), (1, .114 + (y + .46) * .11, .114 + (y + .46) * .11)], V(0, 0, 1), "wire")
+        c.part("l"); c.cord([V(0, -.24, -.128), V(0, -.08, -.10), V(0, -.010, -.03), V(0, -.010, .03), V(0, -.08, .10), V(0, -.24, .128)], [.006] * 6, "wire")
+    def ladle(c): c.part("h"); c.cord([V(0, -.02, -.10), V(0, .0, .12), V(0, .015, .36)], [.009] * 3, "trim"); c.part("b"); c.loft(V(0, -.045, .41), V(0, .045, .41), [(0, .050, .050), (1, .054, .054)], V(0, 0, 1), "trim", thick=.006)
     # 몸에 멘 것: 원점은 가슴(chest)
     def pack(c, big=1.): z = -.105; c.part("sack"); c.loft(V(0, -.36 * big, z - .085), V(0, .035, z - .055), [(0, .125, .070), (.12, .145, .085), (.7, .140, .080), (.95, .10, .055), (1, .05, .03)], V(0, 0, 1), "bag", up=V(0, 1, 0), amp=.004, freq=7); c.part("sack"); c.loft(V(0, -.33 * big, z - .155), V(0, -.15, z - .15), [(0, .095, .030), (.9, .098, .034), (1, .08, .02)], V(0, 0, 1), "bag2", up=V(0, 1, 0)); [(c.part("strap"), c.cord([V(s * .085, .02, -.13), V(s * .105, .048, -.02), V(s * .098, -.02, .105), V(s * .105, -.16, .125), V(s * .135, -.26, .02), V(s * .12, -.29, -.12)], [.013, .016, .016, .013, .010, .009], "bag2", flat=(V(0, .3, 1), .55))) for s in (-1, 1)]
     def cross(c):      # 어깨에서 비스듬히 멘 가방
         z = .128; c.part("strap"); c.cord([V(-.085, .045, .0), V(-.055, -.03, z - .02), V(.05, -.22, z + .01), V(.155, -.40, .06)], [.010] * 4, "bag2"); c.cord([V(-.085, .045, .0), V(-.05, -.05, -z), V(.06, -.24, -z - .01), V(.155, -.40, -.03)], [.010] * 4, "bag2"); c.part("sack"); c.loft(V(.205, -.62, .01), V(.195, -.39, .015), [(0, .040, .125), (.1, .048, .135), (.9, .045, .135), (1, .035, .12)], V(0, 0, 1), "bag"); c.part("sack"); c.loft(V(.210, -.52, .01), V(.202, -.385, .015), [(0, .048, .138), (1, .046, .137)], V(0, 0, 1), "bag2")
     def tote(c): c.part("lace"); [c.cord([V(.150, .035, s * .025), V(.185, -.18, s * .07)], [.008] * 2, "bag2") for s in (-1, 1)]; c.part("sack"); c.loft(V(.205, -.52, 0), V(.195, -.18, 0), [(0, .045, .15), (.1, .055, .16), (.9, .045, .165), (1, .035, .165)], V(0, 0, 1), "bag", amp=.006, freq=6)
-    return {"paper": paper, "leek": leek, "plastic": plastic, "brief": brief, "furled": furled, "purse": purse, "phone": phone, "fan": fan, "cart": cart, "box": boxc, "flowers": flowers, "pack": pack, "cross": cross, "tote": tote}
+    return {"paper": paper, "leek": leek, "plastic": plastic, "brief": brief, "furled": furled, "purse": purse, "phone": phone, "fan": fan, "cart": cart, "box": boxc, "flowers": flowers, "pack": pack, "cross": cross, "tote": tote, "pail": pail, "ladle": ladle}
 
 
 PROPS = props(); WORN = ("pack", "cross", "tote")
@@ -403,15 +410,22 @@ def stoop(p, i):
     low = (.60, .41)[i - 3]; return {**p, "hip": (0, low, -.10), "lean": .50 + .12 * (i - 3), "feet": ((-.10, .075, .17), (.11, .150, -.25)), "toe": (0, -.05)}
 
 
+SITS = ("elder", "granny", "office", "belly")
+def settle(p, i):
+    """0 벤치에 앉기, 1·2 앉은 채 꾸벅 졸기. 엉덩이 높이는 벤치(.42)에 맞춘다"""
+    return {**p, "hip": (0, .505, -.10), "lean": (.10, .27, .42)[i], "feet": ((-.105, .075, .30), (.110, .075, .24)), "toe": (0, 0)}
+
+
 def piece(job):
     """그림 하나의 한 칸: (이름, 줄, 칸)"""
     ready(); name, d, i, n = job; kind, key = name.split("_", 1); yaw = math.tau * d / DIRS
     if kind in "bs": who_, go, _ = BODIES[key]; pose = go if kind == "b" else go.stand; f, a = figure.body(yaw, i / n, bare(who_, "body", tall=who_["tall"]), pose); return coded(f), a
     if kind == "x": who_, go, _ = BODIES[key]; f, a = figure.body(yaw, 0., bare(who_, "body", tall=who_["tall"]), lambda t: stoop(go.stand(0.), i)); return coded(f), a
+    if kind == "c": who_, go, _ = BODIES[key]; f, a = figure.body(yaw, 0., bare(who_, "body", tall=1.), lambda t: settle(go.stand(0.), i)); return coded(f), a
     if kind == "h":
         h = HEADS[key]; base = who(top="tee", tall=.94 if h["fem"] else 1.); base["colors"] = {**C0}; f, a = figure.body(yaw, 0., {**bare(base, "head"), **{k: v for k, v in h.items() if k != "glasses"}, **({"glasses": "30303c"} if h.get("glasses") else {})}, lambda t: HEAD_POSE(i)); return coded(f), a
     if kind == "u": arm, layer, pose, mark = folding(key, i); f, a = figure.body(yaw, 0., bare(ARMS[arm], layer), lambda t: pose); return coded(f), mark(a)
-    if kind in "aw": arm = STILL[i] if kind == "a" else swing(i / n); f, a = figure.body(yaw, 0., bare(ARMS[key], "arm"), lambda t: dict(hip=(0, .90, 0), lean=.05, arms={0: (.05, .2, .3), 1: arm}, grip=(1,) if kind == "a" and i != 9 else ())); return coded(f), a
+    if kind in "awk": arm = STILL[i] if kind == "a" else MORE[i] if kind == "k" else swing(i / n); f, a = figure.body(yaw, 0., bare(ARMS[key], "arm"), lambda t: dict(hip=(0, .90, 0), lean=.05, arms={0: (.05, .2, .3), 1: arm}, grip=(1,) if kind == "a" and i != 9 or kind == "k" and i else ())); return coded(f), a
     c = figure.Clay(); PROPS[key](c); o = V(0, 1.0, 0); P = np.array(c.p, float); P[:, [9, 12, 36]] += 1.0; import ctypes      # 든 것은 1 m 높이에 원점을 두고 찍는다
     z = np.zeros((H, W)); nn = np.zeros((H, W, 3)); m = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double)); Q = np.array(c.prof or [(0,) * 4], float)
     figure.lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(yaw), W, H, FOOT, ctypes.c_double(PPM), dp(SUN.copy()), dp(z), dp(nn), m.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh)); f = people.Figure(yaw); f.z, f.n, f.f = z, nn, sh + .04; f.m = np.full((H, W), -1)
@@ -421,10 +435,10 @@ def piece(job):
 
 def shape(name):
     """한 그림의 (장수, 방향 줄 수)"""
-    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16), "u": (FOLDING, 16), "x": (STOOP, 9)}[k]
+    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16), "u": (FOLDING, 16), "x": (STOOP, 9), "k": (len(MORE), 16), "c": (3, 9)}[k]
 
 
-def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("x", BODIES), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t] + [f"u_{n}_{s}" for n in ARMS for s in "lr"]
+def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("x", BODIES), ("c", SITS), ("k", ARMS), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t] + [f"u_{n}_{s}" for n in ARMS for s in "lr"]
 
 
 def main(want):
