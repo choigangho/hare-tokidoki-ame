@@ -478,9 +478,9 @@ func fall(town: Control,t: float) -> void:
 	shades.sort_custom(func(a: Node3D,b: Node3D) -> bool: return a.global_position.distance_squared_to(town.eye.position)<b.global_position.distance_squared_to(town.eye.position))
 	shades = shades.slice(0,8)
 	if now_.get("wet",false): for node: Node3D in shades: squall.wear(node)
-	for node: Node3D in squall.caps:      # 우산에 튀는 물은 방울이 한 점보다 작아지는 먼 데서 하얗게 뭉친다. 지붕이 걷힌 동안은 비가 없으니 끈다
+	for node in squall.caps:      # 우산에 튀는 물은 방울이 한 점보다 작아지는 먼 데서 하얗게 뭉친다. 지붕이 걷힌 동안은 비가 없으니 끈다
 		if not is_instance_valid(node): continue
-		var far_ := node.global_position.distance_to(town.eye.position)
+		var far_: float = node.global_position.distance_to(town.eye.position)
 		node.visible = pouring>.5 and far_<17.
 		node.material_override.set_shader_parameter("gain",smoothstep(17.,5.,far_))
 	squall.tick(t+20.,shades.map(func(node: Node3D) -> Vector3: return node.global_transform*Vector3(0,.74,0)))
