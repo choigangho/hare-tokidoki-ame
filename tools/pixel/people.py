@@ -383,6 +383,15 @@ def read(t): return dict(hip=(.0, .918 + .003 * S_(t), 0), lean=.03, nod=.40, lo
 def bow(t): b = keys(t, (0, 0), (.25, 0), (.42, 1), (.6, 1), (.8, 0)); return dict(hip=(0, .918, -.03 * b), lean=.03 + .42 * b, nod=.06 + .30 * b, hands=((-.05, .86 - .06 * b, .17 + .12 * b), (.05, .87 - .06 * b, .18 + .12 * b)), mouth=1 if .2 < t < .4 else 0, blink=.44 < t < .6, pole=(.9, -.6, -.2))
 
 C = lambda skin="dca684", hair="241c28", top="8a8f9a", low="33384e", shoe="3a2a2c", **k: dict(skin=skin, hair=hair, top=top, low=low, shoe=shoe, **k)
+class summer:
+    """장마철 윗옷: 허리 밑으로 넉넉히 내어 입는다. 엉덩이가 옷 밖으로 비어져 나오지 않게 아래옷의 윗부분도 덧댄다(passers.py 의 옷). 여러 갈래로 나눠 찍을 때 넘겨야 해서 함수 대신 이렇게 둔다"""
+    def __init__(self, low): self.low = low
+    def __call__(self, c, X):
+        import passers as P
+        if not X.sit: P.seat(c, X)
+        P.loose(self.low, .016, .010)(c, X); P.bust(c, X)
+
+
 CAST = {
     "chef": dict(colors=C("c98d68", "2a2226", "eae6dc", "2c3040", "e0ddd4", over="27406b", hat="f0eadc", trim="e8dcc4"), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="roll", fat=1.12, belly=.03, beard=1, seed=2),
     "mate": dict(colors=C("e2b08c", "4a2e24", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e"), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.93, seed=4),
@@ -390,12 +399,12 @@ CAST = {
     "master": dict(colors=C("cfa283", "8d8a88", "3c4448", "26282e", "1c1c20", over="1e2228", trim="d8d4c8"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", seed=6, glasses="30303c"),
     "suit": dict(colors=C("dba582", "1e1a22", "e4e6e8", "3a4056", "221c22", over="4a5272"), top="shirt", low="pants", over="jacket", hair="side", seed=1),
     "worker": dict(colors=C("bd835e", "2a2024", "6c7a86", "6a6250", "4a3a30", hat="d9a23c"), top="tee", low="pants", hat="cap", hair="buzz", sleeve="roll", fat=1.08, seed=3),
-    "girl": dict(colors=C("eab896", "5a3428", "e0c8a8", "3b4668", "7a3a34", over="b8503f", scarf="e6d8b4", sock="2a2c40"), top="knit", low="skirt", over="jacket", hair="bob", fem=True, tall=.92, scarf=1, seed=5),
-    "aunt": dict(colors=C("dfa988", "3a2a30", "7a4a6c", "4a4452", "4a3438", over="c89a5a", bag="7a4a34"), top="knit", low="pants", over="coat", hair="long", fem=True, tall=.95, fat=1.05, bag=1, seed=7),
+    "girl": dict(colors=C("eab896", "5a3428", "e6dcc8", "3b4668", "7a3a34", sock="2a2c40"), top="tee", low="skirt", sleeve="short", hair="bob", fem=True, tall=.92, wear=summer(0.05), seed=5),
+    "aunt": dict(colors=C("dfa988", "3a2a30", "9a7a92", "4a4452", "4a3438", bag="7a4a34"), top="shirt", low="pants", sleeve="short", hair="long", fem=True, tall=.95, fat=1.05, bag=1, wear=summer(0.1), seed=7),
     "grandpa": dict(colors=C("cf9a78", "c4c0bc", "8a7a58", "4e4a4a", "3a2e2a", over="5a6a5a", hat="6a5a48"), top="knit", low="pants", over="jacket", hat="cap", hair="short", old=1, tall=.92, glasses="4a4038", seed=8),
     "student": dict(colors=C("e0ac88", "221a20", "d8dade", "2e3650", "e4e2de", over="3a6a7c", bag="d0a040"), top="tee", low="pants", over="jacket", hair="mess", bag=1, fat=.92, tall=.98, seed=9),
     "reader": dict(colors=C("e0ac88", "221a20", "d8dade", "2e3650", "3a3034", over="3a6a7c", bag="5a2f2a"), top="tee", low="pants", over="jacket", hair="mess", bag=1, fat=.92, tall=.98, seed=9),
-    "coat": dict(colors=C("e2ae8c", "2e2028", "3a3440", "2a2a36", "2a2022", over="b08a5c", scarf="8a2c34"), top="knit", low="pants", over="coat", hair="long", fem=True, scarf=1, belt=1, seed=10),
+    "coat": dict(colors=C("e2ae8c", "2e2028", "d8d4c2", "56657a", "5a4436"), top="shirt", low="pants", sleeve="short", hair="long", fem=True, wear=summer(0.1), seed=10),      # 이름만 옛것이다. 장마철이라 외투와 목도리를 벗고 마 셔츠를 입었다
 }
 # 이름: 사람, 동작, 장수, 빠르기, 방향 수
 CLIPS = {
