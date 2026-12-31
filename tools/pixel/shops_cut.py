@@ -69,16 +69,17 @@ def hand(d, w):
         for n in {**was, **now}:
             if n in was and n not in now:
                 if u >= 1: continue
-                a, b = was[n], off(was[n], 0)
+                a, b = was[n], was[n]      # 나가는 칸은 제자리에서 덮인다
             elif n in now and n not in was: a, b = off(now[n], 0), now[n]
             else: a, b = was[n], now[n]
+            if u < 1 and n in was: draw.append((-1, n, was[n]))      # 옛 자리를 어둡게 깔아 검은 틈이 안 보이게
             draw.append((n in now, n, [a[i] + (b[i] - a[i]) * u for i in range(4)]))
-        for _, n, r in sorted(draw):
+        for lay, n, r in sorted(draw, key=lambda q: (q[0], q[1])):
             x0, y0, x1, y1 = [round(v) for v in (r[0] * w + g / 2, r[1] * h + g / 2, (r[0] + r[2]) * w - g / 2, (r[1] + r[3]) * h - g / 2)]; pw, ph = x1 - x0, y1 - y0
             if pw < 4 or ph < 4 or x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h: continue
             i = f - round(BALL * FPS) + 9 if n == "bil" and f >= (BALL - 1) * FPS else 999 if n == "bil" else f + (round(END * FPS) if f < PLAN[1][0] * FPS + MOVE and n not in PLAN[1][1] else 0);      # 첫 전경은 끝의 전경에서 그대로 이어진다
             src = clips[n].at(i); s = max(pw / w, ph / h); cw, ch = min(w, pw / s), min(h, ph / s); ex, ey = EYE[n]; cx = max(min(ex * w - cw / 2, w - cw), 0); cy = max(min(ey * h - ch / 2, h - ch), 0)
-            t = np.asarray(Image.fromarray(src).resize((pw, ph), Image.BILINEAR if s < 1 else Image.NEAREST, box=(cx, cy, cx + cw, cy + ch), reducing_gap=2.)); X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h); im[Y0:Y1, X0:X1] = t[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
+            t = np.asarray(Image.fromarray(src).resize((pw, ph), Image.BILINEAR if s < 1 else Image.NEAREST, box=(cx, cy, cx + cw, cy + ch), reducing_gap=2.)); t = (t * (.75 - .4 * u)).astype(np.uint8) if lay < 1 else t; X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h); im[Y0:Y1, X0:X1] = t[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
         out.append(im)
     return out
 
