@@ -179,3 +179,8 @@
 - `town.village.train.call_at(시각, 빠르기)`: 거리의 시계가 그 시각일 때 머리가 동상 뒤(x -37)를 지난다. 명령으로는 `--train=시각`. 시계만 보고 서므로 나눠 찍어도 이어진다. 놀 때는 108초마다 스스로 지나간다.
 - 가장 잘 보이는 자리는 `Film.gd` 의 `folk_photo`: `--film 폴더 folk_photo 0 226 2 --train=3.2 --folk-scene --fixed-fps 30`.
 - 바깥을 고치기 전에 본편을 같은 자리에서 먼저 찍어 본다: 도트 자리 (X,Y,Z) 는 본편의 x = X·.9285+Z·.3714+278.6, y = Y+3.28, z = −X·.3714+Z·.9285−78 이고, `game/tests/Shots.gd` 의 목록에 적어 `--near 45 --big .3 --size 640x360 --plain-detail --old-look` 로 켠다(클라우드에서 한 장까지 7분쯤).
+
+### 본편과 겹쳐 재기(tools/pixel/match.py)
+
+- `bash tools/pixel/match.sh /tmp/dump`(도트, 16초)와 `python3 tools/pixel/match.py /tmp/dump /tmp/ov`(1분쯤). 본편은 `bones.sh` 로 먼저 받아 적는다. 걷는 자리에서 보이는 본편 면마다 도트 면까지의 거리를 재어 갈래별 비율과 색칠한 그림 두 장을 낸다.
+- 집의 비율은 줄지은 벽 때문에 후하게 나온다. 본편을 옆으로 3 m 밀어도 시장 집은 거의 같은 값이 나오니, 집은 위에서 본 그림으로 판단한다.
