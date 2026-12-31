@@ -8,8 +8,11 @@ const CUTS := {
 	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.85,"wet":true,"take":[[0.,Vector3(-42.5,.38,1.0),Vector3(-30.,2.35,.45)],[5.,Vector3(-40.1,.44,1.0),Vector3(-27.6,2.45,.45)]],
 		"cast":[["coat_under",-37.1,.45,1.,.78,2,"ffd9cc",1.3],["girl_under",-30.4,-1.75,-1.,.8,1,"e7b04a",.55],["suit_under",-27.4,1.9,-1.,.9,0,"7f93a6",.2]],
 		"lamps":[[Vector3(-32.6,1.7,.5),"ffb060",2.3,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-34.3,1.3,-.5),"ffb060",.5,2.4],[Vector3(-35.2,3.4,-1.2),"6f9ce6",1.3,5.],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
+	"flags":{"clock":49.6,"fov":31.,"focus":22.,"depth":44.,"blur":.02,"take":[[0.,Vector3(-31.4,1.5,.4),Vector3(-16.4,4.05,.4)],[4.,Vector3(-30.,1.5,.4),Vector3(-15.,4.05,.4)]],"lamps":[[Vector3(-20.5,4.6,.4),"ffd6a0",1.5,6.],[Vector3(.4,4.6,.4),"ffd6a0",1.8,6.],[Vector3(21.4,4.6,.4),"ffd6a0",1.8,6.]]},
 	"street":{"clock":49.6,"fov":24.,"focus":16.,"depth":9.,"blur":.08,"take":[[0.,Vector3(-39.,1.35,.9),Vector3(-10.,2.2,.4)],[4.,Vector3(-37.,1.35,.9),Vector3(-9.,2.2,.4)]]},
 	"ramen":{"clock":31.,"fov":46.,"focus":6.,"depth":3.,"blur":.09,"take":[[0.,Vector3(-28.6,1.25,-2.7),Vector3(-27.6,1.95,4.2)],[4.,Vector3(-26.2,1.25,-2.7),Vector3(-26.4,1.95,4.2)]]},
+	"noodle":{"clock":32.05,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[4.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
+	"bowl":{"clock":32.,"fov":44.,"focus":1.7,"depth":1.2,"blur":.09,"glow":.5,"take":[[0.,Vector3(-26.45,1.5,6.7),Vector3(-24.95,1.40,5.2)],[4.,Vector3(-26.4,1.5,6.4),Vector3(-24.9,1.40,5.1)]],"lamps":[[Vector3(-25.5,2.0,5.4),"ffb868",.6,2.2],[Vector3(-24.6,1.6,4.5),"7ea2dc",.7,2.2]]},
 	"counter":{"clock":34.,"fov":42.,"focus":2.6,"depth":1.6,"blur":.1,"take":[[0.,Vector3(-27.5,1.5,7.6),Vector3(-25.6,1.35,5.6)],[4.,Vector3(-27.4,1.5,7.2),Vector3(-25.6,1.35,5.4)]]},
 	"upstairs":{"clock":40.,"fov":50.,"focus":5.,"depth":3.,"blur":.08,"take":[[0.,Vector3(-28.6,4.75,10.6),Vector3(-26.9,4.35,5.)],[4.,Vector3(-28.,4.75,10.6),Vector3(-26.6,4.35,5.)]]},
 	"taiyaki":{"clock":25.,"fov":38.,"focus":1.9,"depth":1.,"blur":.1,"take":[[0.,Vector3(-20.4,1.5,-1.7),Vector3(-19.2,1.12,-3.7)],[3.,Vector3(-19.9,1.45,-1.8),Vector3(-19.1,1.12,-3.7)]]},
@@ -70,6 +73,10 @@ func dress(town: Control,cut: Dictionary) -> void:
 		if mat.get_shader_parameter("kind")==1: mat.set_shader_parameter("tint",Color("a9bdd6"))
 		if mat.get_shader_parameter("kind")!=0: mat.set_shader_parameter("dry",0. if cut.get("wet",false) else 1.)
 	if cut.get("wet",false): puddles(town)
+	if cut.has("thin"):      # 김이 렌즈를 덮는 컷은 옅게
+		for shop in town.shops: for node: Node in shop.find_children("*","MeshInstance3D",true,false):
+			var mat: Material = (node as MeshInstance3D).material_override
+			if mat is ShaderMaterial and mat.shader.resource_path.ends_with("steam.gdshader"): mat.set_shader_parameter("thick",cut.thin)
 	if cut.has("sparks"):
 		sparks(cut.sparks)
 		for shop in town.shops:
@@ -150,7 +157,7 @@ func sparks(at: Vector3) -> void:
 
 func quiet(town: Control) -> void:
 	for shop in town.shops:
-		if "folk" in shop and shop.folk and shop.folk.hint: shop.folk.hint.modulate.a = 0.
+		if "folk" in shop and shop.folk and shop.folk.hint: shop.folk.hint.hide()
 
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)

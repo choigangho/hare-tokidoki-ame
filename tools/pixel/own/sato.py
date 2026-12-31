@@ -1,7 +1,7 @@
 """오노미치 상점가 사진(2026-12-29 21:29 사용자)을 본뜬 세모지붕의 그림. RoofSato.gd 가 입힌다. 이름은 모두 ar_ 로 시작한다.
 현수막의 글귀와 골목 이름은 모두 지어냈다."""
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from brush import ART, Canvas, HUSH, STEP
 from ramen import T
 
@@ -81,28 +81,108 @@ def pave():
 
 
 # 큰 글 석 줄, 작은 글 두 줄, 서쪽 면의 두 칸, 동쪽 면의 두 칸
-WORDS = {"in": (("雨の日も", "この道は", "傘いらず。"), ("軒をつなげて六十年。朝の市から夜の一杯まで、", "屋根の下でお待ちしています。"), ("↖ 山手小径", "浜の裏道 ↗"), ("↖ 浜の裏道", "山手小径 ↗")),
-         "mid": (("この通りは", "この町の", "居間です。"), ("買いものがなくても、どうぞ寄っていってください。", "長椅子とお茶があります。"), ("汐見本通り振興会", "屋根を守る会"), ("汐見本通り振興会", "屋根を守る会")),
-         "alley": (("角を曲がると", "もう一軒", "あります。"), ("細い道の奥にも灯りがついています。", "足もとに気をつけて、ごゆっくり。"), ("↖ 金魚小路", "石畳小路 ↗"), ("↖ 石畳小路", "金魚小路 ↗")),
-         "far": (("おかえり", "なさい。", "いい匂い。"), ("晩ごはんの支度は、いつもの店で。", "今日も一日おつかれさまでした。"), ("↖ 写真小路", "東口"), ("↖ ひろば", "西口")),
-         # 촬영용으로 늘린 거리(Longer.gd)에만 거는 두 장
-         "lamp": (("灯りの下を", "ゆっくり", "どうぞ。"), ("急がない道は、いつもより少しだけ長い。", "日が暮れても明るい通りです。"), ("汐見本通り振興会", "東口"), ("汐見本通り振興会", "西口")),
-         "last": (("また明日も", "この道で", "会いましょう。"), ("お帰りの方も、これからの方も。", "角の信号に気をつけて。"), ("汐見本通り振興会", "東口"), ("汐見本通り振興会", "西口"))}
+def cloth(c, seed):
+    """걸어 둔 천: 네 귀를 당긴 주름, 위 가장자리의 늘어짐, 테두리 박음질과 쇠고리"""
+    H, W = c.a.shape; w, h = c.w, c.h; yy, xx = np.mgrid[0:H, 0:W] / c.s; all_ = (slice(0, H), slice(0, W))
+    for cx, cy in ((0, 0), (w, 0), (0, h), (w, h)):
+        a = np.arctan2(np.abs(yy - cy), np.abs(xx - cx)); r = np.hypot(xx - cx, yy - cy); f = np.sin(a * 15 + seed + cx) * np.exp(-r / 15.); c.move(all_, -1, f < -.42)
+    c.move(all_, -1, np.sin(xx * .30 + seed) * np.exp(-yy / 5.) > .5); c.move(all_, -1, (yy < .7) | (yy > h - .7))
+    [c.rect(x, y, 1.2, 1.2, "s5") for x in (1, w / 3, w * 2 / 3, w - 2.2) for y in (.8, h - 2)]
+
+
+class Ink:
+    """천에 물들인 그림. 눈금은 1/32 m, 색은 붓과 같은 번호를 쓴다."""
+    def __init__(self, c): self.c, self.im = c, Image.fromarray(c.a); self.d = ImageDraw.Draw(self.im)
+    def p(self, q): return [tuple(round(v * self.c.s) for v in k) for k in q]
+    def poly(self, q, k): self.d.polygon(self.p(q), fill=STEP[k])
+    def oval(self, x, y, rx, ry, k, a=None, b=None):
+        z = self.p([(x - rx, y - ry), (x + rx, y + ry)]); (self.d.ellipse(z, fill=STEP[k]) if a is None else self.d.pieslice(z, a, b, fill=STEP[k]))
+    def line(self, q, k, t=.7): self.d.line(self.p(q), fill=STEP[k], width=max(1, round(t * self.c.s)), joint="curve")
+    def arc(self, x, y, rx, ry, a, b, k, t=.7): self.d.arc(self.p([(x - rx, y - ry), (x + rx, y + ry)]), a, b, fill=STEP[k], width=max(1, round(t * self.c.s)))
+    def done(self): self.c.a = np.array(self.im)
+
+
+def harbor(side):
+    """흰 천: 아침 해와 섬, 나룻배, 갈매기. 포구의 아침장을 알린다"""
+    c = Canvas(96, 50, "s6", 7821); i = Ink(c)
+    i.oval(66, 27, 13, 13, "p1"); i.oval(66, 27, 10.4, 10.4, "p2")
+    i.poly([(34, 34), (42, 27), (49, 24), (56, 28), (63, 25), (72, 30), (80, 27), (90, 33), (96, 34), (96, 37), (34, 37)], "b3"); i.poly([(34, 34), (42, 28.6), (48, 27), (54, 31), (60, 34)], "b2")
+    i.poly([(0, 35), (96, 35), (96, 50), (0, 50)], "b2")
+    for n in range(5):
+        y = 37 + n * 2.9
+        for x in np.arange(-4 + n % 2 * 5, 100, 10): i.arc(x + 2.5, y + 1.6, 3.4, 1.8, 200, 340, "b4" if n < 3 else "b3", .6)
+    i.poly([(56, 38), (86, 38), (82, 43.4), (60, 43.4)], "s6"); i.poly([(57.2, 40.6), (84.8, 40.6), (83.8, 42), (58, 42)], "r3"); i.poly([(62, 33), (79, 33), (80, 38), (61, 38)], "s5"); [i.poly([(64 + k * 4, 34.4), (66.4 + k * 4, 34.4), (66.4 + k * 4, 36.4), (64 + k * 4, 36.4)], "b1") for k in range(4)]; i.poly([(72, 28.4), (75.4, 28.4), (75.4, 33), (72, 33)], "r2"); i.poly([(72, 29.6), (75.4, 29.6), (75.4, 30.8), (72, 30.8)], "s6")
+    for x, y, s in ((54, 7.6, .9), (47, 20.5, .6), (86, 12, .8)): i.arc(x - 3.4 * s, y + 1, 3.6 * s, 2.6 * s, 200, 340, "b1", .8 * s); i.arc(x + 3.4 * s, y + 1, 3.6 * s, 2.6 * s, 200, 340, "b1", .8 * s)
+    i.done(); c.text("港の朝市", 23, 11, 9., "b1", None, "min", bold=1); c.rect(6, 17.8, 34, .7, "p1"); c.text("毎週日曜 六時から", 23, 22, 3.7, "b1"); c.text("売り切れごめん", 23, 27.4, 3.3, "r3"); c.text("← 浜の裏道" if side == "w" else "浜の裏道 →", 18, 43.6, 4.2, "s6")
+    cloth(c, 1); return c
+
+
+def night(side):
+    """쪽빛 천: 달과 등불 줄. 골목 안에도 가게가 있음을 알린다"""
+    c = Canvas(84, 56, "b1", 7822); i = Ink(c)
+    for n in range(3):
+        for x in np.arange(-3 + n % 2 * 5, 90, 10): [i.arc(x, 55.5 - n * 3.2 + 3, r, r, 180, 360, "b2" if r > 2 else "b3", .5) for r in (5, 3.4, 1.8)]
+    i.oval(67, 13, 8.6, 8.6, "o5"); i.oval(63.6, 11, 7.6, 7.6, "b1")
+    for x, y in ((53, 6), (47, 20), (76, 25), (55, 25), (8, 25), (79, 5)): i.poly([(x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)], "s6")
+    rope = [(x, 31.5 + 5.5 * (1 - ((x - 42) / 42) ** 2)) for x in np.arange(0, 85, 2)]; i.line(rope, "s4", .5)
+    for n, x in enumerate((9, 22, 35, 49, 62, 75)):
+        y = 31.5 + 5.5 * (1 - ((x - 42) / 42) ** 2) + 4.4; i.oval(x, y, 3.6, 4., "r3" if n % 2 else "o4"); [i.line([(x - 3, y + k), (x + 3, y + k)], "r2" if n % 2 else "o3", .35) for k in (-1.8, 0, 1.8)]; i.poly([(x - 1.7, y - 4.6), (x + 1.7, y - 4.6), (x + 1.7, y - 3.6), (x - 1.7, y - 3.6)], "k1"); i.poly([(x - 1.7, y + 3.5), (x + 1.7, y + 3.5), (x + 1.7, y + 4.5), (x - 1.7, y + 4.5)], "k1")
+    i.done(); [c.text(t, 25, 9.6 + n * 9.4, 7.8, "s6", None, "min", bold=1) for n, t in enumerate(("角を曲がると", "もう一軒"))]; c.text("← 金魚小路" if side == "w" else "石畳小路 →", 42, 49, 4.4, "o5")
+    cloth(c, 2); return c
+
+
+def sale(side):
+    """붉은 천: 옛날식 대매출. 부챗살 햇발과 흰 동그라미 안의 굵은 글자"""
+    c = Canvas(100, 44, "r3", 7823); i = Ink(c)
+    for k in range(0, 24, 2): a, b = (np.deg2rad(v * 15 - 4) for v in (k, k + 1)); i.poly([(50, 22), (50 + 80 * np.cos(a), 22 + 80 * np.sin(a)), (50 + 80 * np.cos(b), 22 + 80 * np.sin(b))], "p1")
+    i.poly([(0, 0), (100, 0), (100, 3), (0, 3)], "s6"); i.poly([(0, 41), (100, 41), (100, 44), (0, 44)], "s6"); [i.poly([(x, y), (x + 2.6, y), (x + 1.1, y + 3), (x - 1.5, y + 3)], "r3") for x in np.arange(0, 102, 5.2) for y in (0, 41)]
+    for n, x in enumerate((17, 39, 61, 83)): i.oval(x, 19.6, 10.6, 10.6, "o4"); i.oval(x, 19.6, 9.7, 9.7, "s6")
+    i.done(); [c.text(t, x, 19.6, 13.6, "r2", None, "min", bold=2) for t, x in zip("大売出し", (17, 39, 61, 83))]; c.text("三千円ごとに 福引き一回", 50, 35.6, 4.2, "s6", None, "go")
+    cloth(c, 3); return c
+
+
+def cat(side):
+    """겨자색 천: 방석에 웅크린 고양이와 물결 무늬 찻잔"""
+    c = Canvas(88, 54, "o4", 7824); i = Ink(c)
+    for y in range(0, 60, 6):
+        for x in range(0, 96, 6): i.oval(x + y % 12 / 2, y, .8, .8, "o3")
+    i.poly([(0, 45), (88, 45), (88, 54), (0, 54)], "r2"); i.oval(27, 43, 21, 5.4, "r3"); i.oval(27, 41.6, 19, 4.2, "p1")
+    i.oval(28, 33, 15, 9.6, "s6"); i.oval(15.5, 27.6, 7.6, 6.6, "s6"); i.poly([(8.6, 25), (9.4, 18.4), (14.4, 21.6)], "s6"); i.poly([(16.4, 21.4), (21.6, 18.2), (22.6, 25)], "s6"); i.poly([(9.8, 22.8), (10.4, 20.2), (12.8, 21.8)], "p2")
+    i.oval(34, 27.4, 8, 5., "o2"); i.oval(35, 26.6, 5.4, 3.2, "k2"); i.poly([(16.4, 21.6), (21.6, 18.2), (22.6, 25), (19, 24.6)], "k2"); i.arc(29, 39, 15, 4.2, 10, 165, "k2", 2.4)
+    i.arc(12.2, 27, 2, 1.6, 20, 160, "k1", .7); i.arc(18.8, 27, 2, 1.6, 20, 160, "k1", .7); i.poly([(14.8, 29.2), (16.4, 29.2), (15.6, 30.2)], "p1"); [i.line([(7.4 - 4, y), (10, y + .6)], "s4", .35) for y in (29.4, 31)]
+    for k in (0, 5.4): i.arc(76 + k / 2, 30 - k, 2.2, 3.4, 90, 270, "s6", .7)
+    i.poly([(69, 35), (83, 35), (80.6, 45.6), (71.4, 45.6)], "b2"); i.poly([(69, 35), (83, 35), (82.6, 36.8), (69.4, 36.8)], "s6"); [i.arc(72.4 + k * 3.6, 42, 1.8, 1.8, 180, 360, "s6", .5) for k in range(3)]
+    i.done(); [c.text(t, 62, 10 + n * 9.8, 8.2, "w1", None, "min", bold=1) for n, t in enumerate(("この通りは", "町の居間"))]; c.text("長椅子とお茶があります", 44, 50, 3.6, "o5")
+    cloth(c, 4); return c
+
+
+def hill(side):
+    """옅은 하늘빛 천: 비탈의 지붕과 탑, 연. 손님을 배웅한다"""
+    c = Canvas(92, 50, "b4", 7825); i = Ink(c)
+    i.poly([(0, 34), (14, 24), (30, 17), (44, 12), (58, 18), (76, 26), (92, 30), (92, 50), (0, 50)], "t2"); i.poly([(0, 40), (22, 32), (50, 26), (74, 33), (92, 37), (92, 50), (0, 50)], "t1")
+    for n, (x, y) in enumerate(((44, 12), (44, 8.6), (44, 5.4))): r = 6.2 - n * 1.2; i.poly([(x - r, y), (x - r + 2, y - 1.8), (x + r - 2, y - 1.8), (x + r, y)], "k2"); i.poly([(x - r + 2.4, y), (x + r - 2.4, y), (x + r - 2.4, y + 1.8), (x - r + 2.4, y + 1.8)], "r3")
+    i.line([(44, 3.8), (44, .8)], "k2", .5)
+    for n, (x, y) in enumerate(((4, 38), (17, 35), (31, 38), (46, 34), (60, 38), (73, 36), (84, 41), (10, 45), (25, 44), (40, 46), (54, 44), (68, 46), (80, 49))): k = ("s6", "o5", "s5", "p2")[n % 4]; i.poly([(x - 4.6, y + 4), (x + 4.6, y + 4), (x + 4.6, y + 10), (x - 4.6, y + 10)], k); i.poly([(x - 6.4, y + 4.4), (x - 3.4, y), (x + 3.4, y), (x + 6.4, y + 4.4)], ("k2", "b2", "r2")[n % 3]); i.poly([(x - 1.4, y + 5.6), (x + 1.4, y + 5.6), (x + 1.4, y + 8), (x - 1.4, y + 8)], "o4")
+    i.poly([(78, 6), (83, 11), (79, 17), (74, 12)], "p1"); i.line([(78, 6), (79, 17)], "s6", .5); i.line([(74, 12), (83, 11)], "s6", .5); i.line([(79, 17), (77, 22), (80, 26), (76, 31)], "k2", .4)
+    i.done(); [c.text(t, 17, 8 + n * 8.6, 7.2, "k1", None, "min", bold=1) for n, t in enumerate(("また", "明日"))]; c.text("汐見本通り", 62, 8, 4.6, "k1")
+    cloth(c, 5); return c
+
+
+def rainy(side):
+    """풀빛 천: 어귀에서 처음 만나는 것. 빗줄기 사이의 종이우산"""
+    c = Canvas(92, 54, "t2", 7820); i = Ink(c); d = c.d
+    for _ in range(46): x, y = d.uniform(-4, 92), d.uniform(-4, 52); i.line([(x + 1.6, y), (x, y + d.uniform(3, 7))], d.choice(["t3", "t3", "t4"]), .4)
+    x, y, r = 72, 30, 15.5; q = lambda a, k=1.: (x + r * k * np.cos(np.deg2rad(a)), y + r * k * .62 * np.sin(np.deg2rad(a)))
+    for n in range(10): a = 180 + n * 18; i.poly([(x, y - 9.6), q(a), ((q(a)[0] + q(a + 18)[0]) / 2, y - .4 + abs(q(a + 9)[1] - y) * .0 + 1.2), q(a + 18)] if 0 else [(x, y - 9.6), (x - r + n * r / 5, y), (x - r + (n + 1) * r / 5, y)], "r3" if n % 2 else "p1")
+    i.oval(x, y - .2, r, 2.4, "r2"); i.poly([(x - 9.4, y - 3.8), (x + 9.4, y - 3.8), (x + 11.4, y - 2.4), (x - 11.4, y - 2.4)], "s6"); i.poly([(x - .8, y - 11.6), (x + .8, y - 11.6), (x + .8, y - 9), (x - .8, y - 9)], "k1"); i.line([(x, y), (x, y + 13)], "k1", 1.); i.arc(x - 1.6, y + 13, 1.8, 2, 0, 180, "k1", 1.)
+    i.done(); [c.text(t, 29, 9 + n * 9.6, 8.2, "s6", None, "min", bold=1, gap=.4) for n, t in enumerate(("雨の日も", "この道は", "傘いらず"))]; c.rect(6, 34.6, 46, T, "s5"); c.text("↖ 山手小径   浜の裏道 ↗" if side == "w" else "↖ 浜の裏道   山手小径 ↗", 29, 40, 3.6, "s6"); c.text("汐見本通り振興会", 29, 46.4, 3.2, "t4")
+    cloth(c, 0); return c
+
+
+# 거는 자리마다 색도 그림도 글도 다르다(2026-12-31 사용자: "왜 다 똑같은 거냐")
+FLAGS = {"in": rainy, "mid": harbor, "alley": night, "far": sale, "lamp": cat, "last": hill}
 
 
 def banners():
-    w, h = 92, 54
-    for i, (k, (big, small, west, east)) in enumerate(WORDS.items()):
-        for side, pills in (("w", west), ("e", east)):
-            c = Canvas(w, h, "t3", 7820 + i); H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W] / c.s
-            for n, t in enumerate(big): c.text(t, w / 2, 8.2 + n * 9.6, 8.6, "s6", 60, "min", bold=1, gap=.6)
-            for n, t in enumerate(small): c.text(t, w / 2, 36.2 + n * 3.6, 2.7, "s6", 40, "go")
-            c.rect(4, 47.4, w - 8, T, "s5")
-            for t, x in zip(pills, (w * .29, w * .71)): c.rect(x - 16.5, 44.6, 33, 5.8, "s6", 30); c.rect(x - 17.5, 45.6, 35, 3.8, "s6", 30); c.text(t, x, 47.4, 3.9 if len(t) < 8 else 3.4, "t1", None, "go")
-            # 네 귀를 당겨 생긴 주름: 모서리에서 가운데로 뻗고 위 가장자리에서 늘어진다
-            for cx, cy, s in ((0, 0, 1), (w, 0, -1), (0, h, 1), (w, h, -1)):
-                a = np.arctan2(np.abs(yy - cy), np.abs(xx - cx)); r = np.hypot(xx - cx, yy - cy); f = np.sin(a * 17 + i) * np.exp(-r / 26.)
-                c.move((slice(0, H), slice(0, W)), 1, (f > .34)); c.move((slice(0, H), slice(0, W)), -1, (f < -.34))
-            sag = np.sin(xx * .34 + i) * np.exp(-yy / 9.); c.move((slice(0, H), slice(0, W)), -1, sag > .42)
-            c.rect(0, 0, w, .8, "t4"); c.rect(0, h - .8, w, .8, "t2"); [c.rect(x, y, 1.2, 1.2, "s5") for x in (1, w / 3, w * 2 / 3, w - 2.2) for y in (.8, h - 2)]
-            c.save(f"ar_flag_{k}_{side}", .5)
+    for k, make in FLAGS.items():
+        for side in "we": make(side).save(f"ar_flag_{k}_{side}", .5)
