@@ -208,3 +208,53 @@ func curb(title: String,ps: Array,high := .16,wide := .18) -> void:
 		var z := x.cross(Vector3.UP).normalized()
 		town.face(title,a+Vector3.UP*high,x,Vector3.DOWN,Vector2(a.distance_to(b),high+.12))
 		town.face(title,a+Vector3.UP*high-z*wide,x,z,Vector2(a.distance_to(b),wide))
+
+# --- 길가에 서는 것들(그림은 own/wayside.py). o 는 발밑, way 는 앞면이 보는 쪽(라디안, 0 이면 +z) ---
+
+func stand(o: Vector3,way: float) -> void:
+	zero = o
+	right = Basis(Vector3.UP,way).x
+	deep = -Basis(Vector3.UP,way).z
+
+func pipe(title: String,u: float,d: float,y0: float,y1: float,r: float) -> void:
+	turn(title,p(u,0.,d),[[y1,.0],[y1,r],[y0,r]],8)
+
+# 앞뒤가 있는 얇은 판. 뒤는 맨 쇠
+func plate(title: String,y: float,d := -.04,size_in := 1.) -> void:
+	var s: Vector2 = town.extent(title)*size_in
+	town.face(title,p(-s.x*.5,y+s.y,d),right,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
+
+# 정지 표지: 흰 기둥 위의 붉은 역삼각형
+func halt(o: Vector3,way: float) -> void:
+	stand(o,way)
+	pipe("pz_ivory",0.,0.,-.2,2.62,.032)
+	plate("wy_halt",1.92)
+	var back := [Vector2(-.38,2.62),Vector2(.38,2.62),Vector2(.0,1.95)]      # 뒷면
+	_tri("rl_crown",[p(back[1].x,back[1].y,-.034),p(back[0].x,back[0].y,-.034),p(back[2].x,back[2].y,-.034)],[Vector2(0,0),Vector2(.7,0),Vector2(.35,.6)],deep)
+
+# 버스 정류장 표지: 무거운 받침, 둥근 붉은 머리, 시간표
+func busstop(o: Vector3,way: float) -> void:
+	stand(o,way)
+	turn("hu_conc",o,[[.16,.0],[.16,.20],[.0,.25]],12)
+	pipe("pz_ivory",0.,.03,.0,2.15,.028)
+	box("pz_ivory",-.25,.25,.72,1.80,-.03,.012)
+	plate("wy_times",.73,-.036)
+	plate("wy_bus",1.84,-.036)
+
+# 등받이 있는 나무 벤치. 널은 조금씩 벌어져 있다
+func bench(o: Vector3,way: float,long := 1.8,title := "wy_pink") -> void:
+	stand(o,way)
+	for u: float in [-long*.5+.12,0.,long*.5-.12]:
+		box("rl_steel",u-.022,u+.022,-.05,.42,-.20,-.16)
+		beam("rl_steel",p(u,-.05,.17),p(u,.84,.25),.044,.044)
+		box("rl_steel",u-.022,u+.022,.385,.42,-.20,.20)
+	for i in 4: box(title,-long*.5,long*.5,.42,.45,-.22+i*.108,-.13+i*.108)
+	for i in 3: box(title,-long*.5,long*.5,.52+i*.115,.615+i*.115,.165+i*.012,.195+i*.012)
+
+# 글자 없는 흰 판. 두 다리로 서거나 울타리에 걸린다
+func board(o: Vector3,way: float,y := .62,title := "wy_board") -> void:
+	stand(o,way)
+	var s: Vector2 = town.extent(title)
+	for u: float in [-s.x*.38,s.x*.38]: box("rl_steel",u-.018,u+.018,-.1,y+s.y-.05,.012,.048)
+	box("pz_ivory",-s.x*.5,s.x*.5,y,y+s.y,-.012,.012)
+	plate(title,y,-.018)

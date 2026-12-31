@@ -129,3 +129,4 @@
 - 어느 집까지 새 모양인지는 `takes()` 가 거리와 방향으로 정한다. 넓히려면 여기를 고친다.
 - 풀과 덤불, 집 사이 나무는 `green()`. 그림은 `python3 tools/pixel/draw.py slope`(`sl_*`).
 - 축대는 땅 모양은 그대로 두고 `land.gdshader` 의 `earthy` 가 흰 난간 선 앞쪽만 흙과 풀(`sl_earth`)로 입힌다. 언덕 꼭대기의 누각과 흰 건물은 `crest()`.
+- 길가에 서는 것은 `Kit.gd` 를 `on(town)` 으로 연 뒤 `halt`(정지 표지), `busstop`(정류장 표지), `bench(자리, 방향, 길이)`, `board`(글자 없는 흰 판)로 어디든 세운다. 방향은 앞면이 보는 쪽(라디안, 0 이면 +z). 그림은 `draw.py wayside`(`wy_*`).
