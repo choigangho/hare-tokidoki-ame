@@ -163,7 +163,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY] if town.quiet else [])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip() if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:

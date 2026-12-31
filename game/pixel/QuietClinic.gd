@@ -80,7 +80,8 @@ func lot() -> void:
 	for i in 13:
 		var a := -5.6+i*.985
 		var b := a+.985
-		kit.quad("hu_conc",[kit.p(a,fall(a)+.012,.1),kit.p(b,fall(b)+.012,.1),kit.p(b,fall(b)+.012,-1.40),kit.p(a,fall(a)+.012,-1.40)],[Vector2(a,0),Vector2(b,0),Vector2(b,1.5),Vector2(a,1.5)])
+		kit.quad("hu_conc",[kit.p(a,fall(a)+.012,.55),kit.p(b,fall(b)+.012,.55),kit.p(b,fall(b)+.012,-1.85),kit.p(a,fall(a)+.012,-1.85)],[Vector2(a,0),Vector2(b,0),Vector2(b,2.4),Vector2(a,2.4)])
+	verge()
 	# 창 밑의 화단. 내리막이라 돌 테를 세 번 낮춘다
 	for k: Array in [[3.05,5.20,14.68],[1.62,3.05,14.34],[.10,1.62,14.02]]:
 		kit.box("ot_granite",k[0],k[1],k[2]-.8,k[2],-.56,-.45)
@@ -100,6 +101,25 @@ func lot() -> void:
 	life.pots(kit.p(4.86,LOW_,-.28),.10,1,.9)
 	life.pots(kit.p(6.66,LOW_,-.35),.12,2,.8)
 	kit.box("of_step",HOME_.position.x+.1,HOME_.end.x-.1,LOW_,LOW_+.06,-.42,-.06)
+
+# 옛 흙을 걷어 낸 자리의 길가. 화단 끝에서 살림채까지 돌 테를 이어 낮은 풀을 심는다. 널문과 자전거 앞은 비운다
+func verge() -> void:
+	for k: Array in [[-1.15,.10],[-3.05,-2.75]]:
+		var n := maxi(1,roundi((k[1]-k[0])/.62))
+		for i in n:
+			var a := lerpf(k[0],k[1],float(i)/n)
+			var b := lerpf(k[0],k[1],float(i+1)/n)
+			var y := fall(a)+.17
+			kit.box("ot_granite",a,b-.01,y-.9,y,-.56,-.45)
+			kit.box("ot_soil",a,b,y-.9,y-.05,-.45,.45)
+			for j in 2:
+				var o: Vector3 = kit.p(dice.randf_range(a+.08,b-.08),y-.06,dice.randf_range(-.36,.0))
+				town.loose("qt_fern" if (i+j)%2 else "mw_weed%d"%(dice.randi()%4),o).scale = Vector3.ONE*dice.randf_range(.5,.8)
+	hydra(kit.p(-.45,fall(-.45)+.12,-.12),.24,.44,"ot_fl_blue",4)
+	for i in 26:      # 시멘트 띠와 길이 만나는 금의 풀
+		var u := dice.randf_range(-5.4,6.6)
+		if u>4.9 or (u>-4.9 and u<-3.3): continue
+		town.loose("mw_weed%d"%(dice.randi()%4),kit.p(u,fall(u)+.005,-1.83+dice.randf()*.06)).scale = Vector3.ONE*dice.randf_range(.25,.5)
 
 # --- 길 쪽 --------------------------------------------------------------------
 func front() -> void:
@@ -127,7 +147,9 @@ func belt(a: float,b: float) -> void:      # 층 사이의 띠
 func west() -> void:
 	face_("W")
 	kit.punched("mn_clap",CUT,LONG_,BASE,BELT,.0,[SIDE,DRUG],BELT)
-	kit.punched("mw_creams",0.,LONG_,11.,BASE,.0,[CELL_,HOME_],BASE)
+	kit.punched("mn_rest",0.,LONG_,11.,BASE,.0,[CELL_,HOME_],BASE)
+	for k: Array in [[4.45,1.7],[1.02,1.2]]: board("mn_drip",Rect2(k[0]-.2,BASE-.12-k[1],.42,k[1]),-.012)      # 물자국은 홈통 밑에만
+	for i in 2: board("mn_foot",Rect2(2.52+i*1.26,[13.10,12.67][i],1.24,.34),-.013)
 	kit.box("mn_trim",-.02,LONG_+.02,BASE-.10,BASE+.03,-.06,.02)
 	for i in 4:      # 돌 밑동. 골목을 따라 낮아진다
 		var a := i*1.26
@@ -149,7 +171,7 @@ func west() -> void:
 	board("mn_meds",CELL_,.14)
 	for i in 8: kit.box("cf_iron",CELL_.position.x+.07+i*.13,CELL_.position.x+.085+i*.13,CELL_.position.y,CELL_.end.y,-.035,-.02)
 	# 살림집 문
-	sliding(HOME_,"cf_beam","mw_creams")
+	sliding(HOME_,"cf_beam","mn_rest")
 	brow("hu_seam",HOME_.position.x-.22,HOME_.end.x+.22,14.50,.62,.16)
 	kit.turn("cf_brass",kit.p(4.86,13.92,-.12),[[.10,.0],[.08,.05],[.0,.07]],8)
 	kit.turn("cf_bulb",kit.p(4.86,13.80,-.12),[[.12,.05],[.07,.095],[.0,.10],[-.07,.07],[-.10,.0]],10)
@@ -245,7 +267,7 @@ func leaf(o: Vector3,way: Vector3,title: String,far: bool) -> void:
 func back_() -> void:
 	face_("S")
 	var holes := [Rect2(1.2,18.5,1.05,1.1),Rect2(4.6,18.5,1.05,1.1)]
-	kit.punched("mw_creams",0.,WIDE_,10.6,BASE,.0,[],BASE)
+	kit.punched("mn_rest",0.,WIDE_,10.6,BASE,.0,[],BASE)
 	kit.punched("mn_clap",0.,WIDE_,BASE,ROOF,.0,holes,ROOF)
 	for i in 2:
 		tall_(holes[i],2)
@@ -302,7 +324,7 @@ func wing() -> void:
 	var gate := Rect2(.62,12.86,1.62,1.92)
 	kit.punched("ot_granite",0.,L,11.,14.98,.0,[gate],14.98)
 	kit.box("mw_cope",-.04,L,14.98,15.06,-.05,.03)
-	kit.punched("mw_creams",0.,L,15.06,EAVE_,.0,[win],EAVE_)
+	kit.punched("mn_rest",0.,L,15.06,EAVE_,.0,[win],EAVE_)
 	for u: float in [.06,3.9,L-.06]: kit.box("cf_beam",u-.06,u+.06,15.06,EAVE_,-.03,.05)
 	kit.box("cf_beam",0.,L,17.16,17.28,-.035,.05)
 	for s: float in [1.,-1.]: kit.flank("cf_beam",win.position.x if s>0. else win.end.x,win.position.y,win.end.y,.0,.14,s)
@@ -319,13 +341,13 @@ func wing() -> void:
 	kit.box("hu_conc",gate.position.x-.1,gate.end.x+.1,12.2,gate.position.y,-.36,.06)
 	life.bike("bike_b",kit.p(3.65,fall(-1.92)+.02,-.42),PI-facing+PI*.02)      # 왕진 가는 자전거
 	face_("E")
-	kit.punched("mw_creams",0.,D,15.06,EAVE_,.0,[],EAVE_)
+	kit.punched("mn_rest",0.,D,15.06,EAVE_,.0,[],EAVE_)
 	kit.punched("ot_granite",0.,D,9.4,15.06,.0,[],15.06)
 	for u: float in [.06,2.9,D-.06]: kit.box("cf_beam",u-.06,u+.06,15.06,EAVE_,-.03,.05)
 	board("sl_pair",Rect2(3.6,15.75,1.2,1.0),-.03)
 	face_("V")
-	kit.box("mw_creams",0.,L,9.4,EAVE_,D-.04,D)
-	gable("mw_tileb",0.,L,D,EAVE_,18.75,.42,"mw_creams",.36)
+	kit.box("mn_rest",0.,L,9.4,EAVE_,D-.04,D)
+	gable("mw_tileb",0.,L,D,EAVE_,18.75,.42,"mn_rest",.36)
 	kit.pipe("mw_pipe",.12,-.075,12.5,EAVE_-.1,.035)
 
 # --- 대기실 -----------------------------------------------------------------------
@@ -365,8 +387,8 @@ func waiting() -> void:
 	kit.turn("ot_pot_glaze",kit.p(HATCH.position.x+.62,HATCH.position.y+.01,MID-.16),[[.02,.0],[.03,.08],[.0,.06]],10)
 	kit.turn("cf_brass",kit.p(HATCH.position.x+.82,HATCH.position.y+.01,MID-.18),[[.07,.0],[.06,.02],[.035,.045],[.0,.05]],10)
 	board("mn_clock",Rect2(4.28,16.72,.33,.53),MID-.05)
-	board("mn_thermo",Rect2(6.10,16.42,.095,.31),MID-.02)
-	board("mn_sign2",Rect2(6.42,16.30,.24,.64),MID-.02)
+	board("mn_thermo",Rect2(4.40,16.30,.095,.31),MID-.02)
+	board("mn_sign2",Rect2(6.66,16.30,.24,.64),MID-.02)
 	# 동쪽 벽의 긴 의자. 기다리는 할머니와 손주, 두부 가게의 냄비, 그 옆의 그림책 꽂이
 	kit.box("mn_seat",PART+.03,PART+.46,FL+.36,FL+.44,.55,2.86)
 	kit.beam("mn_seat",kit.p(PART+.05,FL+.62,.55),kit.p(PART+.05,FL+.62,2.86),.34,.05)
@@ -394,13 +416,77 @@ func waiting() -> void:
 		var o: Vector3 = kit.p(k[0],WAIT.position.y+.045,.075)
 		kit.turn("rl_yellow",o,[[.046,.0],[.036,.028],[.0,.043],[-.032,.030],[-.044,.0]],8)
 	town.loose("rm_umbrellas",kit.p(5.02,DO,.34))
+	fittings()
 	for k: Array in [[5.15,1.70,"cf_red"],[5.72,2.22,"pz_green"]]:      # 벗어 둔 신
 		for e: float in [0.,.11]: kit.box(k[2],k[0]+e,k[0]+e+.085,DO,DO+.05,k[1]-.12,k[1]+.12)
-	for e: float in [0.,.12]: kit.box("pz_green",4.75+e,4.84+e,FL,FL+.05,1.75,1.99)
 	pendant(4.55,17.02,2.2,TOP1,"ffc27a",1.5,5.)
 	town.lamp(kit.p(4.3,16.5,1.9),"ffdcae",.5,2.6)      # 앉은 이들의 얼굴
 	town.lamp(kit.p(5.3,16.5,3.5),"ffe6c4",.35,1.5)
-	life.pots(kit.p(6.85,FL,3.86),.05,1,1.)
+
+# 쓰는 자리마다 모아 둔 것들. 문에서 접수 창까지는 비운다
+func fittings() -> void:
+	var way: Vector3 = (kit.right+kit.deep).normalized()      # 마루 턱의 방향
+	var into: Vector3 = (kit.deep-kit.right).normalized()
+	for i in 4:      # 턱에 가지런한 손님 슬리퍼
+		var o: Vector3 = kit.p(4.16+i*.30,FL,.43+i*.30)+into*.10
+		for e: float in [-.055,.055]:
+			kit.beam("pz_green",o+way*e+Vector3.UP*.012,o+way*e+into*.25+Vector3.UP*.012,.024,.088)
+			kit.beam("mn_green",o+way*e+into*.02+Vector3.UP*.042,o+way*e+into*.13+Vector3.UP*.042,.04,.092)
+	# 의자 끝의 낮은 탁자와 잡지
+	kit.box("of_plank",PART+.62,PART+1.02,FL+.33,FL+.36,.42,1.12)
+	for u: float in [PART+.66,PART+.98]:
+		for d: float in [.46,1.08]: kit.box("cf_beam",u-.018,u+.018,FL,FL+.33,d-.018,d+.018)
+	for k: Array in [["mn_mag0",.98,.62,.361],["mn_mag1",.95,.98,.361],["mn_mag1",1.0,.60,.352]]:
+		town.face(k[0],kit.p(PART+k[1],FL+k[3]+.004,k[2]-.12),kit.deep,-kit.right,town.extent(k[0])*.72,Vector2.ZERO,null,Vector2i.ONE,true)
+	# 창 옆에서 도는 선풍기
+	var f: Vector3 = kit.p(2.86,FL,.36)
+	kit.turn("cf_white",f,[[.0,.06],[.10,.055],[.17,.03],[.18,.0]],14)
+	stick("of_alu",f+Vector3.UP*.04,f+Vector3.UP*.98,.03)
+	kit.turn("cf_white",f+Vector3.UP*.97,[[.0,.10],[.05,.09],[.06,.02],[.04,-.03]],10)
+	var z: Vector2 = town.extent("ba_fan")*.95
+	var look: Vector3 = (kit.right*.55+kit.deep).normalized()
+	var across: Vector3 = Vector3.UP.cross(look).normalized()
+	stick("cf_white",f+Vector3.UP*1.02-look*.07,f+Vector3.UP*1.02+look*.07,.09)
+	for s: float in [1.,-1.]: town.face("ba_fan",f+Vector3.UP*(1.02+z.y*.5)+look*.085*s-across*z.x*.5*s,across*s,Vector3.DOWN,z,Vector2.ZERO,null,Vector2i.ONE,true)
+	# 큰 잎 화분: 접수 창과 슬리퍼장 사이의 구석
+	var g: Vector3 = kit.p(6.72,FL,3.74)
+	kit.turn("ot_pot_glaze",g,[[.19,.34],[.21,.34],[.21,.30],[.17,.28],[.13,.0]],12)
+	kit.turn("ot_soil",g,[[.0,.33],[.185,.32]],12)
+	for i in 11:
+		var a := i*2.4
+		var out := Vector3(cos(a),0.,sin(a))
+		if out.dot(kit.deep)>.35 or out.dot(kit.right)>.45: out = (out-kit.deep*.7-kit.right*.5).normalized()
+		var high := .42+.075*i
+		var lean := .40-.022*i
+		var p0 := g+Vector3.UP*.32
+		var p1 := p0+Vector3.UP*high*.8+out*lean*.35
+		stick("mn_green",p0,p1,.014)
+		var e: Vector2 = town.extent("mn_leaf")
+		var r := out.cross(Vector3.UP).normalized()*(.095+.004*(11-i))
+		var p2 := p1+out*lean*.55+Vector3.UP*.16
+		var p3 := p1+out*lean*1.05+Vector3.UP*.05
+		for s: float in [1.,-1.]:
+			var rr := r*s
+			kit.quad("mn_leaf",[p1-rr,p1+rr,p2+rr,p2-rr],[Vector2(0,0),Vector2(e.x,0),Vector2(e.x,e.y*.5),Vector2(0,e.y*.5)])
+			kit.quad("mn_leaf",[p2-rr,p2+rr,p3+rr,p3-rr],[Vector2(0,e.y*.5),Vector2(e.x,e.y*.5),Vector2(e.x,e.y),Vector2(0,e.y)])
+	# 키 재는 자와 체중계: 접수 창 옆 벽
+	board("mn_rule",Rect2(6.12,FL+.10,.19,1.84),MID-.03)
+	kit.box("cf_beam",6.10,6.33,FL+1.18,FL+1.21,MID-.24,MID-.02)
+	kit.box("cf_white",6.02,6.40,FL,FL+.075,MID-.46,MID-.10)
+	kit.box("cf_iron",6.06,6.36,FL+.075,FL+.08,MID-.42,MID-.24)
+	kit.box("cf_white",6.10,6.32,FL+.075,FL+.12,MID-.21,MID-.12)
+	# 벽 위: 액자걸이 띠와 붙인 것들
+	kit.box("mn_trim",PART+.02,WIDE_-.14,17.36,17.40,MID-.03,MID)
+	kit.box("mn_trim",PART,PART+.03,17.36,17.40,.14,MID)
+	side("mn_week",WIDE_-.16,-1.,3.80,16.42,.95)
+	board_in("mn_shot",4.98,16.12,1.)
+	for i in 4: side("mn_kid%d"%i,PART+.02,1.,[3.22,3.66,3.30,3.74][i],[16.84,16.80,16.46,16.42][i])
+	side("mn_kid1",PART+.02,1.,.62,16.92)
+
+# 앞벽의 안쪽에 붙인 종이. 안에서 읽힌다
+func board_in(title: String,u: float,y: float,big: float) -> void:
+	var z: Vector2 = town.extent(title)*big
+	town.face(title,kit.p(u+z.x*.5,y+z.y,.15),-kit.right,Vector3.DOWN,z,Vector2.ZERO,null,Vector2i.ONE,true)
 
 # --- 약 짓는 데: 간호사가 약봉지를 내주며 이른다 ----------------------------------------------
 func walls_in(a: float,b: float,d0: float,d1: float) -> void:

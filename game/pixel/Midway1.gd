@@ -38,11 +38,19 @@ static func sea(x: float) -> float: return along(data().sea,x)
 # 네거리에서 큰길로 내려가는 계단 골목의 가운데와, 그 골목을 막는 자리인지
 static func lane(z: float) -> float: return remap(clampf(z,-69.,-34.),-69.,-34.,-57.2,-60.)
 static func blocks(x: float,z: float,wide: float) -> bool: return E>-67. and z>-69. and z<-37. and absf(x-lane(z))<wide
+# 의원 앞길의 옛 흙을 걷어 낼 네모들. 집 앞의 시멘트 띠가 비스듬해서 한 걸음마다 나눈다(QuietClinic.gd 의 lot)
+static func strip() -> Array:
+	var out := []
+	for i in 23:
+		var x := -55.1+i*.5
+		var z := -68.262-.1889*(x+.25+49.025)-.37
+		out.append([x,x+.5,z,z+2.31])
+	return out
 static func inside(p: Vector3) -> bool: return p.x>W and p.x<E and p.z>(-76.6 if p.x<-60.9 else -72.1) and p.z<-60.4
 
 # 전봇대는 도랑 안에 서지 않게 길 쪽으로 조금 비킨다
 static func pole(i: int,p: Vector3) -> Vector3:
-	if i==43 and E>-60.: return Vector3(-54.15,14.53,-66.84)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
+	if i==43 and E>-60.: return Vector3(-51.26,14.20,-67.10)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
 	return Vector3(p.x,road(p.x),hill(p.x)+DITCH+LIP+.17) if i in [64,65] else p
 
 # 네모 밖에 남는 조각만 돌려준다. 걸친 세모는 네모의 네 변을 따라 자른다

@@ -60,6 +60,75 @@ def outside():
     c.rect(11.4, 1.6, T * 1.5, 25.4, "s4"); [c.rect(12.6, 6 + i * 4.6, .7, .7, "s3") for i in range(4)]; c.rect(6.4, 16.4, 3.6, T, "s4"); c.rect(6.4, 16.4, T, 3.6, "s4"); c.rect(10, 16.4, T, 3.6, "s4"); c.rect(6.4, 20, 3.8, T, "s4"); c.rect(17, 8, .7, 18, "s5"); c.rect(5.4, 9, .7, 17, "s5"); c.save("mn_coat", .3)
 
 
+def doctor():      # 책상에 몸을 숙이고 진료 기록을 쓰는 의사의 옆모습. 목에 청진기를 걸었다
+    from PIL import Image, ImageDraw
+    k = 24; im = Image.new("L", (31 * k, 58 * k)); q = ImageDraw.Draw(im)
+    P = lambda *ps: q.polygon([(x * k, y * k) for x, y in ps], 255)
+    O = lambda x, y, a, b: q.ellipse([(x - a) * k, (y - b) * k, (x + a) * k, (y + b) * k], 255)
+    def L(w, *ps):
+        q.line([(x * k, y * k) for x, y in ps], 255, round(w * k), "curve"); [O(x, y, w / 2, w / 2) for x, y in ps]
+    O(16.6, 21.2, 3.0, 3.5); O(15.6, 19.9, 3.1, 2.9); P((19.2, 20.6), (20.5, 22.4), (19.4, 22.7), (19.2, 24.2), (17, 24.6)); L(2.5, (14.4, 23), (12.4, 27))      # 숙인 머리와 코, 목
+    P((13.6, 25.4), (10.2, 25.8), (7.0, 29.4), (5.2, 35), (5.0, 41.6), (5.6, 44), (13.2, 44), (14.2, 38), (15.2, 31), (15, 27))      # 굽은 등
+    P((5.0, 41), (3.9, 50.5), (8.2, 51), (10, 43))      # 의자 뒤로 늘어진 가운 자락
+    L(4.2, (8.4, 42.6), (18.4, 42.4)); L(3.1, (18.6, 42.6), (18, 55)); L(2.0, (17.6, 56), (21, 56.4))
+    L(2.6, (12.6, 28.4), (15.8, 34.6)); L(2.0, (15.8, 34.6), (22, 34.2)); L(.5, (22, 34.6), (23.4, 31.2))      # 팔과 펜
+    L(.6, (15.0, 26.0), (17.0, 29.6), (16.8, 33)); O(16.7, 33.4, .9, .9)      # 청진기
+    q.rectangle([18.6 * k, 35.6 * k, 31 * k, 37 * k], 255); q.rectangle([29 * k, 37 * k, 30.4 * k, 57 * k], 255); L(1.3, (9, 44), (9, 57)); L(1., (5.6, 57), (12.4, 57))
+    L(.7, (27.4, 35.6), (28.6, 30), (25.6, 26.4)); P((23.4, 28.6), (24.6, 25.4), (27, 25.6), (28, 28))      # 책상 등
+    return im
+
+
+def veil(c, im, W, H):      # 주름마다 어긋나고 번지게 비친다. 천에 가까운 책상 쪽은 또렷하고 등은 흐리다
+    from PIL import Image, ImageFilter
+    from brush import BAYER
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(11)).resize((W, H), Image.LANCZOS), float) / 255
+    b = np.asarray(im.filter(ImageFilter.GaussianBlur(26)).resize((W, H), Image.LANCZOS), float) / 255
+    y, x = np.mgrid[0:H, 0:W] / S; m = np.clip(x / 31, 0, 1); v = b * (1 - m) + a * m
+    t = x % 4 / 4; at = x + .75 * np.sin(t * 2 * np.pi) + .25 * np.sin(y * .3 + x // 4 * 1.7); jj = np.clip((at * S).round().astype(int), 0, W - 1); v = v[np.arange(H)[:, None], jj] * (.86 + .14 * np.cos(t * 2 * np.pi))
+    n = (np.tile(BAYER, (H // 4 + 1, W // 4 + 1))[:H, :W] + .5) / 16
+    lo, hi = v > .22 + n * .34, v > .60 + n * .34; c.a[lo] = STEP["s5"]; c.g[lo] = 74; c.a[hi] = STEP["w5"]; c.g[hi] = 58
+
+
+def walls():      # 대기실 벽 위에 붙은 것들과 큰 잎, 골목 쪽의 쉬는 벽
+    c = Canvas(192, 128, "s5", 650, scale=S); d = c.d      # 쉬는 벽: 한 빛깔. 흙손 자국 몇 줄뿐
+    [c.shift(d.uniform(0, 184), d.uniform(0, 126), d.uniform(3, 8), T, d.choice([-1, 1])) for _ in range(20)]; c.save("mn_rest", .16)
+    c = Canvas(14, 70, None, 651, scale=S); d = c.d      # 홈통 밑의 물자국
+    for _ in range(11): x = 7 + d.gauss(0, 2.4); y0 = d.uniform(0, 14); [c.rect(x + math.sin(y * .2) * .3, y0 + y, T * d.randint(1, 3), .5, "s4") for y in np.arange(0, d.uniform(16, 54), .5) if d.random() < .8 - y * .011]
+    c.save("mn_drip", .1)
+    c = Canvas(96, 13, None, 652, scale=S); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S      # 밑동에 튄 흙물
+    n = mottle(H, W, .10, .10, 7); m = y / 13 > .30 + n * .75; c.a[m] = STEP["s4"]; m = y / 13 > .62 + n * .6; c.a[m] = STEP["s3"]; c.save("mn_foot", .2)
+    c = Canvas(22, 17, "s6", 653, scale=S); c.edge(0, 0, 22, 17, "s6", "s4", .3); c.rect(0, 0, 22, 3.4, "t2"); c.text("診療のご案内", 11, 1.8, 2.2, "s6")      # 요일 표
+    for i, w in enumerate("月火水木金土"): c.text(w, 6.6 + i * 2.7, 5.4, 1.9, "k2", None, "min")
+    for j, w in enumerate(("朝", "昼", "夕")):
+        c.text(w, 2.9, 8.4 + j * 3, 2, "k2", None, "min"); c.rect(1, 6.9 + j * 3, 20, T, "s4")
+        for i in range(6):
+            if (j, i) in ((1, 2), (2, 2), (1, 5), (2, 5)): c.rect(5.8 + i * 2.7, 8.3 + j * 3, 1.6, T * 1.4, "r3")
+            else: c.ring(6.6 + i * 2.7, 8.4 + j * 3, .75, "b2", None, None, .35)
+    c.g[:] = 26; c.save("mn_week", .1)
+    c = Canvas(17, 24, "o5", 654, scale=S); c.edge(0, 0, 17, 24, "s6", "s4", .3); c.text("予防接種", 8.5, 3, 3.1, "t2"); c.text("よぼうせっしゅ", 8.5, 5.9, 1.4, "w3")      # 예방접종 안내
+    c.ring(8.5, 12, 3.6, "o4", "o5"); c.ring(7.3, 11.4, .4, "k1", "k1"); c.ring(9.7, 11.4, .4, "k1", "k1"); c.line(7.4, 13.4, 9.6, 13.4, "r3", None, .35); poly(c, [(4.6, 10.4), (8.5, 7), (12.4, 10.4), (11, 9.4), (6, 9.4)], "w2"); c.rect(3.4, 15.6, 10.2, 3.6, "b3"); c.rect(12.2, 14.8, 1.8, 1.8, "s6"); c.edge(12.2, 14.8, 1.8, 1.8, "s6", "s4", .3)
+    c.text("六月十日から", 8.5, 21.2, 1.9, "k2"); c.g[:] = 26; c.save("mn_shot", .1)
+    for n in range(4):      # 아이들이 그려 준 그림
+        c = Canvas(13, 10, "s6", 655 + n, scale=S); d = c.d; wax = lambda ps, k, t=.45: [c.line(*(ps[i]), *(ps[i + 1]), k, None, t) for i in range(len(ps) - 1)]
+        if n == 0:      # 의원
+            wax([(3, 9), (3, 4.6), (6.4, 2.2), (9.8, 4.6), (9.8, 9)], "t2"); wax([(5.4, 9), (5.4, 6), (7.4, 6), (7.4, 9)], "w3"); c.ring(11.2, 2, 1, "o3", "o4"); wax([(.6, 9.2), (12.4, 9)], "g3", .6)
+        elif n == 1:      # 의사와 아이
+            for x, h, k in ((4.4, 3, "b3"), (8.6, 5, "r3")): c.ring(x, h, 1.2, "w3", "o5"); wax([(x, h + 1.3), (x, 8)], k, 1.4 if x < 5 else 1.1); wax([(x - 1.6, h + 2.6), (x + 1.6, h + 2.6)], k); wax([(x - .5, 8), (x - .6, 9.4)], "k2"); wax([(x + .5, 8), (x + .6, 9.4)], "k2")
+        elif n == 2:      # 고양이
+            c.ring(6, 5, 2.2, "k2", "o3"); wax([(4.2, 3.8), (4.2, 2), (5.4, 3)], "k2"); wax([(7.8, 3.8), (7.8, 2), (6.6, 3)], "k2"); wax([(8, 6.4), (10.6, 7.6), (11.4, 5)], "o2", .7); c.ring(5.2, 4.8, .3, "k1", "k1"); c.ring(6.8, 4.8, .3, "k1", "k1")
+        else:      # 배와 바다
+            for y in (7.4, 8.6): wax([(x, y + (.4 if i % 2 else 0)) for i, x in enumerate(np.arange(.6, 12.6, 1.2))], "b3")
+            wax([(3, 5.6), (4, 7), (8.6, 7), (9.8, 5.6), (3, 5.6)], "r3"); wax([(6.2, 5.4), (6.2, 1.4), (9, 4.8), (6.2, 4.8)], "b4")
+        c.rect(6, .1, 1, .7, ("r3", "b4", "g4", "o3")[n]); c.g[:] = 26; c.save(f"mn_kid{n}", .1)
+    c = Canvas(6, 58, "w5", 660, scale=S); c.edge(0, 0, 6, 58, "w6", "w3", .3); [c.rect(.5, 1 + i, (3.6 if i % 10 == 0 else 2.4 if i % 5 == 0 else 1.4), T, "k1") for i in range(56)]; [c.text(str(150 - i * 30), 4, 3 + i * 10, 1.8, "k1") for i in range(5)]; c.save("mn_rule", .1)
+    c = Canvas(12, 16, "s6", 661, scale=S); c.edge(0, 0, 12, 16, "s6", "k2", .3); c.rect(.4, .4, 11.2, 3.6, "r3"); c.text("くらし", 6, 2.3, 2.6, "s6"); c.rect(1.4, 5, 9.2, 8, "b4"); c.ring(6, 9.4, 2.3, "o4", "o5"); c.rect(1.4, 13.6, 7, .6, "s3"); c.save("mn_mag0", .2)
+    c = Canvas(12, 16, "o4", 662, scale=S); c.edge(0, 0, 12, 16, "o5", "k2", .3); c.text("山と海", 6, 2.6, 2.8, "t1"); poly(c, [(.6, 12), (4, 6.6), (6.4, 9.4), (8.4, 7), (11.4, 12)], "g3"); c.rect(.6, 12, 10.8, 3, "b3"); c.save("mn_mag1", .2)
+    c = Canvas(14, 34, None, 663, scale=S); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; t = y / 34      # 넓은 잎 한 장. 가운데 잎맥과 옅은 결
+    wide = 6.7 * np.sin(np.pi * np.clip(t, 0, 1) ** .8) ** .75; e = np.abs(x - 7); m = e < wide; c.a[m] = STEP["g2"]; c.a[m & (e < wide * .8) & ((y * 1.1 - e * .8) % 4 < .55)] = STEP["g3"]; c.a[m & (x > 7) & ((y * 1.1 - e * .8) % 4 > 3.3)] = STEP["g1"]; c.a[(e < .35) & m] = STEP["g4"]; c.a[m & (e > wide - .3)] = STEP["g3"]; c.save("mn_leaf", .25)
+    c = Canvas(8, 8, "g3", 664, scale=S); c.fade(0, 0, 8, 8, -1, 0, .5); c.save("mn_lime", .2)      # 푸른 레몬: 잎보다 조금 밝다
+    c = Canvas(8, 8, "g5", 665, scale=S); c.fade(0, 4, 8, 4, -1, 0, .6); c.save("mn_lemon", .2)
+
+
 def rooms():
     c = Canvas(96, 40, "w3", 619, scale=S); d = c.d      # 오래 닦은 마루. 널 사이는 가는 선 하나, 결은 드문드문
     for j in range(10):
@@ -119,8 +188,7 @@ def rooms():
     for n in range(2):
         c = Canvas(31, 58, "s6", 632 + n, scale=S); c.g[:] = 92; H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S
         if not n:
-            body = (np.hypot((x - 14) / 3.1, (y - 23.6) / 3.8) < 1) | ((np.abs(x - 13.2 + (y - 40) * .05) < 5.6 - 2.6 * np.exp(-((y - 27) / 2.6) ** 2)) & (y > 27)) | ((np.abs(y - 37.4 - (x - 18) * .12) < 1.5) & (x > 15) & (x < 26)) | ((y > 41) & (x > 17))
-            c.a[body] = STEP["w5"]; c.g[body] = 60; lamp = (np.abs(x - 26.6) < .4) & (y > 30) & (y < 41) | ((np.abs(x - 25) < 2.6 - (y - 28) * -.2) & (y > 28) & (y < 30.4)); c.a[lamp] = STEP["w4"]
+            veil(c, doctor(), W, H)
         for i in range(8): c.fade(i * 4 + .6, 0, 1.2, 58, -1, .75, .75); c.shift(i * 4 + 1.8, 0, .5, 58, 1)
         c.rect(0, 0, 31, .8, "s4"); c.rect(0, 56.6, 31, .4, "s4"); c.save(f"mn_curtain{n}", .2)
     c = Canvas(34, 56, "s5", 635, scale=S); d = c.d      # 유리 끼운 흰 기구장
@@ -181,4 +249,4 @@ CAST = {
 CLIPS = {"mn_nurse_bag": ("mn_nurse", give, 32, 5.5, 16), "mn_gran_wait": ("mn_gran", wait, 32, 5, 16), "mn_kid_book": ("mn_kid", read, 28, 5.5, 16)}
 
 
-def draw(): outside(); rooms()
+def draw(): outside(); rooms(); walls()

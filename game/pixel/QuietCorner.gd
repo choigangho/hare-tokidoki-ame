@@ -66,7 +66,7 @@ func school() -> void:
 
 	citrus(at(-57.75,15.93,-71.05),2.35,.88,1)
 	citrus(at(-56.05,15.95,-71.15),2.0,.74,0)
-	citrus(at(-61.75,16.0,-72.35),2.2,.80,1)
+	citrus(at(-61.75,16.0,-72.35),2.2,.80,0)
 
 func poly_soil(o: Vector3) -> void:
 	for i in 12:
@@ -97,11 +97,11 @@ func citrus(o: Vector3,high: float,r: float,ripe: int) -> void:
 		var way := (n+Vector3(dice.randfn(),dice.randfn()-.3,dice.randfn())*.5).normalized()
 		var side := way.cross(Vector3.UP if absf(way.y)<.9 else Vector3.RIGHT).normalized().rotated(way,dice.randfn()*.7)*.032
 		kit.quad("ot_leaf_hydra" if i%4 else "ot_leaf_camellia",[p+way*.10-side,p+way*.10+side,p+side*.7,p-side*.7],[Vector2(0,0),Vector2(.08,0),Vector2(.08,.11),Vector2(0,.11)])
-	for i in 13+ripe:
+	for i in 5+ripe:
 		var a := dice.randf()*TAU
 		var q := mid+Vector3(cos(a)*r*1.06,high*dice.randf_range(-.26,.12),sin(a)*r*1.06)
-		if i>=13: q = mid+Vector3(.25,-high*.10,r*1.10)      # 노란 것은 길에서 보이는 쪽에
-		kit.turn("rl_yellow" if i>=13 else "mn_lime",q,[[.055,.0],[.040,.030],[.0,.044],[-.036,.032],[-.056,.0]],7)
+		if i>=5: q = mid+Vector3(.25,-high*.10,r*1.10)      # 노란 것은 길에서 보이는 쪽에
+		kit.turn("mn_lemon" if i>=5 else "mn_lime",q,[[.055,.0],[.040,.030],[.0,.044],[-.036,.032],[-.056,.0]],7)
 
 # 흰 관 난간. ps 는 밑동
 func rail_(ps: Array,high: float,mids := 1) -> void:
@@ -124,6 +124,22 @@ func seam() -> void:
 		var z0 := lerpf(e+.50,-66.1,i/5.)
 		var z1 := lerpf(e+.50,-66.1,(i+1)/5.)
 		kit.quad("pz_grate",[at(-54.87,y+.010,z0),at(-54.87,y+.010,z1),at(-55.09,y+.010,z1),at(-55.09,y+.010,z0)],[Vector2(0,0),Vector2(z1-z0,0),Vector2(z1-z0,.22),Vector2(0,.22)])
+
+	# 새 길의 시멘트를 옛 길 위로 들쭉날쭉 덧발라 끝을 흐린다. 높이는 옛 땅을 따른다
+	var ends := [.55,1.35,2.10,1.75,2.45,1.15,1.9,.7]
+	for i in ends.size():
+		var z0 := lerpf(e+.52,-68.35,float(i)/ends.size())
+		var z1 := lerpf(e+.52,-68.35,float(i+1)/ends.size())
+		var x := -54.80
+		while x<-54.80+ends[i]:
+			var q := minf(x+.35,-54.80+ends[i])
+			var v := [at(x,0.,z0),at(q,0.,z0),at(q,0.,z1),at(x,0.,z1)].map(func(o: Vector3) -> Vector3: return Vector3(o.x,life.village.height(o)+.012,o.z))
+			if not v.any(func(o: Vector3) -> bool: return not is_finite(o.y)): kit.quad("mw_road",v,[Vector2(x+70.,z0+72.),Vector2(q+70.,z0+72.),Vector2(q+70.,z1+72.),Vector2(x+70.,z1+72.)])
+			x = q
+	for i in 14:
+		var o := at(dice.randf_range(-54.7,-49.),0.,e+.30+dice.randf()*.12)
+		o.y = life.village.height(o+Vector3(0,0,.3))
+		if is_finite(o.y): town.loose("mw_weed%d"%(dice.randi()%4),o).scale = Vector3.ONE*dice.randf_range(.3,.6)
 
 # --- 아래로: 큰길로 내려가는 계단 골목 -----------------------------------------------------
 func alley_() -> void:

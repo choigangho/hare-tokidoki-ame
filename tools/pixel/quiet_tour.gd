@@ -134,6 +134,7 @@ func hitch() -> void:
 			await process_frame
 			var now := Time.get_ticks_usec()
 			list.append((now-last)/1000.)
+			if now-last>40000: print("긴 장 %d번째 %.0f ms (%.1f, %.1f)"%[list.size(),(now-last)/1000.,q.x,q.y])
 			went += (now-last)*3e-6
 			last = now
 	list.sort()
@@ -142,6 +143,7 @@ func hitch() -> void:
 
 func pace() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	await settle()      # 켠 뒤의 첫 장과 화면 방식을 바꾼 장은 걷기와 상관없다
 	await hitch()
 	for title: String in STILLS:
 		var s: Array = STILLS[title]
