@@ -319,8 +319,11 @@ func make_road(e: Dictionary) -> void:
 			quad(a,b,b+Vector3.UP*edge[1][2],a+Vector3.UP*edge[0][2],.38)
 	if e.has("apron"):
 		var boundary: Array = e.apron
-		for i in range(2,boundary.size()):
-			triangle(point(boundary[0]),point(boundary[i-1]),point(boundary[i]),.64)
+		if e.has("apron_panels"):
+			make_panels(e.apron_panels)
+		else:
+			for i in range(2,boundary.size()):
+				triangle(point(boundary[0]),point(boundary[i-1]),point(boundary[i]),.64)
 		for i in e.get("apron_sides",[]):
 			var start := point(boundary[i])
 			var end := point(boundary[(int(i)+1)%boundary.size()])

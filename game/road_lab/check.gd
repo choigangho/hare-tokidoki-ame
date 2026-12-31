@@ -2324,6 +2324,42 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# Coastal court. Walk up the right passage and fan out across the
+	# parking surface. The far-left corner stops at the planter.
+	var lot330: Dictionary = by_id["road81:coast"]
+	var waterfront330: Dictionary = by_id["road93"]
+	var tests330 := []
+	for f330 in [.05,.46,.925]:
+		var path330 := PackedVector3Array()
+		var entrance330 := tread_point(lot330,1,f330)
+		path330.append(entrance330.lerp(lab.point(lot330.rows[0]),.8))
+		for j330 in range(1,39):
+			path330.append(tread_point(lot330,j330,f330))
+		path330.append(tread_point(lot330,38,.85))
+		for j330 in range(39,lot330.rows.size()):
+			path330.append(tread_point(lot330,j330,f330))
+		tests330.append(path330)
+	for j330 in [3,12,27,37]:
+		tests330.append(PackedVector3Array([tread_point(lot330,j330,.06),tread_point(lot330,j330,.93)]))
+	var door340: Array = waterfront330.door_steps.fronts
+	for t340 in [.09,.5,.91]:
+		var bottom340: Vector3 = lab.point(door340[0][0]).lerp(lab.point(door340[0][1]),t340*.735)
+		var next340: Vector3 = lab.point(door340[1][0]).lerp(lab.point(door340[1][1]),t340)
+		var rear340: Vector3 = lab.point(door340[2][0]).lerp(lab.point(door340[2][1]),t340)
+		var tread340 := bottom340.lerp(next340,.48)
+		tread340.y = bottom340.y
+		tests330.append(PackedVector3Array([tread_point(waterfront330,7,.81),tread340,next340.lerp(rear340,.74)]))
+		var bay340: Array = waterfront330.apron
+		tests330.append(PackedVector3Array([tread_point(waterfront330,4,.85),
+				lab.point(bay340[-1]).lerp(lab.point(bay340[11]),t340*.56+.05),
+				lab.point(bay340[-2]).lerp(lab.point(bay340[-3]),t340).lerp(lab.point(bay340[-1]),.08)]))
+	for path330 in tests330:
+		for direction in 2:
+			turns += 1
+			if not walk_path(path330):
+				fails += 1
+				print("COAST 330 BLOCK ",path330[0]," ",direction)
+			path330.reverse()
 	# N242. Approach the mouth from the shop across the street. The lip
 	# runs down one edge of the lane only. Check both faces and the top.
 	var shop242: Dictionary = by_id["road77:screen"]

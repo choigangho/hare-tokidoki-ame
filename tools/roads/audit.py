@@ -297,6 +297,79 @@ def check_intersections(campus,region,total,limit,accepted):
     assert good==accepted
 
 
+def court330_banks(by):
+    west,east,lane=[by[k] for k in ['road87:1','road93','road81:coast']]
+    banks={k:[] for k in ['north','curbN','guideN','guideS','curbS','south']}
+    def append(pts):
+        for k,p in zip(banks,pts,strict=True):
+            banks[k].append(p)
+    def profile(row,f):
+        a,b=np.array(row[3:7]).reshape(2,2)
+        return [[*(a+t*(b-a)),row[2]] for t in f]
+    for row,(f,z) in list(zip(west['rows'][1:],west['park_sections']['rows'],strict=True))[::-1]:
+        assert z==[row[2]]*9 and min(np.diff(f))>0
+        append(profile(row,[1,f[5],f[3],f[2],f[0],0]))
+    parts=lane['junction_parts']
+    for i in range(1,10):
+        # The outside edges of the junction are polylines, not stripes.
+        for k,j in [('curbN',1),('guideN',3),('guideS',4),('curbS',6)]:
+            banks[k].append([*parts[j][i],lane['rows'][0][2]])
+    for k,i in [('north',2),('north',3)]:
+        banks[k].append([*lane['junction'][i],lane['rows'][0][2]])
+    for row,f in zip(east['rows'][1:],east['bank_cuts'][1:]):
+        if not f:break
+        assert min(np.diff(f))>0
+        append(profile(row,[0,f[0],f[2],f[3],f[5],1]))
+    traces={k:np.array(v) for k,v in banks.items()}
+    rows=np.asarray(lane['rows'])[1:39]
+    traces['wallE']=rows[:,[5,6,2]]
+    traces['wallW']=rows[:,[3,4,2]]
+    traces['verge']=np.array([profile(row,f)[0] for row,f in zip(rows,lane['bank_cuts'][1:39],strict=True)])
+    traces['mouth']=np.array([traces[k][0] for k in ['wallW','wallE']])
+    traces['rear']=np.array([traces['wallW'][-1],lane['rows'][39][3:5]+[lane['rows'][39][2]]])
+    traces['carport']=np.array([east['apron'][-1],east['apron_panels'][0][1][-1]])
+    return traces
+
+
+def check_court330(by,campus):
+    from court330 import local
+    import csv
+    traces=court330_banks(by)
+    check_banks('court330_banks.csv','court330',traces,campus,361,7)
+    check_intersections(campus,'court330',80,.12,52)
+    lane=by['road81:coast']
+    span=np.linalg.norm(traces['wallE']-traces['wallW'],axis=1)
+    assert 6.8<span[0]<6.95 and span.max()>7.35
+    assert np.all(np.diff(local(traces['wallE'])[:,1])>0)
+    r=np.asarray(lane['rows'])
+    assert 1<np.linalg.norm(r[40,3:5]-r[40,5:7])<1.21
+    assert np.allclose(np.array(lane['through_2221']).reshape(-1,2,2)[1:].mean(1),r[2:39,:2],atol=.001,rtol=0)
+    e=by['road93']
+    assert e['apron'][:11]==[row[5:7]+[row[2]] for row in e['rows'][2:13]]
+    apron=sh.Polygon(np.asarray(e['apron'])[:,:2])
+    floor=[sh.Polygon(np.array(pts)[:,:2])for shade,pts in e['apron_panels'] if shade>.45]
+    assert all(p.equals(p.convex_hull) for p in floor)
+    assert abs(sum(p.area for p in floor)-apron.area)<1e-6
+    assert sh.union_all(floor).symmetric_difference(apron).area<1e-6
+    stair=e['door_steps']
+    front=np.array(stair['fronts'])
+    assert 1.46<np.linalg.norm(front[1,1]-front[1,0])<1.58
+    faces=[p for shade,p in e['apron_panels'] if shade in (.36,.365)]
+    assert np.array_equal(np.array(faces)[:,3:1:-1],front[:2])
+    with Path(__file__).with_name('court330_steps.csv').open(encoding='utf8') as f:
+        entries=list(csv.DictReader(f))
+    for row in entries:
+        assert row['edge']=='road93' and row['opening']=='door'
+        i=int(row['index'])-1
+        # Compare run in the inward direction, not the diagonal
+        # between the outside corners of two unequal-width treads.
+        a,b=local(front[i]),local(front[i+1])
+        runs=np.interp(b[:,0],*a.T)-b[:,1]
+        check_flight_observation(stair,i,row,campus['court330',row['view']],runs)
+    assert len(entries)==6
+    assert {(int(a['index']),a['view'][:4]) for a in entries}=={(i,n) for i in (1,2) for n in ['N316','N322','N340']}
+
+
 def alcove242_banks(by):
     turn,screen=[by[k] for k in ['road79:alley','road77:screen']]
     lines={k:[] for k in ['north','seamN','seamS','south']}
@@ -400,6 +473,32 @@ def entry233_banks(by):
     return out
 
 
+def check_flight_observation(flight,i,item,cam,runs=None):
+    fronts=np.asarray(flight['fronts'])
+    front=fronts[i]
+    base=front.copy()
+    base[:,2]=fronts[i-1,0,2] if i else flight['grade']
+    h=front[0,2]-base[0,2]
+    if runs is None:runs=np.linalg.norm(fronts[i+1,:,:2]-front[:,:2],axis=1)
+    metrics=[h,*runs,np.linalg.norm(front[0]-front[1])]
+    assert 0<h<=.30 and min(runs)>.18
+    assert np.allclose(metrics,[float(item[t]) for t in ('rise_est_m','west_run_est_m','east_run_est_m','span_est_m')],atol=.000051,rtol=0)
+    key=item['view']
+    state=flight['observed'][i]
+    assert item['visible']=={'occluded':'가림·후보 제외','uncertain':'경계 불확실','partial':'부분'}[state]
+    hidden=state=='occluded' or (state=='uncertain' and key.endswith('+00'))
+    assert bool(item['lower_px'])!=hidden and item['limits']
+    residuals=[]
+    for face,label in [(front,'upper_or_candidate_px'),(base,'lower_px')]:
+        if not item[label]:continue
+        pts=np.array([list(map(int,p.split())) for p in item[label].split('|')])
+        assert len(pts)>=2 and pts.min()>=0 and pts.max()<640
+        segment=sh.LineString(visible_line(face,cam[:3],*cam[3:]))
+        residuals.extend(sh.distance(sh.points(pts),segment))
+    assert abs(max(residuals)-float(item['max_px']))<.0051
+    assert abs(np.median(residuals)-float(item['median_px']))<.0051
+
+
 def check_entry233(by,campus):
     import csv
     from entry233 import in_shop
@@ -440,29 +539,7 @@ def check_entry233(by,campus):
             key=item['view']
             assert item['edge']=='road80' and key.startswith('N233_')
             flight=shoulder['stairs'][k]
-            fronts=np.asarray(flight['fronts'])
-            front=fronts[i]
-            base=front.copy()
-            base[:,2]=fronts[i-1,0,2] if i else flight['grade']
-            h=front[0,2]-base[0,2]
-            runs=np.linalg.norm(fronts[i+1,:,:2]-front[:,:2],axis=1)
-            metrics=[h,*runs,np.linalg.norm(front[0]-front[1])]
-            assert 0<h<=.30 and min(runs)>.18
-            assert np.allclose(metrics,[float(item[t]) for t in ('rise_est_m','west_run_est_m','east_run_est_m','span_est_m')],atol=.000051,rtol=0)
-            cam=campus['entry233',key]
-            state=flight['observed'][i]
-            assert item['visible']=={'occluded':'가림·후보 제외','uncertain':'경계 불확실','partial':'부분'}[state]
-            hidden=state=='occluded' or (state=='uncertain' and key.endswith('+00'))
-            assert bool(item['lower_px'])!=hidden and item['limits']
-            residuals=[]
-            for face,label in [(front,'upper_or_candidate_px'),(base,'lower_px')]:
-                if not item[label]:continue
-                pts=np.array([list(map(int,p.split())) for p in item[label].split('|')])
-                assert len(pts)>=2 and pts.min()>=0 and pts.max()<640
-                segment=sh.LineString(visible_line(face,cam[:3],*cam[3:]))
-                residuals.extend(sh.distance(sh.points(pts),segment))
-            assert abs(max(residuals)-float(item['max_px']))<.0051
-            assert abs(np.median(residuals)-float(item['median_px']))<.0051
+            check_flight_observation(flight,i,item,campus['entry233',key])
             seen.setdefault((k,i),set()).add(key)
     assert set(seen)=={(t,i) for t,n in [('recess',6),('tile',3)] for i in range(n)}
     assert all(len(v)==4 for v in seen.values())
@@ -3345,6 +3422,7 @@ def check_photo_steps(by,houses):
     check_arcade196(by,campus)
     check_entry233(by,campus)
     check_alcove242(by,campus)
+    check_court330(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -4520,7 +4598,7 @@ def check_waterfront(by_id):
     assert by_id['road81']['nodes'][0]==blind['nodes'][0]
     lip=by_id['road81']['rows'][1]
     assert .55<np.linalg.norm(np.subtract(lip[3:5],lip[5:7]))<.58
-    assert by_id['road81:coast']['rows'][1][3:7]==[349.09,52.18,350.2,52.56]
+    assert by_id['road81:coast']['through_2221'][0]==[349.09,52.18,350.2,52.56]
     lane=by_id['road81']['rows'][1:]+by_id['road81:coast']['rows'][-2:0:-1]
     assert np.all(np.diff(np.array(lane)[:,2])<=0)
     assert surfaces['cycle-aisle'].distance(surfaces['road81'])>2
@@ -9171,7 +9249,7 @@ def check(d):
         if 'junction_parts' in owner:
             parts=[sh.Polygon(p) for p in owner['junction_parts']]
             assert len(parts)=={'w680493171-0':4,'gate':3,'F060:rise':3,'road72':3,'road54':5,
-                                'road73:rail':103,'road80:gate':5,'road80:west':5,'road77:screen':6,'road79:alley':8,'osm_465916998.0':9}.get(owner['id'],2)
+                                'road73:rail':103,'road80:gate':5,'road80:west':5,'road77:screen':6,'road79:alley':8,'road81:coast':7,'osm_465916998.0':9}.get(owner['id'],2)
             assert sh.is_valid(parts).all()
             assert sh.union_all(parts).symmetric_difference(surface).area<1e-7
             for i,part in enumerate(parts):
