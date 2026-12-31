@@ -251,7 +251,7 @@ func side(p: Vector2,q: Vector2,spec: Dictionary,low: float,eave: float,wall: St
 				continue
 			if dice.randf()<(.12 if street_side or big else .45):
 				continue
-			var lit := dice.randf()<.34
+			var lit := dice.randf()<.5
 			put(["hu_win","hu_winw","hu_bath"][dice.randi()%3] if lit else ["hu_wing","hu_wind","hu_slit"][dice.randi()%3],mid+d*s,n,y+(1.0 if level==0 else .75),x,1.)
 
 func put(title: String,at: Vector2,n: Vector2,y: float,x: Vector3,high: float) -> void:
@@ -312,6 +312,10 @@ func gear() -> void:
 		hull.home = plots[key][0]
 	for line: Array in data.rails:
 		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
+		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
+			plot.call(ps[ps.size()/2])
+			load("res://pixel/Kit.gd").new().on(town).fence("pz_ivory",ps,1.05,1.8)
+			continue
 		for i in ps.size():
 			plot.call(ps[i])
 			town.crate("vg_pipe","vg_pipe",ps[i]+Vector3.DOWN*.2,.06,0.,true,Vector2(.06,1.12))
@@ -333,8 +337,14 @@ func gear() -> void:
 		if ps[0].x>ps[-1].x: ps.reverse()
 		var back := func(far: float) -> Array: return ps.map(func(q: Vector3) -> Vector3: return q+Vector3(-.24,0,-.97)*far)
 		plot.call(ps[ps.size()/2])
-		kit.curb("pz_curb",back.call(.55))
-		kit.fence("pz_ivory",back.call(1.05))
+		kit.curb("pz_curb",back.call(.45))
+		kit.fence("rl_steel",back.call(.95),.80,1.9)
+		stripe(back.call(-3.3).map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.03),.16,"rl_yellow")
+		var lane: Array = back.call(-6.7)
+		for i in range(0,lane.size()-1,3): stripe([lane[i]+Vector3.UP*.03,lane[i+1]+Vector3.UP*.03],.14,"vg_line")
+		var rail: RefCounted = load("res://pixel/Rail.gd").new()
+		rail.town = town
+		rail.build(ps,plot)
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]
