@@ -19,8 +19,8 @@ const CUTS := {
 	"d01":{"row":[4.,40.],"warm":3.2,"clock":49.6,"fov":58.,"focus":9.,"depth":16.,"blur":.02,"glow":.6,"wet":true,"glide":true,"part":1.2,"crowd":{"seed":4,"n":90,"want":[3,7,13],"long":10.5},"take":[[0.,Vector3(4.6,2.75,.7),Vector3(18.,2.85,.35)],[5.,Vector3(8.8,2.7,.6),Vector3(22.,2.75,.35)],[10.,Vector3(13.,2.62,.5),Vector3(26.,2.7,.35)]]},
 	"d02":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"glide":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[7.5,Vector3(-15.1,.42,-.15),Vector3(-12.2,.62,-4.9)]],"cast":[],"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
 	"d03":{"clock":49.6,"fov":34.,"focus":2.9,"depth":2.2,"blur":.06,"glow":.7,"wet":true,"glide":true,"take":[[0.,Vector3(-38.6,1.75,-2.0),Vector3(-36.3,1.72,.45)],[7.,Vector3(-33.6,1.75,-1.9),Vector3(-31.0,1.72,.45)]],"cast":[{"path":[[0.,-36.9,.45],[7.,-31.9,.45]],"clips":[[-9.,"aunt_walk"]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"4a6670"},{"path":[[0.,-24.,-1.3],[7.,-29.6,-1.4]],"clips":[[-9.,"coat_walk"]]},{"path":[[0.,-27.,1.6],[7.,-21.8,1.5]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
-	"d04":{"row":[-15.,8.],"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":1.7,"crowd":{"seed":5,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(-14.,1.55,-1.8),Vector3(-9.6,1.75,4.2)],[10.5,Vector3(-3.6,1.55,-1.8),Vector3(.8,1.75,4.2)]]},
-	"d05":{"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":1.7,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[10.5,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
+	"d04":{"dry":true,"row":[-15.,8.],"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":3.,"crowd":{"seed":5,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(-14.,1.55,-1.8),Vector3(-9.6,1.75,4.2)],[10.5,Vector3(-3.6,1.55,-1.8),Vector3(.8,1.75,4.2)]]},
+	"d05":{"row":[16.,42.],"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"part":3.,"crowd":{"seed":6,"n":60,"want":[1,3,6],"long":10.5},"take":[[0.,Vector3(18.,1.55,2.5),Vector3(22.4,1.75,-3.4)],[10.5,Vector3(28.6,1.55,2.5),Vector3(33.,1.75,-3.4)]]},
 	"d06":{"clock":85.6,"fov":56.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.4,"wet":true,"inside":true,"glide":true,"take":[[0.,Vector3(-27.0,1.72,4.7),Vector3(-26.4,1.5,9.)],[5.8,Vector3(-27.45,1.7,6.6),Vector3(-25.4,1.4,9.4)],[10.5,Vector3(-27.4,1.6,8.0),Vector3(-24.4,1.35,7.4)]]},
 	"d07":{"clock":94.6,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"inside":true,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[5.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
 	"d08":{"clock":99.6,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"bare":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[3.6,Vector3.ZERO,Vector3.ZERO]]},
@@ -265,7 +265,7 @@ func pour(town: Control,cut: Dictionary) -> void:
 		town.stage.add_child(squall)
 		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		squall.survey(Rect2(-62,-18,122,36),[[Rect2(-29.4,-3.4,86.,7.7),7.],[Rect2(-30.1,4.1,6.9,9.),7.2]])      # 상점가의 유리 지붕과 라멘집 지붕(2층 방 안에 비가 들지 않게)
-	squall.pour({"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]})
+	squall.pour({"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]} if not cut.get("dry",false) else {"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS})
 
 # 비가 개며 해가 드는 정도(0 비, 1 노을). 하늘, 해, 안개, 빗줄기가 한 컷 안에서 함께 바뀐다
 func brighten(town: Control,u: float) -> void:
@@ -334,6 +334,8 @@ func bust(quad: QuadMesh,low: float) -> ArrayMesh:
 # 옛 행인의 길을 걷는 새 행인 [몸, 머리, 옷, 든 것]
 const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dress","yf_long",0,["tote",-1]],"student_walk":["student","ym_mess",0,["pack",-1]]}
 var guests: Array = []
+func shades_() -> Array: return guests.filter(func(g: Array) -> bool: return g[1].has("brolly") and not g[0].brolly.is_empty()).map(func(g: Array) -> Node3D: return g[0].brolly[0])
+
 func stroll(town: Control,t: float) -> void:
 	for g: Array in guests:
 		var f: RefCounted = g[0]
@@ -432,7 +434,7 @@ func part(town: Control,room: float) -> void:
 		var off: Vector2 = f.at-eye
 		if off.length()>15.: continue
 		var want := room*smoothstep(15.,6.,off.length())
-		if absf(off.y)<want: f.at.y = move_toward(f.at.y,eye.y+want*(1. if off.y>=0. else -1.),.9/RATE)
+		if absf(off.y)<want: f.at.y = move_toward(f.at.y,clampf(eye.y+want*(1. if off.y>=0. else -1.),-2.8,3.5),.9/RATE)
 
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
