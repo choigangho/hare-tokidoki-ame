@@ -127,6 +127,10 @@ void fragment() {
 	ALBEDO *= m.x;
 	EMISSION = EMISSION * m.x + MURK * m.y * (1. - g * .45);
 	ROUGHNESS = 1.;
+	// 옆에서 실낱같이 보이는 면은 셈이 깨져 그 한 점이 화면에 하얗게 번진다. 깨진 값은 max 가 0 으로 돌린다.
+	NORMAL = clamp(NORMAL, vec3(-1.), vec3(1.));
+	ALBEDO = min(max(ALBEDO, vec3(0.)), vec3(1.5));
+	EMISSION = min(max(EMISSION, vec3(0.)), vec3(12.));
 }
 
 void light() {
@@ -135,7 +139,7 @@ void light() {
 	if (strips > 0.) face = max(clamp(dot(NORMAL, LIGHT) * .95 + .05, 0., 1.), clamp(-dot(NORMAL, LIGHT), 0., 1.) * .34);
 	float a = face * ATTENUATION;
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
-	a = sqrt(clamp(a, 0., 2.5));
+	a = sqrt(min(max(a, 0.), 2.5));
 	a = mix(floor(a * 6. + mix(.5, many > .7 ? grid4(FRAGCOORD.xy) : grid4(cell), .7)) / 6., a, fine);
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 }
