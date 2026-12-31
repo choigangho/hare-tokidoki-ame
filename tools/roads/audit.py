@@ -59,6 +59,77 @@ def nose_rows(edge):
     return r
 
 
+def check_locked_alley(by,campus):
+    """Reproduce photo discrepancies without fitting or moving the protected road."""
+    import csv
+    q=np.vstack([by['tile-s']['rows'],by['tile-n']['rows'][1:]])
+    assert np.all(np.diff(q[:,1])>0)
+    check_banks('locked_banks.csv','locked1',{'west':q[:,[3,4,2]],'east':q[:,[5,6,2]]},
+                campus,183,13)
+
+    def records(name,rows):
+        with Path(__file__).with_name(name).open(encoding='utf8') as f:
+            data=list(csv.DictReader(f))
+        assert len(data)==rows
+        return data
+
+    def sight(view,xy):
+        camera=np.array(campus['locked1',view])
+        a,b,c=np.radians(camera[3:])
+        right=np.array([np.cos(a),-np.sin(a),0])
+        forward=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+        up=np.cross(right,forward)
+        x,y=(np.atleast_2d(xy).T-320)/320
+        d=forward+np.outer(x*np.cos(c)+y*np.sin(c),right)+np.outer(x*np.sin(c)-y*np.cos(c),up)
+        return camera[:3],d/np.linalg.norm(d,axis=1)[:,None]
+
+    def check(row,**values):
+        for key,value in values.items():
+            assert abs(float(row[key])-value)<.0006,(row,key,value)
+
+    def intersect(eye,v,q):
+        # Keep the nearest forward intersection with each piecewise linear grade.
+        y0,z0=q[:-1,1],q[:-1,2]
+        m=np.diff(q[:,2])/np.diff(q[:,1])
+        dist=(z0-eye[2]+(eye[1]-y0)*m)/(v[:,2,None]-v[:,1,None]*m)
+        y=eye[1]+dist*v[:,1,None]
+        ok=(dist>0)&(y>=y0)&(y<=q[1:,1])
+        assert ok.any(axis=1).all()
+        t=np.where(ok,dist,np.inf).min(axis=1)
+        return eye+t[:,None]*v
+
+    for row in records('locked_tiles.csv',18):
+        l,t,r,b=map(int,row['endpoints_px'].replace('|',' ').split())
+        xs=np.array(list(map(int,row['joint_x_px'].split())))
+        xx=np.r_[l,xs,r]
+        assert len(xs)>2 and min(np.diff(xx))>0
+        ratio=(r-l)*(len(xs)-1)/(xs[-1]-xs[0])
+        check(row,pitches_px_ratio=ratio,width_if_11cm_m=.11*ratio)
+        # A second conditional estimate intersects the strip with the fixed longitudinal grade.
+        eye,v=sight(row['view'],np.c_[xx,t+(xx-l)*(b-t)/(r-l)])
+        assert max(v[:,2])<0
+        xyz=intersect(eye,v,q)
+        s=np.linalg.norm(xyz-xyz[0],axis=1)
+        y=np.mean(xyz[[0,-1],1])
+        check(row,width_ray_m=s[-1],pitch_ray_cm=100*(s[-2]-s[1])/(len(xs)-1),y_ray_m=y)
+        check(row,width_locked_m=np.interp(y,q[:,1],q[:,5]-q[:,3]))
+
+    for row in records('locked_ties.csv',9):
+        a,u=sight(row['view'],list(map(int,row['point_px'].split())))
+        b,v=sight(row['other_view'],list(map(int,row['other_px'].split())))
+        left,right=np.linalg.lstsq(np.stack((u[0],-v[0]),axis=1),b-a,rcond=None)[0]
+        assert min(left,right)>0
+        p,q2=a+left*u[0],b+right*v[0]
+        angle=np.degrees(np.arccos(u[0]@v[0]))
+        gap=np.linalg.norm(p-q2)
+        check(row,ray_angle_deg=angle,miss_m=gap)
+        if gap<.10 and 12<angle<168:
+            x,y,z=(p+q2)/2
+            check(row,x_est_m=x,y_est_m=y,height_est_m=z)
+        else:
+            assert not any(row[key] for key in ('x_est_m','y_est_m','height_est_m'))
+
+
 def check_school_banks(by,campus):
     ring=np.array(by['school-stair']['junction'])
     banks={}
@@ -2753,6 +2824,7 @@ def check_photo_steps(by,houses):
     with Path(__file__).with_name('campus_poses.csv').open(encoding='utf8') as f:
         campus={(row['region'],row['view']):[float(row[k]) for k in
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
+    check_locked_alley(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
