@@ -46,6 +46,8 @@ func _ready() -> void:
 		for k: String in walls: walls[k].hide()
 		if v[0] not in walls:
 			walls[v[0]] = old(v[0]) if v[0].begins_with("mw_") else tile.stand(v[0],self)
+			for b: String in args:
+				if b.begins_with("--calm=") and walls[v[0]].get_child_count(): walls[v[0]].get_child(0).material_override.set_shader_parameter("calm",float(b.get_slice("=",1)))
 		walls[v[0]].show()
 		eye.position = Vector3(float(v[1]),float(v[2]),float(v[3]))
 		eye.look_at(Vector3(float(v[4]),float(v[5]),float(v[6])))

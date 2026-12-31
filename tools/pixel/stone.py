@@ -14,6 +14,7 @@ LOFT = .45                              # 꼭대기 위로 비워 둔 자리
 BEND = .16                              # 모서리의 둥글기
 LEAN = .13                              # 뒤로 눕는 정도
 W, H = round(WIDE * PPM), round((HIGH + LOFT) * PPM)
+CALM = 0.
 hexes = lambda s: np.array([[int(h[j:j + 2], 16) for j in (0, 2, 4)] for h in s.split()], np.float32)
 # 돌의 색. 그늘은 남보라로 식고 볕은 살구빛으로 데워진다. 돌 하나는 이 가운데 한 줄만 쓴다
 ROCK = [hexes(s) for s in (      # 한 산에서 캔 화강암. 갈래는 넷이어도 서로 가깝다
@@ -171,20 +172,20 @@ class Wall:
     def paint(self):
         r = self.rng; up = self.n[..., 1]; left = self.n[..., 0]
         plane = np.zeros((H, W), np.float32); wash = noise(r, H, W, 34, 2); fleck = r.random((H, W)).astype(np.float32); grit = noise(r, H, W, 5, 2)
-        t = .56 + self.tone0 + .30 * np.clip(blur(up, 1), -.7, .7) + .55 * (np.clip(self.sky, 0, 1) - .80) + .09 * wash
+        c = CALM; t = .56 + .03 * c + self.tone0 * (1 - .35 * c) + (.30 - .07 * c) * np.clip(blur(up, 1), -.7, .7) + .55 * (1 - .5 * c) * (np.clip(self.sky, 0, 1) - .80) + .09 * wash
         t += .10 * ((self.e > 0) & (self.e < .024) & (up > .25) & (grit > -.15))      # 닳아 밝은 윗모서리
         t -= .10 * ((grit > .52) & (wash < .15)); t += .07 * (grit < -.60)
         t = np.where(self.e < .035, blur(t, 1), t)
-        t = np.where(self.solid, t, .10 + .30 * self.sky)
+        t = np.where(self.solid, t, .10 + .30 * self.sky + .15 * c)
         # 빗물이 흘러내린 자리
         streak = smooth(.35, .8, noise(r, 1, W, 13, 2)[0])[None] * smooth(1.5, .1, self.v); t -= .09 * streak * self.solid
         # 거뭇한 세월: 위에서 배어 내려오고 넓게 얼룩진다. 관 밑에는 짙은 물자국이 곧게 흐른다
         age = noise(r, H, W, 80, 3) * .9 + .45 * smooth(1.0, 0., self.v) + .35 * (noise(r, 1, W, 20, 2)[0][None] * smooth(2.2, .2, self.v)) + grit * .10; self.age = age
-        t -= .085 * (age > .22) * self.solid + .085 * (age > .50) * self.solid
+        t -= (.085 * (age > .22) + .085 * (1 - .6 * c) * (age > .50)) * self.solid
         drip = np.zeros((H, W), np.float32)
         for x, y in self.pipes:
             d = np.abs(self.u - x - noise(r, H, 1, 30, 2) * .035) / (.045 + .05 * np.clip(self.v - y, 0, 9)); drip = np.maximum(drip, (d < 1 + grit * .5) * (self.v > y) * (1.2 - .45 * (self.v - y)))
-        t -= .26 * np.clip(drip, 0, 1) * self.solid; self.drip = drip
+        t -= .26 * (1 - .35 * c) * np.clip(drip, 0, 1) * self.solid; self.drip = drip
         lv = np.clip(np.floor(t * 7), 0, 6).astype(int); rgb = np.stack(ROCK)[self.hue, lv]
         # 지의류: 둥글게 번진 허연 얼룩
         spots = np.zeros((H, W), np.float32)
@@ -194,6 +195,8 @@ class Wall:
         q = self.solid & (noise(r, H, W, 48, 3) > .50) & (fleck > .72) & (self.v < 1.4); rgb[q] = RUST[np.clip((t[q] * 3).astype(int), 0, 2)]
         g = self.green > 0; tm = .30 + .30 * self.tip + .30 * np.clip(up, -.6, .8) + .55 * (self.sky - .8) + .10 * wash + .07 * (fleck > .8) - .06 * (fleck < .15)
         lv = np.clip(np.floor(tm * 7), 0, 6).astype(int); rgb[g] = np.stack(MOSS)[self.kind[g], lv[g]]
+        # 틈은 먹색이 아니라 그늘진 흙빛이다
+        soil = ~self.solid & ~g; rgb[soil] += (np.array([74, 60, 52], np.float32) * (.55 + .6 * self.sky[soil][:, None]) - rgb[soil]) * .75 * c
         self.rgb = rgb; self.t = t
         a = np.where(self.sky_ & ~g & ~self.solid, 0, 255)
         Image.fromarray(np.dstack([rgb, a]).clip(0, 255).astype(np.uint8)).save(ART / f"{NAME}.png")
@@ -241,6 +244,7 @@ def put(name, pos, nrm, uv, more, idx):
 
 opts = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
 NAME = next((a for a in sys.argv[1:] if not a.startswith("--")), "st_wall")
+CALM = float(opts.get("calm", 1.))
 if __name__ == "__main__":
     ART.mkdir(exist_ok=True, parents=True); w = Wall(opts.get("look", "field"), int(opts.get("seed", 7)))
     ground("st_ground")
