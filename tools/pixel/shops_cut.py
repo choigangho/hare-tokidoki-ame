@@ -44,6 +44,7 @@ def side(d, w):
 
 # ── 손일: 칸이 하나씩 늘며 자리를 비킨다. 칸마다 [왼, 위, 너비, 높이] (0~1). 컷 안에서 볼 곳은 EYE(가로, 세로)
 ALL = "tai ske pre clo bil but pha go sho ode bar sak".split()
+NEW = dict(sho="2", clo="2", bar="2", go="2")      # 자리를 바꿔 다시 찍은 컷
 EYE = dict(tai=(.42, .55), ske=(.42, .5), pre=(.58, .5), clo=(.55, .6), bil=(.4, .5), but=(.5, .45), pha=(.42, .5), go=(.5, .5), sho=(.55, .5), ode=(.5, .5), bar=(.45, .45), sak=(.55, .5))
 def rows(*lines):
     """줄마다 (높이, [(이름, 너비)…])"""
@@ -55,12 +56,12 @@ def rows(*lines):
     return out
 GRID = rows((1 / 3, [("tai", 1), ("clo", 1), ("bil", 1), ("ske", 1)]), (1 / 3, [("pre", 1), ("go", 1), ("ode", 1), ("pha", 1)]), (1 / 3, [("sho", 1), ("but", 1), ("sak", 1), ("bar", 1)]))
 # [때, 칸들, 새로 드는 칸이 들어오는 쪽]
-PLAN = [(0., GRID), (2.0, rows((1., [("clo", 1)]))), (4.5, rows((1., [("clo", 2), ("pre", 3)]))), (6.5, rows((.5, [("clo", 2), ("pre", 3)]), (.5, [("tai", 1)]))), (8.5, rows((.55, [("clo", 1), ("pre", 1), ("sho", 1)]), (.45, [("tai", 3), ("ske", 2)]))),
+PLAN = [(0., GRID), (2.0, rows((1., [("tai", 1)]))), (4.5, rows((1., [("tai", 3), ("pre", 2)]))), (6.5, rows((.58, [("tai", 3), ("pre", 2)]), (.42, [("clo", 1)]))), (8.5, rows((.55, [("clo", 1), ("pre", 1), ("sho", 1)]), (.45, [("tai", 3), ("ske", 2)]))),
         (10.5, rows((.4, [("clo", 1), ("pre", 1), ("sho", 1)]), (.6, [("tai", 1), ("but", 1.5), ("ske", 1)]))), (12.5, rows((1., [("bil", 1)]))), (14.5, rows((.5, [("bil", 3), ("go", 2)]), (.5, [("tai", 1), ("but", 1), ("ske", 1)]))),
         (16.5, rows((.36, [("clo", 1), ("pre", 1), ("bil", 1.3)]), (.64, [("sak", 1), ("go", 1), ("ode", 1.2)]))), (18.5, rows((1 / 3, [("tai", 1), ("clo", 1), ("bil", 1)]), (1 / 3, [("pre", 1), ("go", 1), ("ode", 1)]), (1 / 3, [("sho", 1), ("but", 1), ("sak", 1)]))), (20.5, GRID)]
 END = 22.; MOVE = 9
 def hand(d, w):
-    clips = {n: Clip(d, "h_" + n, w, n != "bil") for n in ALL}; h = w * 9 // 16; g = max(2, round(w / 320)); out = []; born = {}      # born: 칸이 이번에 처음 뜬 때(당구는 치기 직전부터)
+    clips = {n: Clip(d, "h_" + n + NEW.get(n, ""), w, n != "bil") for n in ALL}; h = w * 9 // 16; g = max(2, round(w / 320)); out = []; born = {}      # born: 칸이 이번에 처음 뜬 때(당구는 치기 직전부터)
     def off(r, t): cx = r[0] + r[2] / 2 - .5; cy = r[1] + r[3] / 2 - .5; return (r[0] + (1.1 if cx > .01 else -1.1 if cx < -.01 else 0) * (abs(cx) >= abs(cy)), r[1] + (1.1 if cy >= 0 else -1.1) * (abs(cx) < abs(cy)), r[2], r[3])
     for f in range(round(END * FPS)):
         k = max(j for j, q in enumerate(PLAN) if round(q[0] * FPS) <= f); now = PLAN[k][1]; was = PLAN[k - 1][1] if k else GRID; since = f - round(PLAN[k][0] * FPS); u = 1. if k == 0 else 1 - (1 - min(1., since / MOVE)) ** 3; im = np.full((h, w, 3), (14, 11, 10), np.uint8); draw = []
@@ -74,7 +75,7 @@ def hand(d, w):
         for _, n, r in sorted(draw):
             x0, y0, x1, y1 = [round(v) for v in (r[0] * w + g / 2, r[1] * h + g / 2, (r[0] + r[2]) * w - g / 2, (r[1] + r[3]) * h - g / 2)]; pw, ph = x1 - x0, y1 - y0
             if pw < 4 or ph < 4 or x1 <= 0 or y1 <= 0 or x0 >= w or y0 >= h: continue
-            i = f - round(12.5 * FPS) + 9 if n == "bil" and f >= 12 * FPS else 170 if n == "bil" else f; src = clips[n].at(i); s = max(pw / w, ph / h); cw, ch = pw / s, ph / s; ex, ey = EYE[n]; cx = min(max(ex * w - cw / 2, 0), w - cw); cy = min(max(ey * h - ch / 2, 0), h - ch)
+            i = f - round(12.5 * FPS) + 9 if n == "bil" and f >= 12 * FPS else 170 if n == "bil" else f; src = clips[n].at(i); s = max(pw / w, ph / h); cw, ch = min(w, pw / s), min(h, ph / s); ex, ey = EYE[n]; cx = max(min(ex * w - cw / 2, w - cw), 0); cy = max(min(ey * h - ch / 2, h - ch), 0)
             t = np.asarray(Image.fromarray(src).resize((pw, ph), Image.BILINEAR if s < 1 else Image.NEAREST, box=(cx, cy, cx + cw, cy + ch), reducing_gap=2.)); X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h); im[Y0:Y1, X0:X1] = t[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
         out.append(im)
     return out

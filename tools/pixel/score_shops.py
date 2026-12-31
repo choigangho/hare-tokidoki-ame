@@ -63,9 +63,9 @@ def side(path):
 # 손의 때: 가게마다 [컷 안의 초, 소리, 크기]. 컷이 되풀이되면 소리도 되풀이된다. 때는 찍은 장을 보고 적었다
 LOOP = dict(tai=4, ske=8, but=8, pre=4, sho=6, bar=8, go=8, pha=9, sak=56 / 9, ode=16 / 3, clo=8)
 def hits():
-    return dict(clo=[(t, TICK[i % 2], .55) for i, t in enumerate(np.arange(0, 8, .5))], pre=[(1.6, press(), 1.), (2.9, CLANK[0], .3), (.35, PAGE[0], .3), (3.5, TICK[1], .4)], tai=[(.6, CLANK[1], .5), (1.1, COOK[0], .6), (2.6, CLANK[2], .4), (3.2, COOK[1], .4)],
-        sho=[(t, KNIFE[i % len(KNIFE)], .4) for i, t in enumerate((.5, 2., 3.5, 5.))] + [(1.2, WOOD[0], .5), (4.2, WOOD[1], .5)], ske=[(.2, COOK[2], .6), (3., COOK[3], .5), (4.4, CLANK[3], .25), (6., COOK[0], .5)], but=[(1., COOK[1], .5), (2.6, KNIFE[1], .35), (3.3, PAGE[1], .35), (5.2, KNIFE[3], .35), (6.4, COOK[2], .45)],
-        go=[(.16, stone(), .9), (4.16, stone(), .9)], pha=[(2.5, PULL[0], .6), (6.2, SHUT[0], .6)], sak=[(1.6, pour(2.6), .45), (5.2, BOWL[1], .3)], ode=[(1., BOWL[0], .35), (3.4, BOWL[2], .3)], bar=[(t, snip(), .5) for t in (.4, .75, 1.1, 2.4, 2.75, 3.1, 4.4, 4.75, 5.1, 6.4, 6.75, 7.1)])
+    return dict(clo=[(t, TICK[i % 2], .55) for i, t in enumerate(np.arange(0, 8, .5))], pre=[(1.6, press(), 1.), (2.9, CLANK[0], .3), (.35, PAGE[0], .3), (3.5, TICK[1], .4)], tai=[(.35, CLANK[1], .5), (.8, COOK[0], .6), (1.9, CLANK[2], .4), (2.6, COOK[1], .4)],
+        sho=[(t, KNIFE[i % len(KNIFE)], .4) for i, t in enumerate((.5, 2., 3.5, 5.))] + [(1.2, WOOD[0], .5), (4.2, WOOD[1], .5)], ske=[(.2, COOK[2], .6), (3., COOK[3], .5), (2.0, CLANK[3], .25), (6., COOK[0], .5)], but=[(1., COOK[1], .5), (2.6, KNIFE[1], .35), (4.2, PAGE[1], .45), (5.2, KNIFE[3], .35), (6.4, COOK[2], .45)],
+        go=[(.16, stone(), .9), (4.16, stone(), .9)], pha=[(2.5, PULL[0], .6), (6.2, SHUT[0], .6)], sak=[(3.9, pour(2.3), .45), (1.2, BOWL[1], .3)], ode=[(1., BOWL[0], .35), (3.4, BOWL[2], .3)], bar=[(t, snip(), .5) for t in (.4, .75, 1.1, 2.4, 2.75, 3.1, 4.4, 4.75, 5.1, 6.4, 6.75, 7.1)])
 def hand(path):
     import shops_cut as C
     M = Mix(C.END); H = hits(); many = lambda t: len(C.PLAN[max(j for j, q in enumerate(C.PLAN) if q[0] <= t)][1])
