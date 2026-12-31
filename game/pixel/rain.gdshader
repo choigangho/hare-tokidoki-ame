@@ -138,20 +138,21 @@ void vertex() {
 				p = at_ + n * .004 + out_ * t - vec3(0., 4.9 * t * t, 0.); p.xz += air * .9 * t * t; p -= carry * t * .6; along = normalize(v + vec3(0., 1e-4, 0.));
 				wide = (.0011 + .0017 * h1(id * 3.3)) * big; tall = wide + length(v) * .009; power = 1.25 * (1. - .55 * t / life);
 			}
-			gone = h1(hit * 7.7 + turn) > clamp(face, .06, 1.) || still > .5 || inside(at_, air / 8.);
+			vec3 own = (inverse(MODEL_MATRIX) * vec4(p, 1.)).xyz; float far_ = length(own.xz) / .62; bool sunk = far_ < 1. && own.y < .876 - .27 * pow(far_, 1.7);      // 천을 뚫고 떨어지지 않게
+			gone = sunk || h1(hit * 7.7 + turn) > clamp(face, .06, 1.) || still > .5 || inside(at_, air / 8.);
 		} else if (job < 14) {
 			// 멈칫멈칫 살 쪽으로 모였다가 살을 타고 끝까지 흐른다
 			float span = 1.1 + 1.6 * b, run = now / span + a, turn = floor(run), u = fract(run); u += .035 * sin(u * 31. + id); u = clamp(u, 0., 1.);
 			float way = h1(id * 1.9 + turn) * 6.2832, rib = floor(way / .7854 + .5) * .7854, s0 = h1(id * 2.3 + turn) * .7, s = mix(s0, 1., u * u), w2 = mix(way, rib, smoothstep(.0, .55, u)), ds = min(s + .03, 1.03);
 			vec3 here = cloth(w2, s), next = cloth(mix(way, rib, smoothstep(.0, .55, u + .02)), ds); vec3 n = normalize(pose * cloth_way(w2, s));
-			p = (MODEL_MATRIX * vec4(here, 1.)).xyz + n * .005; along = normalize(pose * (here - next)); wide = .0016 + .0016 * e; tall = .008 + .030 * u * c; power = .75 + .5 * u; gone = still > .5;
+			p = (MODEL_MATRIX * vec4(here, 1.)).xyz + n * .005; along = normalize(pose * (here - next)); wide = .0016 + .0016 * e; tall = .008 + .030 * u * c; power = .45 + .45 * u; gone = still > .5 || h1(id * 5.7 + turn) > .42;
 			glow_side = max(dot(n, normalize(eye - p)), 0.); if (glow_side <= .02) gone = true;
 		} else {
 			// 살 끝: 맺혀 부풀다가 떨어진다. 기운 우산은 낮은 쪽 살이 더 자주 떨어뜨린다
 			float rib = float((INSTANCE_ID / 16) % 8), slot = floor(id / 128.) * 2. + float(job - 14); vec3 tip = cloth(rib * .7854, 1.), end_ = (MODEL_MATRIX * vec4(tip, 1.)).xyz;
-			float low = clamp((MODEL_MATRIX[3].y + (pose * vec3(0., tip.y, 0.)).y - end_.y) * 2.6 + .5, .12, 1.), every = 1.7, run = (now + h1(rib * 3.3 + slot * 5.1) * every) / every, turn = floor(run), t = fract(run) * every - .35, f = max(t, 0.);
+			float low = clamp((MODEL_MATRIX[3].y + (pose * vec3(0., tip.y, 0.)).y - end_.y) * 2.6 + .5, .12, 1.), every = 1.05, run = (now + h1(rib * 3.3 + slot * 5.1) * every) / every, turn = floor(run), t = fract(run) * every - .35, f = max(t, 0.);
 			p = end_ - vec3(0., .012 + 4.9 * f * f, 0.); p.xz += air * .34 * f * f; p -= carry * f * .7; along = normalize(vec3(air.x * .6 * f - carry.x * .7, -9.8 * f - .02, air.y * .6 * f - carry.z * .7) + vec3(0., t < 0. ? -1. : 0., 0.));
-			float full_ = clamp(t / .35 + 1., 0., 1.); wide = .0034 * (.4 + .6 * full_); tall = t < 0. ? .006 + .008 * full_ : .010 + 9.8 * f * .020; power = 1.7; gone = h1(turn * 1.7 + rib + slot * 3.) > low || p.y < top(p.xz + vec2(0., .001)) * step(top(p.xz), 1.) + .02 || t > .75 || still > .5;
+			float full_ = clamp(t / .35 + 1., 0., 1.); wide = .0034 * (.4 + .6 * full_); tall = t < 0. ? .006 + .008 * full_ : .010 + 9.8 * f * .020; power = 1.7; gone = h1(turn * 1.7 + rib + slot * 3.) > low || p.y < top(p.xz + vec2(0., .001)) * step(top(p.xz), 1.) + .02 || t > .65 || still > .5;
 		}
 	} else if (kind == 6) {
 		// 위에서는 이어진 한 줄이다가 빨라지며 끊어져 토막과 방울이 된다. 나온 때마다 흔들림이 달라 줄이 휘청이며 내려온다
@@ -159,11 +160,11 @@ void vertex() {
 		float ground = top(s.xz + vec2(0., .5)); ground = ground > 1. ? 0. : ground; float fall = sqrt(2. * (s.y - ground) / 9.8), strand = 170.;
 		if (n % 2 == 0) {
 			float t = fract(float(n / 2) / strand + now / fall) * fall, e_ = now - t + float(spot) * 3.7, v = 9.8 * t, u = t / fall;
-			float sway = (sin(e_ * 5.3) * .5 + sin(e_ * 13.1 + 1.) * .3 + sin(e_ * 31. + 2.) * .2), flow = s.w * (.65 + .35 * sin(e_ * 2.1 + sin(e_ * .9) * 2.));
-			p = s.xyz + vec3(sway * .055 * u, -4.9 * t * t, (sin(e_ * 7.7) * .06 + .02) * u); p.xz += wind.xy * gust(e_) * .11 * t * t + (vec2(a, b) - .5) * .05 * u * u;
+			float sway = sin(e_ * 1.9) * .6 + sin(e_ * 3.7 + 1.) * .3, flow = s.w * (.65 + .35 * sin(e_ * 2.1 + sin(e_ * .9) * 2.));
+			p = s.xyz + vec3(sway * .055 * u, -4.9 * t * t, (sin(e_ * 2.3) * .05 + .02) * u); p.xz += wind.xy * gust(e_) * .11 * t * t + (vec2(a, b) - .5) * .07 * u * u * u;
 			along = normalize(vec3(wind.x * gust(e_) * .22 * t, -v - .05, wind.y * gust(e_) * .22 * t)); float gap_ = (v + .3) * fall / strand;
 			wide = mix(.0060, .0130, flow) * mix(1.15, .7, u) * mix(.7, 1.3, c); tall = gap_ * mix(2.6, 1.1, smoothstep(.30, 1., u)) * mix(.8, 1.2, b); power = mix(1.2, 2.4, c) * mix(.8, 1.15, u);
-			gone = h1(floor(e_ * 42.) + float(spot)) > flow * 1.2 + .35 - .35 * u || p.y < ground + .01;
+			gone = h1(floor(e_ * 42.) + float(spot)) > flow + .75 - .75 * smoothstep(.25, .9, u) || p.y < ground + .01;
 		} else {
 			float life = .20 + .24 * c, run = now / life + b, turn = floor(run), t = fract(run) * life, way = h1(id + turn) * 6.2832, up = (.7 + 1.7 * h1(id * 1.3 + turn)) * sqrt(s.w), out_ = (.15 + .75 * h1(id * 2.3 + turn)) * sqrt(s.w);
 			p = vec3(s.x, ground, s.z) + vec3(cos(way) * out_ * t, .01 + up * t - 4.9 * t * t, sin(way) * out_ * t); p.xz += wind.xy * gust(now) * (.11 * fall * fall + .2 * t);
@@ -176,7 +177,7 @@ void vertex() {
 		wide = 1.8 + 2.2 * c; tall = .35 + .6 * e; power = .26 * veil(q); gone = inside(p, air / 8.) || length(p - eye) < 2.5;
 	}
 	vec3 to = p - eye; float d = length(to), one = d * px;
-	vec3 side = normalize(cross(along, to));
+	vec3 side = cross(along, to); side /= max(length(side), 1e-5);
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
 	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
