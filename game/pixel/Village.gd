@@ -354,6 +354,17 @@ func gear() -> void:
 		plot.call(ps[ps.size()/2])
 		kit.curb("pz_curb",back.call(.45))
 		kit.fence("rl_steel",back.call(.95),.80,1.9)
+		var spot := func(x: float,far: float) -> Vector3:      # 길가 선을 따라 x 인 자리
+			var row: Array = back.call(far)
+			for i in row.size()-1:
+				if row[i].x<=x and row[i+1].x>=x: return row[i].lerp(row[i+1],(x-row[i].x)/maxf(row[i+1].x-row[i].x,.001))
+			return row[0]
+		const WAY := .24      # 길이 놓인 방향
+		kit.busstop(spot.call(-40.1,.68),WAY)      # 원본 N296: 흰 이층집 오른쪽 끝 앞의 정류장
+		kit.halt(spot.call(-39.2,.62),WAY)
+		kit.bench(spot.call(-38.1,.40)+Vector3.UP*.10,WAY)
+		for x: float in [-52.5,-48.5]: kit.board(spot.call(x,.88),WAY)
+		kit.right = Vector3.RIGHT
 		stripe(back.call(-3.3).map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.03),.16,"rl_yellow")
 		var lane: Array = back.call(-6.7)
 		for i in range(0,lane.size()-1,3): stripe([lane[i]+Vector3.UP*.03,lane[i+1]+Vector3.UP*.03],.14,"vg_line")
