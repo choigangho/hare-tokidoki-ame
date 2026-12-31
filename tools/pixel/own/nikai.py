@@ -122,11 +122,16 @@ SIGNS = [      # 바탕, 테, 바랜 정도, 획들(색, 굵기, 점들), 받는
     ("w6", "o1", 3, [("k2", .55, [(1.6, 1.4), (1.5, 4.6), (3, 2.2), (3.2, 5), (4.8, 1.6), (4.6, 5.4), (6, 4.4), (3.8, 7), (1.4, 6.4)])], 7.1, "58.3.18"),
     ("s6", "o3", 0, [("b1", .5, [(1.2, 4), (2.2, 2.2), (3.2, 4), (4.2, 2.2), (5.2, 4), (6.1, 2.6), (3.6, 6), (1.4, 5.6), (5.6, 6.8)])], 7.1, "2.10.4"),
     ("w6", "o2", 1, [("k1", .75, [(3.6, 1.2), (3.2, 4), (1.6, 6.8)]), ("k1", .6, [(1.4, 3), (5.6, 2.6), (3.6, 4.6), (5.8, 6.9)]), ("k1", .4, [(4.4, 1.2), (5.6, 1.6)])], 7.1, "17.6.25"),
-    ("w6", "o2", 2, [("k1", .5, [(5.6, 1.8), (2.2, 1.6), (1.4, 3.6), (4.6, 3.8), (5.4, 5.4), (2.6, 6.6), (1.2, 5.6), (6, 6.8)])], 7.1, "9.12.30")]
+    ("w6", "o2", 2, [("k1", .5, [(5.6, 1.8), (2.2, 1.6), (1.4, 3.6), (4.6, 3.8), (5.4, 5.4), (2.6, 6.6), (1.2, 5.6), (6, 6.8)])], 7.1, "9.12.30"),
+    ("w6", "o2", 3, [("k1", .55, [(1.2, 2.4), (5.6, 2), (3.4, 2.2), (2.6, 7.2)]), ("k1", .5, [(4.6, 3.4), (3.8, 5.2), (5, 6.8), (6, 5.6)])], 7.1, "60.5.4"),
+    ("s6", "o3", 1, [("k1", .5, [(1, 3), (1.9, 1.4), (2.6, 3.2), (1.6, 3.6), (3.4, 2.8), (4.2, 1.6), (4.6, 3.4), (6, 2.6)]), ("k1", .5, [(1.4, 5.2), (2.8, 4.6), (2.4, 6.8), (4, 5), (4.6, 6.8), (6.1, 4.8)])], 7.1, "24.3.10"),
+    ("w6", "o2", 2, [("r2", .6, [(1.4, 1.8), (5.2, 1.4), (2, 4), (5.6, 4.2), (3.8, 7), (1.6, 6)])], 7.1, "12.8.15"),
+    ("s6", "o3", 0, [("k1", .45, [(1.2, 6.6), (1.4, 2), (3, 5), (4.4, 1.8), (4.8, 6.4), (6.2, 5.6)]), ("k1", .35, [(2.2, 7), (6, 7.2)])], 7.1, "4.11.23"),
+    ("w6", "o2", 1, [("b1", .65, [(5.4, 1.4), (1.8, 2.6), (3.6, 3.6), (1.4, 5.4), (4.8, 5), (5.6, 7)])], 7.1, "19.2.2")]
 
 
 def keepsakes():
-    W_, H_ = CARD; c = Canvas(W_ * 4, H_ * 3, "s6", 3060, 6)
+    W_, H_ = CARD; c = Canvas(W_ * 4, H_ * 5, "s6", 3060, 6)
     for n, (paper, rim, age, lines, side, day) in enumerate(SIGNS):
         x, y = n % 4 * W_, n // 4 * H_; k = Canvas(W_, H_, paper, 3061 + n, 6)
         for col, fat, pts in lines: brush_(k, pts, col, fat)
@@ -205,26 +210,36 @@ def waiter_serve(t):
     return dict(hip=(.01 * S_(t), .905, -.06 * b), lean=.05 + .42 * b + .10 * n, nod=.14 + .10 * b + .2 * n, look=.3 * n, hands=((-.20, 1.05 - .05 * b, .24), r), hold=[tray] + ([bowl((r[0], r[1] - .01, r[2] + .06))] if .04 < t < .32 or t > .76 else []), mouth=1 if n > .4 else 0, blink=.54 < t < .58, pole=(.8, -.7, -.2))
 
 
+def pattern(kind, X):      # 행인의 무늬(passers.py)를 윗옷에. low 가 붙으면 치마까지 한 벌
+    from passers import prints
+    k = kind.split("+"); prints("", k[0], k[0] if len(k) > 1 else "")(X)
+def outfit(names, c, X):      # 행인의 장마철 옷을 덧입힌다
+    import passers
+    for n in names.split(): (getattr(passers, n) if n in ("vest", "ribbon", "bust") else passers.loose(.03, .006, .0))(c, X)
+def rain(kind="", wear="", **k): return dict(sleeve="short", low="pants", **({"print": functools.partial(pattern, kind)} if kind else {}), **({"wear": functools.partial(outfit, wear)} if wear else {}), **k)
+
+
+# 장마철이라 모두 반소매다. 둘이 나란히 앉아도 무늬와 색이 겹치지 않게
 CAST = {
-    "mu_waiter": dict(colors=C("d6a27c", "1e1a1c", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="e6dcc8", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="roll", tall=1.02, seed=3090),
-    "mu_captain": dict(colors=C("c08a64", "b4aeaa", "34465c", "3a3a42", "2a2424", hat="2c3a50", **THING), top="knit", low="pants", hat="beanie", hair="buzz", old=1, beard=1, fat=1.10, belly=.03, seed=3061),
-    "mu_wife": dict(colors=C("dba884", "6a5c56", "8a6a52", "4a4450", "3a2c2a", over="6a7a72", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062),
-    "mu_clerk": dict(colors=C("deab88", "221c20", "dcdad4", "343a48", "221c20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", glasses="2a262c", seed=3063),
-    "mu_nurse": dict(colors=C("e6b596", "3a2822", "5a7a84", "3a3c48", "3a2e2e", over="a8967c", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, tall=.94, seed=3064),
-    "mu_painter": dict(colors=C("cc9470", "2a2428", "8c8a80", "5a5648", "4a3e34", hat="a8a498", **THING), top="tee", low="pants", hat="towel", hair="short", sleeve="roll", fat=1.05, seed=3065),
-    "mu_schoolboy": dict(colors=C("e0ae8a", "1c181c", "26262e", "26262e", "222024", **THING), top="shirt", low="pants", hair="short", fat=.93, tall=.95, seed=3066),
-    "mu_schoolgirl": dict(colors=C("ebbc9c", "2a2024", "d8d4c8", "2c3448", "3a2a2a", over="38425a", sock="26262e", **THING), top="knit", low="skirt", over="jacket", hair="long", fem=True, tall=.91, seed=3067),
-    "mu_teacher": dict(colors=C("d29c78", "7a7470", "c4bca8", "4a4640", "2e2624", over="5e5444", **THING), top="shirt", low="pants", over="jacket", hair="side", old=1, glasses="3a322e", seed=3068),
-    "mu_driver": dict(colors=C("c8906a", "2c2424", "7a4038", "3a3e4a", "2e2624", **THING), top="shirt", low="pants", hair="buzz", sleeve="roll", fat=1.14, belly=.04, seed=3069),
-    "mu_guest": dict(colors=C("e2b08c", "4a3026", "9a8258", "38384a", "3a2c2c", scarf="6a3a34", **THING), top="knit", low="pants", hair="bob", fem=True, scarf=1, tall=.95, seed=3070),
-    "mu_student": dict(colors=C("dca684", "33262a", "4e5e54", "3a3a48", "3a3034", **THING), top="knit", low="pants", hair="mess", fat=.95, seed=3071),
-    "mu_worker": dict(colors=C("c98f6c", "1f1a1c", "7c3a34", "4a4238", "2a2424", **THING), top="knit", low="pants", hair="buzz", fat=1.06, seed=3073),
-    "mu_lady": dict(colors=C("ecc0a0", "2e2226", "b48a86", "3c3a4a", "3a2a2c", over="c8bca6", **THING), top="knit", low="skirt", over="jacket", hair="long", fem=True, tall=.95, seed=3081),
-    "mu_elder": dict(colors=C("cf9c78", "c8c2bc", "4c4a40", "3e3a38", "2c2624", over="6e6450", **THING), top="shirt", low="pants", over="jacket", hair="short", old=1, glasses="3a322e", tall=.96, seed=3082),
-    "mu_mate": dict(colors=C("d09a74", "241e20", "3c5468", "3a3a42", "2a2626", **THING), top="knit", low="pants", hair="mess", sleeve="roll", fat=1.02, seed=3083),
-    "mu_father": dict(colors=C("cc946e", "2a2224", "c9c0a8", "3c4048", "2a2624", over="4a5a4c", **THING), top="shirt", low="pants", over="jacket", hair="side", fat=1.08, belly=.03, seed=3084),
-    "mu_mother": dict(colors=C("e8b898", "3e2a26", "a8604c", "42404a", "3a2c2a", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.95, seed=3085),
-    "mu_maid": dict(colors=C("e2b08e", "33242a", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.94, seed=3072),
+    "mu_waiter": dict(colors=C("d6a27c", "1e1a1c", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="e6dcc8", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="short", tall=1.02, seed=3090),
+    "mu_captain": dict(colors=C("c08a64", "b4aeaa", "2f5478", "4a4a50", "2a2424", top2="e4dcc4", **THING), top="camp", hair="buzz", old=1, beard=1, fat=1.10, belly=.03, seed=3061, **rain("leaf")),
+    "mu_wife": dict(colors=C("dba884", "6a5c56", "e6dcc8", "4a4450", "3a2c2a", top2="9a4a50", **THING), top="tee", hair="bun", fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062, **rain("stripe")),
+    "mu_clerk": dict(colors=C("deab88", "221c20", "eeece4", "343a48", "221c20", top2="8fa6bc", **THING), top="shirt", hair="side", glasses="2a262c", seed=3063, **rain("pin")),
+    "mu_nurse": dict(colors=C("e6b596", "3a2822", "7fb0a4", "3a3c48", "3a2e2e", top2="f0ead8", **THING), top="tee", hair="bun", fem=True, tall=.94, seed=3064, **rain("dots")),
+    "mu_painter": dict(colors=C("cc9470", "2a2428", "8c8a80", "5a5648", "4a3e34", hat="d8d0bc", top2="c8c0a8", **THING), top="tee", hat="towel", hair="short", fat=1.05, seed=3065, **rain("yoke")),
+    "mu_schoolboy": dict(colors=C("e0ae8a", "1c181c", "eeeee8", "26262e", "222024", **THING), top="shirt", hair="short", fat=.93, tall=.95, seed=3066, **rain()),
+    "mu_schoolgirl": dict(colors=C("ebbc9c", "2a2024", "eceae2", "2c3448", "3a2a2a", tie="8a2e34", sock="26262e", **THING), top="shirt", hair="long", fem=True, tall=.91, seed=3067, **(rain("", "loose ribbon bust") | {"low": "skirt"})),
+    "mu_teacher": dict(colors=C("d29c78", "7a7470", "b8c4cc", "4a4640", "2e2624", top2="6c8296", **THING), top="shirt", hair="side", old=1, glasses="3a322e", seed=3068, **rain("lines")),
+    "mu_driver": dict(colors=C("c8906a", "2c2424", "4f7a5c", "3a3e4a", "2e2624", **THING), top="tee", hair="buzz", fat=1.14, belly=.04, seed=3069, **rain()),
+    "mu_guest": dict(colors=C("e2b08c", "4a3026", "d8a83e", "38384a", "3a2c2c", top2="f2e6c4", **THING), top="tee", hair="bob", fem=True, tall=.95, seed=3070, **rain("leaf")),
+    "mu_student": dict(colors=C("dca684", "33262a", "e8e2d2", "3a3a48", "3a3034", top2="c0503c", **THING), top="tee", hair="mess", fat=.95, seed=3071, **rain("band")),
+    "mu_worker": dict(colors=C("c98f6c", "1f1a1c", "2c3a5c", "4a4238", "2a2424", top2="d8d4c8", **THING), top="tee", hair="buzz", fat=1.06, seed=3073, **rain("stripe")),
+    "mu_lady": dict(colors=C("ecc0a0", "2e2226", "34486c", "34486c", "3a2a2c", top2="f0ece0", low2="f0ece0", sock="ecc0a0", **THING), top="tee", hair="long", fem=True, tall=.95, seed=3081, **(rain("dots+") | {"low": "skirt"})),
+    "mu_elder": dict(colors=C("cf9c78", "c8c2bc", "e4dcc8", "3e3a38", "2c2624", over="7a6a48", trim="3a3028", top2="a89a7c", **THING), top="shirt", hair="short", old=1, glasses="3a322e", tall=.96, seed=3082, **rain("lines", "loose vest")),
+    "mu_mate": dict(colors=C("d09a74", "241e20", "3f8494", "3a3a42", "2a2626", top2="f0d890", **THING), top="camp", hair="mess", fat=1.02, seed=3083, **rain("leaf")),
+    "mu_father": dict(colors=C("cc946e", "2a2224", "e8e4d8", "3c4048", "2a2624", top2="6f8c74", **THING), top="shirt", hair="side", fat=1.08, belly=.03, seed=3084, **rain("lines")),
+    "mu_mother": dict(colors=C("e8b898", "3e2a26", "d88a78", "42404a", "3a2c2a", **THING), top="tee", hair="bob", fem=True, tall=.95, seed=3085, **rain()),
+    "mu_maid": dict(colors=C("e2b08e", "33242a", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="short", fem=True, tall=.94, seed=3072),
 }
 P = functools.partial
 CLIPS = {"mu_waiter_walk": ("mu_waiter", waiter_walk, 14, 14, 16), "mu_waiter_serve": ("mu_waiter", waiter_serve, 40, 10, 16), "mu_lady_gaze": ("mu_lady", P(gaze, way=-1, o=.4), 40, 5, 16), "mu_elder_broth": ("mu_elder", P(broth, way=1, o=.3), 24, 6, 16), "mu_mate_laugh": ("mu_mate", P(laugh, way=1, o=.3), 32, 7, 16), "mu_father_noodle": ("mu_father", P(noodle, way=.5, o=.55), 24, 8, 16), "mu_mother_dig": ("mu_mother", P(dig, way=1, o=.6), 32, 7, 16),      # 2층을 다시 지으며 는 손님
