@@ -14,7 +14,7 @@ const CUTS := {
 		"lamps":[[Vector3(-26.4,1.7,-2.3),"ffa24a",2.0,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.0,4.5],[Vector3(-31.4,2.8,.8),"8fb0ea",1.8,5.5],[Vector3(-37.,3.,-1.6),"ffb070",1.6,4.5]]},
 	# 빗속의 우산. 등 뒤에서 낮게 따라가다 처마 밑에 들면 우산을 접는다. 마주 오던 사람은 나가면서 편다
 	"rain":{"clock":49.6,"fov":34.,"focus":6.2,"depth":5.,"blur":.065,"glow":.7,"wet":true,"take":[[0.,Vector3(-39.7,.42,1.05),Vector3(-27.2,2.35,.45)],[5.2,Vector3(-35.2,.62,1.0),Vector3(-22.7,2.55,.45)]],
-		"cast":[{"path":[[0.,-33.6,.45],[6.,-27.9,.45]],"clips":[[0.,"nagi_under"],[5.3,"nagi_folded"]],"shade":1,"tint":"3d4a68","lit":.12,"fold":4.05},
+		"cast":[{"path":[[0.,-33.6,.45],[6.,-27.9,.45]],"clips":[[0.,"nagi_under"],[5.3,"nagi_folded"]],"shade":1,"tint":"3d4a68","lit":.12,"fold":4.05,"hand":Vector3(.09,1.24,.25)},
 			{"path":[[0.,-28.0,-1.75],[6.,-33.1,-1.9]],"clips":[[0.,"girl_folded"],[1.35,"girl_under"]],"shade":1,"tint":"85735e","lit":.12,"open":1.35},
 			{"path":[[0.,-28.4,2.7]],"clips":[[0.,"suit_idle"]],"turn":-1.2}],
 		"lamps":[[Vector3(-32.2,1.9,.9),"ffb878",1.5,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"ffc890",1.3,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
@@ -115,54 +115,25 @@ func dress(town: Control,cut: Dictionary) -> void:
 			if shop.trade=="skewer": for m: ShaderMaterial in shop.smoke: m.set_shader_parameter("thick",.45)
 
 # 비: 빗줄기 세 겹, 바닥과 우산에서 튀는 물, 처마 물, 땅에 깔린 물안개. 어귀의 불빛과 그 컷의 등에 비친다
-const BRIM := [[Vector3(-29.5,4.55,-3.3),Vector3(-29.5,4.55,4.2)]]
 const GLOWS := [[Vector3(-27.,3.6,.5),"ffc890",2.6,9.],[Vector3(-28.6,1.6,3.0),"ff6a38",.8,4.],[Vector3(-28.4,2.4,-2.6),"ffb060",.9,4.],[Vector3(-33.5,2.6,-3.9),"ffc070",.7,4.]]
-var falls: Array[ShaderMaterial] = []
+var squall: Node3D
 func pour(town: Control,cut: Dictionary) -> void:
-	falls.clear()
 	for node: Node in town.stage.get_children():
 		if node is MultiMeshInstance3D and node.material_override in town.threads and node.material_override.get_shader_parameter("kind")!=0: node.hide()
 	for mat: ShaderMaterial in town.skins.values()+town.extra: if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("rainy",1. if cut.get("wet",false) else 0.)
+	if squall: squall.clear()
 	if not cut.get("wet",false): return
-	var at := PackedVector4Array()
-	var tone := PackedVector4Array()
-	for k: Array in (GLOWS+cut.get("lamps",[])).slice(0,14):
-		var c: Color = Color(k[1]).srgb_to_linear()*float(k[2])*.42
-		at.append(Vector4(k[0].x,k[0].y,k[0].z,k[3]))
-		tone.append(Vector4(c.r,c.g,c.b,0.))
-	var jobs := [[1,60000,set_],[2,40000,set_],[5,60,set_]]
-	for b: Array in BRIM: jobs.append([3,170,set_,b])
-	for a: Array in actors: if a[2]: jobs.append([4,900,a[2][0]])
-	for job: Array in jobs:
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = QuadMesh.new()
-		many.instance_count = job[1]
-		for i in job[1]: many.set_instance_transform(i,Transform3D.IDENTITY)
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://pixel/rain.gdshader")
-		mat.render_priority = 1
-		for pair: Array in [["kind",job[0]],["focus",cut.focus],["blur",cut.blur],["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["gain",cut.get("rain",1.)]]: mat.set_shader_parameter(pair[0],pair[1])
-		if job.size()>3:
-			mat.set_shader_parameter("lip_a",Vector4(job[3][0].x,job[3][0].y,job[3][0].z,0.))
-			mat.set_shader_parameter("lip_b",Vector4(job[3][1].x,job[3][1].y,job[3][1].z,0.))
-		node.material_override = mat
-		node.layers = 4
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.custom_aabb = AABB(Vector3(-100,-20,-60),Vector3(200,60,120))
-		job[2].add_child(node)
-		falls.append(mat)
+	if not squall:
+		squall = load("res://pixel/Squall.gd").new()
+		town.stage.add_child(squall)
+		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		squall.survey(Rect2(-62,-18,64,36),[[Rect2(-29.4,-3.4,31.4,7.7),7.]])      # 상점가의 유리 지붕
+	squall.pour({"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"caps":actors.filter(func(a: Array) -> bool: return not a[2].is_empty()).map(func(a: Array) -> Node3D: return a[2][0])})
 
 func fall(town: Control,t: float) -> void:
-	for mat: ShaderMaterial in falls+town.skins.values()+town.extra:
-		if mat in falls or mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
-	var n := 0
-	for a: Array in actors: if a[2] and n<2:
-		var top: Vector3 = a[2][0].global_position+Vector3(0,.8 if a[2][0].visible else -20.,0)
-		for mat: ShaderMaterial in falls: mat.set_shader_parameter(["shade_a","shade_b"][n],Vector4(top.x,top.y,top.z,0.))
-		n += 1
+	for mat: ShaderMaterial in town.skins.values()+town.extra:
+		if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
+	if squall: squall.tick(t+20.,actors.filter(func(a: Array) -> bool: return not a[2].is_empty() and a[2][0].visible).map(func(a: Array) -> Vector3: return a[2][0].global_transform*Vector3(0,.74,0)))
 
 # 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 여덟 벌을 만들어 두고 하나만 보인다
 func shade_(town: Control,k: Dictionary) -> Array:
@@ -233,8 +204,10 @@ func walk(town: Control,t: float) -> void:
 			for n in 8: a[2][1][n].visible = n==roundi(shut*7.)
 			a[2][0].visible = clip[1].ends_with("_under")
 			var turn := Basis(Vector3.UP,heading)
-			var lean := Basis(Vector3.BACK,lerpf(.13,.02,shut)+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(.06,.25,shut))
-			a[2][0].transform = Transform3D(turn*lean,a[0].position+turn*Vector3(.265,1.24+.012*sin(town.clock*12.)-.05*shut,.19))
+			var lean := Basis(Vector3.BACK,.02+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(-.03,.25,shut))
+			var tip: Basis = squall.lean(t+20.,1.-shut) if squall else Basis()      # 비가 날아오는 쪽으로 기울인다
+			var hand: Vector3 = k.get("hand",Vector3(.265,1.24,.19))
+			a[2][0].transform = Transform3D(tip*turn*lean,a[0].position+turn*Vector3(hand.x,hand.y+.012*sin(town.clock*12.)-.05*shut,hand.z))
 
 var soaked := false
 func puddles(town: Control) -> void:

@@ -1,0 +1,151 @@
+class_name PixelSquall extends Node3D
+## 바람에 휘고 몰아치는 도트 비. 거리 하나에 하나 세우고 장마다 tick() 을 부른다. 그리는 셈은 rain.gdshader.
+## 켤 때 위에서 한 번 내려다본 높이 지도(tops)를 만든다. 방울은 그 지도로 비스듬히 거슬러 올라가 지붕에 막히는지 보고,
+## 땅뿐 아니라 지붕·담·간판·동상 위에서도 튄다. 처마 물이 떨어질 자리도 이 지도의 턱에서 찾는다.
+## 쓰기: var rain := PixelSquall.new(); 무대.add_child(rain); rain.survey(땅의 네모, 늘 마른 네모들); rain.pour(설정)
+const CELL := .1            # 지도 한 칸(m)
+const TOP := 26.            # 지도가 보는 가장 높은 데(m)
+const LAMPS := 14
+var land := Rect2()         # 지도가 덮는 땅(x, z)
+var tops: ImageTexture
+var lips: ImageTexture
+var lip_count := 0
+var mats: Array[ShaderMaterial] = []
+var caps: Array = []        # 우산에 튀는 물
+var wind := Vector4(.25,.97,3.4,.8)      # 불어 가는 쪽(x, z), 평균 빠르기(m/s), 돌풍의 폭. 빗줄기와 우산이 함께 쓴다
+
+# 높이 지도를 찍는다. shut: 유리 지붕처럼 비치지만 비는 막는 데 [Rect2(x,z), 높이]
+func survey(land_in: Rect2,shut: Array) -> void:
+	land = land_in
+	var size_ := Vector2i(land.size/CELL)
+	var view := SubViewport.new()
+	view.size = size_
+	view.use_hdr_2d = true
+	view.world_3d = get_viewport().find_world_3d()
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(view)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = land.size.y
+	cam.near = .05
+	cam.far = TOP+4.
+	cam.cull_mask = 3|(1<<19)
+	var plain := Environment.new()
+	plain.background_mode = Environment.BG_COLOR
+	plain.background_color = Color.BLACK
+	plain.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	cam.environment = plain
+	cam.attributes = CameraAttributesPractical.new()
+	cam.transform = Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(land.get_center().x,TOP,land.get_center().y))
+	view.add_child(cam)
+	cam.force_update_transform()      # 이번 장에 바로 쓰이게
+	var sheet := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2,2)
+	sheet.mesh = quad
+	sheet.layers = 1<<19
+	sheet.custom_aabb = AABB(Vector3(-200,-200,-200),Vector3(400,400,400))
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var code := Shader.new()
+	code.code = "shader_type spatial; render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_disabled; uniform sampler2D deep : hint_depth_texture, filter_nearest; void vertex() { POSITION = vec4(VERTEX.xy, 1., 1.); } void fragment() { vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2. - 1., texture(deep, SCREEN_UV).r, 1.); ALBEDO = vec3(clamp((%f + v.z / v.w) / %f, 0., 1.)); ALPHA = 1.; }"%[TOP,TOP]
+	var paint := ShaderMaterial.new()
+	paint.shader = code
+	sheet.material_override = paint
+	view.add_child(sheet)
+	for i in 3: RenderingServer.force_draw(false)
+	var img := view.get_texture().get_image()
+	view.queue_free()
+	img.convert(Image.FORMAT_RF)
+	var raw := img.get_data().to_float32_array()
+	for i in raw.size(): raw[i] *= TOP
+	for k: Array in shut:
+		var box: Rect2 = k[0]
+		for y in range(maxi(int((box.position.y-land.position.y)/CELL),0),mini(int((box.end.y-land.position.y)/CELL),size_.y)):
+			for x in range(maxi(int((box.position.x-land.position.x)/CELL),0),mini(int((box.end.x-land.position.x)/CELL),size_.x)):
+				raw[y*size_.x+x] = maxf(raw[y*size_.x+x],k[1])
+	tops = ImageTexture.create_from_image(Image.create_from_data(size_.x,size_.y,false,Image.FORMAT_RF,raw.to_byte_array()))
+	edges(raw,size_)
+
+# 물이 모여 떨어지는 턱: 바깥으로 1.3 m 넘게 꺼지고, 안쪽이 그보다 높거나 같은 데
+func edges(raw: PackedFloat32Array,size_: Vector2i) -> void:
+	var found: Array[Color] = []
+	for y in range(4,size_.y-4):
+		for x in range(4,size_.x-4):
+			var i := y*size_.x+x
+			var h := raw[i]
+			if h<1.9 or h>9.5: continue
+			for way: Vector2i in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
+				var step_ := way.y*size_.x+way.x
+				if raw[i+step_]<h-1.3 and raw[i-step_]>h-.05 and raw[i-step_*3]>h-.05 and raw[i-step_*3]<h+1.2:
+					var out := land.position+(Vector2(x,y)+Vector2(.5,.5)+Vector2(way)*.62)*CELL
+					found.append(Color(out.x,h-.04,out.y,raw[i+step_*2]))
+					break
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	for i in range(found.size()-1,0,-1):
+		var j := dice.randi_range(0,i)
+		var hold := found[i]
+		found[i] = found[j]
+		found[j] = hold
+	lip_count = mini(found.size(),2048)
+	var img := Image.create(maxi(lip_count,1),1,false,Image.FORMAT_RGBAF)
+	for i in lip_count: img.set_pixel(i,0,found[i])
+	lips = ImageTexture.create_from_image(img)
+
+# set_in: lamps [[자리, 색, 세기, 닿는 거리]…], focus·blur 렌즈, gain 밝기, wind Vector4(부는 쪽 x, z, 평균 m/s, 돌풍 폭 0~1), caps 우산 노드들
+func pour(set_in: Dictionary) -> void:
+	clear()
+	wind = set_in.get("wind",wind)
+	var at := PackedVector4Array()
+	var tone := PackedVector4Array()
+	for k: Array in set_in.get("lamps",[]).slice(0,LAMPS):
+		var c: Color = Color(k[1]).srgb_to_linear()*float(k[2])*.42
+		at.append(Vector4(k[0].x,k[0].y,k[0].z,k[3]))
+		tone.append(Vector4(c.r,c.g,c.b,0.))
+	var jobs := [[1,56000,self],[2,56000,self],[3,lip_count*4,self],[5,90,self]]
+	for node: Node3D in set_in.get("caps",[]): jobs.append([4,320,node])
+	for job: Array in jobs:
+		if job[1]<=0: continue
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = QuadMesh.new()
+		many.instance_count = job[1]
+		for i in job[1]: many.set_instance_transform(i,Transform3D.IDENTITY)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://pixel/rain.gdshader")
+		mat.render_priority = 1
+		for pair: Array in [["kind",job[0]],["lamp_at",at],["lamp_tone",tone],["lamps",at.size()],["tops",tops],["land",Vector4(land.position.x,land.position.y,land.size.x,land.size.y)],["lips",lips],["lip_count",lip_count],["focus",set_in.get("focus",8.)],["blur",set_in.get("blur",.05)],["gain",set_in.get("gain",1.)],["wind",wind]]: mat.set_shader_parameter(pair[0],pair[1])
+		node.material_override = mat
+		node.layers = 4
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.custom_aabb = AABB(Vector3(-200,-30,-200),Vector3(400,80,400))
+		job[2].add_child(node)
+		mats.append(mat)
+		if job[0]==4: caps.append(node)
+
+func clear() -> void:
+	mats.clear()
+	for node in caps: if is_instance_valid(node): node.queue_free()
+	caps.clear()
+	for node in get_children(): node.queue_free()
+
+# now: 초. shades: 우산 꼭대기 자리(둘까지)
+func tick(now: float,shades: Array = []) -> void:
+	for mat in mats:
+		mat.set_shader_parameter("now",now)
+		for n in 2:
+			var p: Vector3 = shades[n] if n<shades.size() else Vector3(0,-20,0)
+			mat.set_shader_parameter(["shade_a","shade_b"][n],Vector4(p.x,p.y,p.z,0.))
+
+# 지금 부는 바람(m/s). rain.gdshader 의 gust() 와 같은 식
+func gust(t: float) -> float: return wind.z*(1.+wind.w*(.62*sin(t*1.15+.4)+.38*sin(t*2.7+1.9)))
+
+# 우산을 비가 날아오는 쪽으로 기울인다. 사람은 돌풍을 조금 늦게 따라가므로 지난 0.8초의 바람을 고루 본다. much: 0~1
+func lean(t: float,much := 1.) -> Basis:
+	var blow := 0.
+	for i in 6: blow += gust(t-.1-i*.14)/6.
+	var tip := clampf(atan2(blow,7.6)*.68,deg_to_rad(9.),deg_to_rad(22.))*much
+	return Basis(Vector3.UP.cross(Vector3(-wind.x,0,-wind.y)).normalized(),tip)
