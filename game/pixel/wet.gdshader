@@ -176,12 +176,12 @@ void fragment() {
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
 	if (polish > 0. && damp > 0.) {      // 마른 돌에서 젖은 돌로: 틈부터 짙어지고 비친다
-		vec3 bare = textureGrad(art, uv, gx, gy).rgb; float k = floor(damp * 4. + .5) / 4.;
+		vec3 bare = textureGrad(art, uv, gx, gy).rgb * (door ? mix(.78, 1., smoothstep(0., mouth.y * 2.6, at.x - mouth.x)) : 1.); float k = floor(damp * 4. + .5) / 4.;
 		c.rgb = mix(bare, c.rgb * (door ? .48 : .62), k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
 		seen = mix(seen, clear, k * .45 * (1. - puddle)); amount = max(amount, k * mix(.30, .85, graze)); if (door) amount *= mix(1., mix(.62, 1., puddle), k);      // 천장이 밝게 비쳐 젖은 데가 도로 밝아지지 않게
 		seen += (smear * .8 + vec3(.05, .07, .10)) * creek; amount = max(amount, creek * .9);
 	} else if (polish > 0.) {
-		c.rgb = textureGrad(art, uv, gx, gy).rgb;
+		c.rgb = textureGrad(art, uv, gx, gy).rgb * (door ? mix(.78, 1., smoothstep(0., mouth.y * 2.6, at.x - mouth.x)) : 1.);
 		seen = smear * (.94 + .12 * n);
 		amount = sheen * w * mix(.12, 1., graze);
 	}

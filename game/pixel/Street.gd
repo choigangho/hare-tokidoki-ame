@@ -130,6 +130,9 @@ func _ready() -> void:
 		if longer or "--lean" in OS.get_cmdline_user_args():
 			for node: Node in stage.get_children().slice(before): lean(node)
 	if gloomy: soak()
+	else:      # 원본은 지붕 안팎이 같은 돌이다. 바깥 그림이 어두워 안쪽 돌의 밝기로 맞춘다
+		skin("pz_slab").set_shader_parameter("tint",Vector3(2.0,1.86,1.62))
+		skin("pz_fan").set_shader_parameter("tint",Vector3(1.7,1.6,1.45))
 	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
@@ -580,7 +583,7 @@ func soak() -> void:
 		map.generate_mipmaps()
 		mat.set_shader_parameter("wet",ImageTexture.create_from_image(map))
 		mat.set_shader_parameter("mirror",below.get_texture())
-		if title!="pz_tar": mat.set_shader_parameter("kin",1.9 if title=="pz_slab" else 1.5)      # 원본은 지붕 안팎이 같은 돌이라 밝기를 맞춘다
+		if title!="pz_tar": mat.set_shader_parameter("kin",2.5 if title=="pz_slab" else 1.9)      # 원본은 지붕 안팎이 같은 돌이라 밝기를 맞춘다
 		mirrors.append(title)
 	for title: String in load("res://pixel/Floor.gd").NAMES:
 		if title in skins: skin(title).set_shader_parameter("polish",.72)

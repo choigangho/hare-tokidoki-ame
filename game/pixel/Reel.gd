@@ -74,6 +74,7 @@ const CUTS := {
 		"lamps":[[Vector3(-33.6,2.7,-1.6),"ffbe84",1.9,3.8],[Vector3(-36.6,2.8,-1.7),"ffc890",1.9,3.8],[Vector3(-39.6,2.8,-1.6),"ffbe84",1.8,3.8],[Vector3(-36.8,3.4,2.4),"8fb0ea",1.0,4.6]]},
 	# 서쪽 어귀의 젖어 드는 바닥
 	"door":{"clock":49.6,"fov":46.,"focus":7.,"depth":9.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-37.4,2.6,.9),Vector3(-26.5,.7,.4)],[4.,Vector3(-32.4,1.6,1.3),Vector3(-26.6,.1,-.3)]]},
+	"doord":{"like":"door","wet":false},      # 같은 자리의 맑은 저녁(--gloom 없이)
 	"leak":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[5.,Vector3(-15.2,.42,-.1),Vector3(-12.2,.62,-4.9)]],"cast":[],
 		"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
 	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-28.7,1.2,.4),Vector3(-19.9,5.0,.4)],[2.4,Vector3(-26.1,2.1,.4),Vector3(-15.,4.5,.4)]],"cast":[]},
