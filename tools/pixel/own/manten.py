@@ -25,16 +25,6 @@ def wall():
     grime(c, 160, 88, 1.1, .7); c.save("mt_wall"); e = Canvas(62, 88, "s4", 2602); e.lay(c.a[:, 285:471], c.g[:, 285:471], 0, 0); e.save("mt_end")
 
 
-def carton():
-    """회사원이 회사에서 들고 나온 상자. 앞판에 손잡이 구멍과 떼다 만 테이프"""
-    for name, w, seed in (("mt_carton", 10.4, 2671), ("mt_carton_side", 7.4, 2672)):
-        c = Canvas(w, 6.6, "w4", seed, 8); [c.shift(c.d.uniform(-2, w), c.d.uniform(0, 6.6), c.d.uniform(1, 5), T / 2, c.d.choice([1, -1])) for _ in range(26)]      # 골판지의 가로 결
-        c.edge(0, 0, w, 6.6, "w6", "w2", T); c.rect(w / 2 - 1.2, 1.5, 2.4, .9, "k1"); c.rect(w / 2 - 1.2, 2.4, 2.4, .15, "w6")
-        if name == "mt_carton": c.rect(w / 2 - .7, 3.6, 1.4, 3., "w6"); c.text("私物", 2.2, 4.9, 1.5, "k1", None, "min")
-        c.fade(0, 4.6, w, 2., -1, 0, .7); c.save(name)
-    c = Canvas(4.4, 5.6, "k2", 2673, 8); c.edge(0, 0, 4.4, 5.6, "w5", "k0", T); c.rect(.6, .6, 3.2, 4.4, "s3"); c.rect(1., 2.4, 1., 2.6, "b2"); c.rect(1.1, 1.5, .8, .9, "w6"); c.rect(2.3, 3.2, .9, 1.8, "r3"); c.rect(1.1, 1.3, .8, .4, "k1"); c.rect(2.4, 2.4, .7, .8, "w6"); c.rect(2.35, 2.2, .8, .4, "k1"); c.save("mt_photo")      # 책상에 두던 식구 사진
-
-
 def metal():
     c = Canvas(40, 28, "s4", 2610); [c.shift(c.d.uniform(-4, 38), c.d.uniform(0, 28), c.d.uniform(4, 18), T, c.d.choice([1, -1])) for _ in range(120)]      # 솔질한 스테인리스
     c.edge(0, 0, 40, 28, "s6", "s2", T * 2); c.fade(0, 16, 40, 12, -1, 0, .7); c.drips(0, 1, 40, 14, 12); c.save("mt_steel", .5)
@@ -148,4 +138,4 @@ CLIPS["mt_aunt_meet"] = ("aunt", functools.partial(meet, people.sit_talk, .7, 1,
 CLIPS["mt_mate_meet"] = ("mate", functools.partial(meet, people.note, 0., 1, .0, .0), 16, 10, 16)
 
 
-def draw(): wall(); metal(); wares(); carton()
+def draw(): wall(); metal(); wares()

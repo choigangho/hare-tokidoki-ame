@@ -265,18 +265,6 @@ func hood(at: Vector3,s: Vector3,neck: Vector3) -> void:
 	block("yt_duct",c+Vector3(-neck.x*.5,0,-neck.z*.5),Vector3.RIGHT,Vector3.BACK,Vector3(neck.x,tall-c.y,neck.z))
 	block("yt_band",c+Vector3(-neck.x*.5-.012,.02,-neck.z*.5-.012),Vector3.RIGHT,Vector3.BACK,Vector3(neck.x+.024,.05,neck.z+.024))
 
-# 회사원이 회사에서 들고 나온 상자. 식구 사진과 머그잔, 서류철이 위로 나와 있다. 주방장의 말을 듣고 보면 까닭을 안다
-func belongings(at: Vector3) -> void:
-	if not town.picture("mt_carton"): return      # 옛 그림 묶음에는 없다(tools/pixel/draw.py manten)
-	var s := Vector3(.21,.185,.30)
-	for k: Array in [["mt_carton",at+Vector3(s.x,s.y,s.z),Vector3.FORWARD,s.z],["mt_carton",at+Vector3(0,s.y,0),Vector3.BACK,s.z],["mt_carton_side",at+Vector3(0,s.y,s.z),Vector3.RIGHT,s.x],["mt_carton_side",at+Vector3(s.x,s.y,0),Vector3.LEFT,s.x]]:
-		town.face(k[0],k[1],k[2],Vector3.DOWN,Vector2(k[3],s.y))
-	town.face("mt_soot",at+Vector3(.004,s.y-.03,.004),Vector3.RIGHT,Vector3.BACK,Vector2(s.x-.008,s.z-.008))
-	block("mt_white",at+Vector3(.02,.03,.03),Vector3.RIGHT,Vector3.BACK,Vector3(.15,.215,.022))
-	block("mt_tare",at+Vector3(.02,.03,.055),Vector3.RIGHT,Vector3.BACK,Vector3(.15,.205,.028))
-	town.face("mt_photo",at+Vector3(.165,.33,.275),Vector3.FORWARD,Vector3(-.25,-.97,0),Vector2(.125,.16))
-	lathe("mt_white",at+Vector3(.15,.12,.075),[[0.,.036],[.10,.038],[.101,.031]],1.)
-
 # 왼쪽 벽을 따라: 웍 화구, 낮은 화구에 앉힌 육수 솥
 func hearth() -> void:
 	block("mt_steel",Vector3(LEFT,0,-2.86),Vector3.RIGHT,Vector3.BACK,Vector3(.66,.80,.98))
@@ -405,7 +393,7 @@ func bar() -> void:
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.DOWN,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.LEFT,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.81,1.25,z0),Vector3.RIGHT,Vector3.DOWN,Vector2(.25,.25))
-	for k: Array in [["set",-1.32],["beer",-1.52],["water",-1.98],["jug",-2.24],["water",-2.72],["set",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
+	for k: Array in [["set",-1.32],["beer",-1.72],["water",-1.98],["jug",-2.24],["water",-2.72],["set",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
 		ware(k[0],Vector3(BAR-.36+.05*sin(k[1]*9.),1.,k[1]))
 	# 턱 위: 막 나온 그릇, 포개 둔 접시, 젓가락 상자
 	ware("bowl0",Vector3(BAR-.68,1.25,-1.12))
@@ -413,7 +401,6 @@ func bar() -> void:
 	ware("bowl2",Vector3(BAR-.69,1.25,-4.56))
 	ware("plates",Vector3(BAR-.69,1.25,-2.02))
 	ware("plates",Vector3(BAR-.68,1.25,-3.26))
-	belongings(Vector3(BAR-.41,1.,-1.90))
 	var seats := [-1.55,-2.3,-3.05,-3.8,-4.5]
 	for z: float in seats:
 		thing("rm_stool",Vector3(-.2,0,z),.05)
@@ -421,6 +408,9 @@ func bar() -> void:
 		person(k[0],Vector3(-.22,.19,seats[k[1]]),-PI*.5,k[2])
 	for k in 4:
 		hang(Vector3(BAR-.22,1.98,-1.35-k*1.05),"ffc690",.80,2.9,k==1)
+		if k==1:      # 할아버지가 단 등. 갓만 삐뚤다
+			for node in swing[-1].get_children():
+				if node in town.boards: node.rotation.z = .21
 	# 천장 밑으로 내린 차림표
 	for i in 13:
 		var tag := thing("rm_tag%d"%i,Vector3(STAIR-.04,2.0,-1.5-i*.17),.03,true)
@@ -1016,8 +1006,8 @@ func orders() -> void:
 	# 점원이 밀어 보내고 주방장이 떼어 본다. 부르는 말은 내가 들어온 뒤 한 번뿐이고, 인사와 나머지는 몸짓으로만 한다.
 	var cook := t-6.2
 	if (folk==null or not folk.all.chef.led) and said!=heard:
-		shout("쇼유 하나, 계란 둘!",chef,1.57,"chef",1.3,cook-1.2 if not met and said>=0. else -1.)
-		if cook>2.4 and called.has("쇼유 하나, 계란 둘!"): heard = said
+		shout("쇼유 하나, 만두 포장!",chef,1.57,"chef",1.3,cook-1.2 if not met and said>=0. else -1.)
+		if cook>2.4 and called.has("쇼유 하나, 만두 포장!"): heard = said
 	var busy := cook>-.3 and cook<2.45
 	if folk==null or folk.all.chef.turn<=0.: town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
 	if folk==null or folk.all.chef.turn<=0.: chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
@@ -1071,7 +1061,7 @@ func gather() -> void:
 	folk.add("student",who.student_talk,["mt_student_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("aunt",who.aunt_talk,["mt_aunt_meet"],[],{"tall":1.36,"reach":2.6})
 	folk.add("mate",greeter,["mt_mate_meet"],[],{"swing":-1.1,"tall":1.66,"reach":2.7})
-	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8,"swing":-2.4,"still":"chef_pluck","about":Vector3(BAR-.31,1.2,-1.75)})
+	folk.add("chef",chef,[],[],{"tall":1.78,"reach":2.8,"swing":-2.4,"still":"chef_pluck"})
 	folk.add("wokker",who.mt_wokker_toss,[],[],{"tall":1.76,"reach":2.8})
 
 # ---- 소리. 때는 tools/pixel/own/manten.py 와 people.py 의 동작에서 밥이 떨어지고 면을 털고 후루룩하는 때와 같다.

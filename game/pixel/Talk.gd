@@ -101,7 +101,7 @@ func approach(town: Control,t: float) -> void:
 
 # 주방장 한 사람의 네 가지 말: 가게에 외치고, 앉은 나에게 말하고, 귓속말하고, 혼자 중얼거린다. 자리는 가게 안의 좌표
 const EYES := [[0.,Vector3(.72,1.6,-5.3)],[2.2,Vector3(.72,1.6,-4.9)],[4.6,Vector3(.46,1.6,-2.5)],[5.0,Vector3(.40,1.58,-2.42)],[6.0,Vector3(-.02,1.24,-2.36)],[9.6,Vector3(-.02,1.24,-2.36)],[10.6,Vector3(-.46,1.30,-2.0)],[13.4,Vector3(-.46,1.30,-2.0)],[14.4,Vector3(-.02,1.24,-2.36)],[15.4,Vector3(.46,1.58,-2.5)],[18.6,Vector3(.72,1.6,-5.4)],[19.4,Vector3(.72,1.6,-5.5)]]
-const LINES := [[.8,"쇼유 하나, 계란 둘!",{"loud":1.35,"to":"all"}],[5.6,"마침 잘 왔어. 그 옆, 비워 두기 싫었거든.",{"loud":1.,"to":"me"}],[9.5,"저 손님, 오늘 회사 그만뒀대. 집엔 아직 말 못 했고.",{"loud":.45,"to":"me","mood":"hide","stay":4.3}],[14.2,"…나도 그만둔 날, 저 자리였는데.",{"loud":0.,"to":"self","mood":"hesitate","stay":4.6}]]
+const LINES := [[.8,"쇼유 하나, 만두 포장!",{"loud":1.35,"to":"all"}],[5.6,"저 등, 좀 삐뚤지 않아?",{"loud":1.,"to":"me"}],[9.5,"내가 똑바로 달아 놓으면 영감님이 와서 도로 돌려놔.",{"loud":.45,"to":"me","mood":"hide","stay":4.3,"air":1.}],[14.2,"올해는 그냥 둬야겠네.",{"loud":0.,"to":"self","mood":"hesitate","stay":4.6}]]
 func chef(town: Control,t: float) -> void:
 	var shop: Node3D = town.shop_of("ramen")
 	shop.hold = 1.
@@ -124,7 +124,9 @@ func chef(town: Control,t: float) -> void:
 	for n in LINES.size():
 		if n>told and t>=LINES[n][0]:
 			told = n
-			shop.folk.bubble(LINES[n][1],he,town.clock,LINES[n][2])
+			var more: Dictionary = LINES[n][2].duplicate()
+			if more.has("air"): more.about = shop.to_global(Vector3(-.77,1.75,-2.40))      # 삐뚤어진 등
+			shop.folk.bubble(LINES[n][1],he,town.clock,more)
 
 # 닫힌 가게 밖: 벽 너머의 말은 보이지 않아야 한다. 길에 선 사람은 화면 가장자리에 걸려 있다
 func wall(town: Control,t: float) -> void:
