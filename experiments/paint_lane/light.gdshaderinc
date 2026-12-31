@@ -1,0 +1,14 @@
+// 물감처럼 나눈 빛: 밝은 면은 따뜻하게, 그늘은 푸른 보라로. 그림자 가장자리는 붓질 모양을 따름
+uniform vec3 shade_sky : source_color = vec3(0.66, 0.73, 0.93);
+uniform vec3 shade_low : source_color = vec3(0.72, 0.62, 0.68);
+global uniform sampler2D stroke_tex : repeat_enable, filter_linear_mipmap_anisotropic;
+
+vec4 stroke_at(vec3 p, vec3 n, float size) {
+	vec3 a = abs(n);
+	vec2 uv = a.y > a.x && a.y > a.z ? p.xz : (a.x > a.z ? p.zy : p.xy);
+	return texture(stroke_tex, uv / size);
+}
+vec3 shade(vec3 n, float ao) {
+	vec3 s = mix(shade_low, shade_sky, smoothstep(-0.7, 0.8, n.y));
+	return s * mix(0.42, 1.0, ao) * (0.84 + 0.30 * dot(n, vec3(-0.45, 0.2, 0.75)));
+}
