@@ -455,12 +455,11 @@ func slicing(town: Control) -> void:
 		if not mat is ShaderMaterial or mat.shader==null or mat.shader in sliced_: continue
 		var name_: String = mat.shader.resource_path.get_file()
 		sliced_[mat.shader] = true
-		if name_ in ["rain.gdshader","sky.gdshader","speech.gdshader","palette.gdshader","land.gdshader"] or not "void fragment() {" in mat.shader.code or not "shader_type spatial" in mat.shader.code: continue
+		if name_ in ["rain.gdshader","sky.gdshader","speech.gdshader","palette.gdshader","land.gdshader"] or "px_slice" in mat.shader.code or not "void fragment() {" in mat.shader.code or not "shader_type spatial" in mat.shader.code: continue
 		var code: String = mat.shader.code
 		code = code.replace("void fragment() {","global uniform vec4 px_slice;\nvoid fragment() {"+SLICE)
 		code = code.replace("	ROUGHNESS = 1.;\n}","	ROUGHNESS = 1.;\n	EMISSION += vec3(1., .62, .26) * px_slice.z * smoothstep(px_slice.x - .05, px_slice.x - .02, sl_w.y) + ALBEDO * px_slice.w * smoothstep(-.05, .1, abs(px_slice.x - sl_w.y));\n}")
 		mat.shader.code = code
-	for shop in town.shops: print("층 높이 %s %.2f"%[shop.trade,shop.tall])
 
 func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var line: Array = cut.slice
@@ -469,7 +468,7 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var u := smoothstep(0.,1.,clampf((t-line[k][0])/(line[k+1][0]-line[k][0]),0.,1.))
 	var h := lerpf(line[k][1],line[k+1][1],u)
 	var moving: float = 1. if absf(line[k+1][1]-line[k][1])>.01 and u>0. and u<1. else 0.
-	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.5*moving,.12+1.4*moving,.10 if h<9. else 0.))
+	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.5*moving,.12+1.4*moving,.22 if h<9. else 0.))
 
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
