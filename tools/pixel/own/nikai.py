@@ -31,12 +31,13 @@ def front():
 
 
 def bay():
-    """내민 창. 예전 네 칸짜리와 같은 발과 살과 난간을 여섯 칸으로 늘리고, 두 칸은 열어 두어 안이 보인다"""
+    """내민 창. 예전 네 칸짜리와 같은 발과 살과 난간을 여섯 칸으로 늘리고, 세 칸은 열어 두어 안이 보인다"""
     for name, inner in (("mu_bay", 0), ("mu_bay_in", 1)):
         c = Canvas(BAY, 56, "w3", 3010); post(c, 0, 0, BAY, 56, "w", 3); w = (BAY - 8) / 6
         for i in range(6):
             k = 5 - i if inner else i; a = 4 + i * w; g = w - 2; h = 47
-            if k in (2, 4): c.rect(a, 5, g, h, None)
+            if k in (2, 4, 5):      # 끝의 두 칸은 한 짝을 밀어 한꺼번에 튼다(2026-12-31, 영상의 드론이 나가는 자리)
+                c.rect(a - (2 if inner and k == 4 or not inner and k == 5 else 0), 5, g + (2 if inner and k == 4 or not inner and k == 5 else 0), h, None); continue
             else:
                 lit = inner or k in (1, 3); c.rect(a, 5, g, h, "s6" if inner else "o4" if lit else "w4", 26 if inner else 70 if lit else 0)
                 if inner: c.fade(a, 5, g, h, -1, .3, .9)

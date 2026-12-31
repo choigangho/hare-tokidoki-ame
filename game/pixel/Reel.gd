@@ -15,6 +15,17 @@ const CUTS := {
 	"b08":{"clock":75.85,"fov":58.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.45,"inside":true,"take":[[0.,Vector3(-27.870,5.600,5.180),Vector3(-27.500,4.900,8.600)],[2.25,Vector3(-27.770,5.500,5.280),Vector3(-27.300,4.750,8.600)]],"cast":[{"path":[[0.,-29.2,9.3],[2.25,-27.7,9.35]],"clips":[[0.,"nagi_folded"]],"own":true,"y":3.5}]},
 	"b09":{"clock":78.10,"fov":62.,"focus":5.,"depth":8.,"blur":.03,"glow":.45,"pov":true,"inside":true,"wet":true,"dawn":[1.8,5.2],"take":[[0.0,Vector3(-27.66,5.1,7.7),Vector3(-27.0,5.0,4.2)],[1.3,Vector3(-27.52,5.1,5.95),Vector3(-26.85,4.95,3.2)],[2.1,Vector3(-26.98,5.1,5.3),Vector3(-26.70,4.8,2.2)],[2.8,Vector3(-26.68,5.05,4.72),Vector3(-26.70,4.2,1.0)],[3.75,Vector3(-26.68,4.93,4.22),Vector3(-26.75,1.8,-0.9)]],"cast":[{"path":[[0,-31.5,0.9],[4,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[0,-11.5,0.9],[4,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[0,-30.6,-1.4],[4,-25.8,-1.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
 	"b10":{"clock":81.85,"fov":40.,"focus":9.,"depth":10.,"blur":.04,"glow":.6,"wet":true,"dawn":[-1.95,1.45],"take":[[0.0,Vector3(-28.7,2.5,-1.3),Vector3(-26.4,4.75,4.6)],[3.75,Vector3(-37.6,2.0,-1.6),Vector3(-27.4,3.1,3.2)]],"cast":[{"path":[[0.,-26.42,3.86]],"clips":[[0.,"nagi_gaze"]],"turn":3.3,"y":3.5,"waist":.70},{"path":[[-3.75,-31.5,0.9],[0.25,-26.7,0.9]],"clips":[[-9.,"coat_walk"]]},{"path":[[-3.75,-11.5,0.9],[0.25,-16.3,0.9]],"clips":[[-9.,"aunt_walk"]]},{"path":[[-3.75,-23.5,-0.4],[0.25,-18.7,-0.4]],"clips":[[-9.,"student_walk"]]}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	# 시장을 두루 보여 주는 영상(2026-12-31 17:47 사용자: 주인공 없이, 천천히, 만든 것을 다). 거리의 사람은 늘 다니는 행인이다
+	"d01":{"clock":49.6,"fov":60.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"glide":true,"take":[[0.,Vector3(-28.2,2.5,.9),Vector3(-14.,2.75,.3)],[5.,Vector3(-23.6,2.0,.75),Vector3(-9.6,2.7,.3)],[10.,Vector3(-19.,1.7,.6),Vector3(-5.,2.65,.3)]]},
+	"d02":{"clock":59.6,"fov":50.,"focus":4.5,"depth":5.,"blur":.035,"glow":.6,"wet":true,"glide":true,"take":[[0.,Vector3(-18.6,1.5,.9),Vector3(-13.6,1.3,-3.6)],[4.,Vector3(-16.4,1.0,.3),Vector3(-13.6,.9,-4.4)],[8.,Vector3(-14.7,.62,-.5),Vector3(-13.5,.95,-6.)]]},
+	"d03":{"clock":49.6,"fov":34.,"focus":2.9,"depth":2.2,"blur":.06,"glow":.7,"wet":true,"glide":true,"take":[[0.,Vector3(-38.6,1.75,-2.0),Vector3(-36.3,1.72,.45)],[7.,Vector3(-33.6,1.75,-1.9),Vector3(-31.0,1.72,.45)]],"cast":[{"path":[[0.,-36.6,.45],[7.,-31.3,.45]],"clips":[[-3.2,"girl_under"]],"own":true,"shade":1,"tint":"85735e","lit":.12}],"lamps":[[Vector3(-32.2,1.9,.9),"f0dcc8",1.2,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5]]},
+	"d04":{"clock":67.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"take":[[0.,Vector3(-6.,1.55,-1.7),Vector3(-1.6,1.75,4.2)],[9.,Vector3(4.6,1.55,-1.7),Vector3(9.,1.75,4.2)]]},
+	"d05":{"clock":76.6,"fov":56.,"focus":4.5,"depth":6.,"blur":.03,"glow":.5,"wet":true,"glide":true,"take":[[0.,Vector3(9.4,1.55,2.4),Vector3(13.6,1.75,-3.4)],[9.,Vector3(20.,1.55,2.4),Vector3(24.4,1.75,-3.4)]]},
+	"d06":{"clock":85.6,"fov":56.,"focus":3.6,"depth":3.6,"blur":.04,"glow":.4,"wet":true,"inside":true,"glide":true,"take":[[0.,Vector3(-27.0,1.6,4.7),Vector3(-26.4,1.5,9.)],[5.,Vector3(-27.45,1.6,6.6),Vector3(-25.4,1.4,9.4)],[9.,Vector3(-27.4,1.6,8.0),Vector3(-24.4,1.35,7.4)]]},
+	"d07":{"clock":94.6,"thin":.26,"fov":50.,"focus":1.6,"depth":1.1,"blur":.08,"glow":.22,"inside":true,"take":[[0.,Vector3(-25.8,1.5,4.62),Vector3(-24.75,1.38,5.7)],[5.,Vector3(-25.6,1.5,4.6),Vector3(-24.65,1.38,5.7)]],"lamps":[[Vector3(-25.5,1.75,4.75),"ffd0a0",.18,1.8],[Vector3(-24.3,1.2,6.4),"ff7a30",.3,1.8]]},
+	"d08":{"clock":99.6,"fov":62.,"focus":3.2,"depth":5.,"blur":.03,"glow":.4,"inside":true,"stairs":true,"bare":true,"take":[[0.,Vector3.ZERO,Vector3.ZERO],[3.6,Vector3.ZERO,Vector3.ZERO]]},
+	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
+	"d09":{"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[17.,25.],"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.5,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.4,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.6,-2.)],[9.,Vector3(-24.4,3.2,.6),Vector3(-16.,1.6,-.2)],[10.8,Vector3(-20.,1.5,.4),Vector3(-10.,.85,.4)],[17.,Vector3(-1.4,1.35,.4),Vector3(8.6,.75,.4)],[19.5,Vector3(5.6,2.6,.4),Vector3(16.,2.4,.4)],[22.,Vector3(11.,5.0,.4),Vector3(22.,4.0,.4)],[26.,Vector3(17.5,5.6,.4),Vector3(29.,4.3,.4)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
 	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[],"lamps":[[Vector3(-41.2,1.5,.9),"ffc288",.75,2.9],[Vector3(-39.2,1.9,-2.2),"8fb4f0",1.3,3.4],[Vector3(-37.9,2.3,-1.7),"ffb878",1.2,3.2]]},
@@ -58,6 +69,14 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 	if cut.has("stairs"):
 		climb(town,t)
 		return
+	if cut.get("glide",false):      # 흔들림 없이 미끄러지는 카메라. 매듭 사이는 둥글게, 양 끝은 천천히
+		var film: GDScript = load("res://pixel/Film.gd")
+		var m := maxi(k-1,0)
+		var n := mini(k+2,take.size()-1)
+		var tape_: RefCounted = film.new()
+		town.eye.position = tape_.spline(take[m][1],take[k][1],take[k+1][1],take[n][1],take[m][0],take[k][0],take[k+1][0],take[n][0],t)
+		town.eye.look_at(tape_.spline(take[m][2],take[k][2],take[k+1][2],take[n][2],take[m][0],take[k][0],take[k+1][0],take[n][0],t))
+		return
 	if cut.get("pov",false):      # 걷는 눈: 매듭을 둥글게 잇고 걸음마다 조금 오르내린다
 		var tape: RefCounted = load("res://pixel/Film.gd").new()
 		tape.lens = cut.fov
@@ -87,7 +106,7 @@ func climb(town: Control,t: float) -> void:
 	lift += .012*sin(TAU*(p-.1))*on
 	town.eye.position = at
 	town.eye.basis = Basis.looking_at(Vector3(sin(turn)*cos(lift),sin(lift),cos(turn)*cos(lift)))*Basis(Vector3.BACK,.009*sin(PI*q)*on)
-	rail(town,at,q,t)
+	if not now_.get("bare",false): rail(town,at,q,t)
 
 # 난간을 짚는 오른손. 두 단에 한 번 앞을 새로 쥐고, 쥔 동안에는 그 자리에 있어 몸이 손을 지나간다
 var mitt: MeshInstance3D
