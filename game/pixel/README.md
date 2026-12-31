@@ -196,5 +196,6 @@
 - 가장 잘 보이는 자리는 `Film.gd` 의 `folk_photo`: `--film 폴더 folk_photo 0 226 2 --train=3.2 --folk-scene --fixed-fps 30`.
 - 바깥을 고치기 전에 본편을 같은 자리에서 먼저 찍어 본다: 도트 자리 (X,Y,Z) 는 본편의 x = X·.9285+Z·.3714+278.6, y = Y+3.28, z = −X·.3714+Z·.9285−78 이고, `game/tests/Shots.gd` 의 목록에 적어 `--near 45 --big .3 --size 640x360 --plain-detail --old-look` 로 켠다(클라우드에서 한 장까지 7분쯤).
 - **옆으로 새는 비**: `Reel.gd` 의 `ALLEY` 한 줄(골목의 서쪽·동쪽 x, 지붕이 시작되는 z, 젖는 깊이)이 `wet.gdshader` 의 `leak` 과 `Squall.gd` 의 `gap` 에 함께 간다. 바닥은 돌 틈부터 젖고 끝은 방울 자국으로 흩어지며, 가는 물길이 배수구로 흐른다. 처마에서 넘치는 물줄기는 `SPOUTS`(x, z 를 훑을 처음과 끝, 물의 양). 컷은 `leak`.
+- **어귀의 젖은 바닥**: `wet.gdshader` 의 `mouth`(지붕이 시작되는 x, 깊이, 양쪽 끝 z). 얼룩, 튄 자국, 신발 자국(`prints()`)이 안으로 갈수록 마른다. 값은 `Reel.gd` 의 `MOUTH`, 볼 때는 `door` 컷. `kin` 은 지붕 밖 돌을 안쪽 돌과 같은 밝기로 맞춘다.
 - **우산의 물**: `Brolly.gd` 의 우산이면 배우든 행인이든 가까운 여덟 개에 저절로 입힌다(`wear()`). 천의 모양 식은 `rain.gdshader` 의 `cloth()` 와 `Brolly.gd` 의 `canopy()` 가 같아야 한다. 컷은 `brolly`.
 - 컷마다 `"wind":Vector4(…)` 를 적으면 바람이 바뀐다.

@@ -58,6 +58,8 @@ const CUTS := {
 	"brolly":{"clock":49.6,"fov":36.,"focus":2.05,"depth":1.5,"blur":.05,"glow":.6,"wet":true,"wind":Vector4(.88,-.475,3.8,.75),"take":[[0.,Vector3(-34.9,1.72,2.15),Vector3(-34.8,1.90,0.)],[5.,Vector3(-38.75,1.96,2.1),Vector3(-39.15,1.86,0.)]],
 		"cast":[{"path":[[0.,-34.6,0.],[6.,-39.7,0.]],"clips":[[-9.,"aunt_walk"]],"as":["student","ym_mess",0,["",-1]],"brolly":0,"um":"7d2f34"}],
 		"lamps":[[Vector3(-33.6,2.7,-1.6),"ffbe84",1.9,3.8],[Vector3(-36.6,2.8,-1.7),"ffc890",1.9,3.8],[Vector3(-39.6,2.8,-1.6),"ffbe84",1.8,3.8],[Vector3(-36.8,3.4,2.4),"8fb0ea",1.0,4.6]]},
+	# 서쪽 어귀의 젖어 드는 바닥
+	"door":{"clock":49.6,"fov":46.,"focus":7.,"depth":9.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-37.4,2.6,.9),Vector3(-26.5,.7,.4)],[4.,Vector3(-32.4,1.6,1.3),Vector3(-26.6,.1,-.3)]]},
 	"leak":{"clock":49.6,"rain":1.3,"wind":Vector4(.5,.866,4.6,.75),"fov":46.,"focus":4.6,"depth":6.,"blur":.022,"glow":.6,"wet":true,"take":[[0.,Vector3(-18.2,.95,1.9),Vector3(-12.9,.75,-4.6)],[5.,Vector3(-15.2,.42,-.1),Vector3(-12.2,.62,-4.9)]],"cast":[],
 		"lamps":[[Vector3(-13.4,2.9,-6.6),"9fbcf0",2.6,6.5],[Vector3(-11.0,2.7,-5.6),"ffbe7c",1.3,3.4],[Vector3(-16.6,2.2,-2.6),"ffb068",1.2,3.6],[Vector3(-9.6,2.2,-2.7),"ffa858",1.1,3.6]]},
 	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-28.7,1.2,.4),Vector3(-19.9,5.0,.4)],[2.4,Vector3(-26.1,2.1,.4),Vector3(-15.,4.5,.4)]],"cast":[]},
@@ -278,6 +280,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 # 비: 빗줄기 세 겹, 바닥과 우산에서 튀는 물, 처마 물, 땅에 깔린 물안개. 어귀의 불빛과 그 컷의 등에 비친다
 const GLOWS := [[Vector3(-27.,3.6,.5),"ffc890",2.6,9.],[Vector3(-28.6,1.6,3.0),"ff6a38",.8,4.],[Vector3(-28.4,2.4,-2.6),"ffb060",.9,4.],[Vector3(-33.5,2.6,-3.9),"ffc070",.7,4.]]
 const ALLEY := Vector4(-15.9,-10.2,-3.3,2.9)      # 시장 안 왼쪽 골목: 비가 새어 드는 자리(wet.gdshader 의 leak)
+const MOUTH := Vector4(-28.95,4.2,-3.3,4.1)      # 서쪽 어귀: 지붕이 시작되는 x, 젖어 드는 깊이, 길의 양쪽 끝 z
 const SPOUTS := [[-15.35,-9.,-3.,.75],[-11.55,-9.,-3.,1.],[-10.75,-9.,-3.,.35],[-14.7,-9.,-3.,.25]]      # 그 골목의 처마에서 넘치는 물
 var squall: Node3D
 var pouring := 1.      # 단면에서 지붕이 닫히는 동안 비가 옅게 시작한다
@@ -286,6 +289,7 @@ func pour(town: Control,cut: Dictionary) -> void:
 		if node is MultiMeshInstance3D and node.material_override in town.threads and node.material_override.get_shader_parameter("kind")!=0: node.hide()
 	for mat: ShaderMaterial in town.skins.values()+town.extra: if mat.shader.resource_path.ends_with("wet.gdshader"):
 		mat.set_shader_parameter("rainy",1. if cut.get("wet",false) else 0.)
+		mat.set_shader_parameter("mouth",MOUTH if cut.get("wet",false) else Vector4.ZERO)
 		mat.set_shader_parameter("leak",ALLEY if cut.get("wet",false) else Vector4.ZERO)
 	if squall: squall.clear()
 	if not cut.get("wet",false) or cut.get("norain",false): return
@@ -294,7 +298,7 @@ func pour(town: Control,cut: Dictionary) -> void:
 		town.stage.add_child(squall)
 		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		squall.survey(Rect2(-62,-18,122,36),[[Rect2(-29.4,-3.4,86.,7.7),7.],[Rect2(-30.1,4.1,6.9,9.),7.2],[Rect2(-16.7,4.1,5.2,7.6),6.],[Rect2(27.1,4.1,4.2,7.6),6.]])      # 상점가의 유리 지붕과 라멘집 지붕(2층 방 안에 비가 들지 않게)
-	squall.pour({"lamps":GLOWS+cut.get("lamps",[]).map(func(k: Array) -> Array: return [k[0],k[1],k[2]*cut.get("dim",1.),k[3]]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]} if not cut.get("dry",false) else {"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"wind":cut.get("wind",Vector4(.25,.97,3.4,.8)),"spouts":SPOUTS})
+	squall.pour({"lamps":GLOWS+cut.get("lamps",[]).map(func(k: Array) -> Array: return [k[0],k[1],k[2]*cut.get("dim",1.),k[3]]),"focus":cut.focus,"blur":cut.blur,"gain":cut.get("rain",1.),"wind":cut.get("wind",Vector4(.55,.835,3.4,.8)),"spouts":SPOUTS,"mouth":MOUTH,"gap":[ALLEY.x,ALLEY.y,-9.,-3.]} if not cut.get("dry",false) else {"lamps":GLOWS+cut.get("lamps",[]),"focus":cut.focus,"blur":cut.blur,"wind":cut.get("wind",Vector4(.55,.835,3.4,.8)),"spouts":SPOUTS})
 
 # 비가 개며 해가 드는 정도(0 비, 1 노을). 하늘, 해, 안개, 빗줄기가 한 컷 안에서 함께 바뀐다
 func brighten(town: Control,u: float) -> void:
