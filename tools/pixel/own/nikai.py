@@ -216,6 +216,9 @@ def pattern(kind, X):      # 행인의 무늬(passers.py)를 윗옷에. low 가 
 def outfit(names, c, X):      # 행인의 장마철 옷을 덧입힌다
     import passers
     for n in names.split(): (getattr(passers, n) if n in ("vest", "ribbon", "bust") else passers.loose(.03, .006, .0))(c, X)
+def curls(c, X):      # 동네 어머니의 짧은 볶은 머리. 회색 쪽머리는 멀리서 털모자로 보였다
+    from passers import perm
+    perm(c, X)
 def rain(kind="", wear="", **k): return dict(sleeve="short", low="pants", **({"print": functools.partial(pattern, kind)} if kind else {}), **({"wear": functools.partial(outfit, wear)} if wear else {}), **k)
 
 
@@ -223,7 +226,7 @@ def rain(kind="", wear="", **k): return dict(sleeve="short", low="pants", **({"p
 CAST = {
     "mu_waiter": dict(colors=C("d6a27c", "1e1a1c", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="e6dcc8", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="short", tall=1.02, seed=3090),
     "mu_captain": dict(colors=C("c08a64", "b4aeaa", "2f5478", "4a4a50", "2a2424", top2="e4dcc4", **THING), top="camp", hair="buzz", old=1, beard=1, fat=1.10, belly=.03, seed=3061, **rain("leaf")),
-    "mu_wife": dict(colors=C("dba884", "6a5c56", "e6dcc8", "4a4450", "3a2c2a", top2="9a4a50", **THING), top="tee", hair="bun", fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062, **rain("stripe")),
+    "mu_wife": dict(colors=C("dba884", "5a4a46", "e6dcc8", "4a4450", "3a2c2a", top2="9a4a50", **THING), top="tee", mane=curls, fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062, **rain("stripe")),
     "mu_clerk": dict(colors=C("deab88", "221c20", "eeece4", "343a48", "221c20", top2="8fa6bc", **THING), top="shirt", hair="side", glasses="2a262c", seed=3063, **rain("pin")),
     "mu_nurse": dict(colors=C("e6b596", "3a2822", "7fb0a4", "3a3c48", "3a2e2e", top2="f0ead8", **THING), top="tee", hair="bun", fem=True, tall=.94, seed=3064, **rain("dots")),
     "mu_painter": dict(colors=C("cc9470", "2a2428", "8c8a80", "5a5648", "4a3e34", hat="d8d0bc", top2="c8c0a8", **THING), top="tee", hat="towel", hair="short", fat=1.05, seed=3065, **rain("yoke")),
