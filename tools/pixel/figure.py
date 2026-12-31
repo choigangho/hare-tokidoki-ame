@@ -8,7 +8,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_maid_carry".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_worker_noodle mu_maid_carry".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -152,7 +152,7 @@ def body(yaw, t, who, pose):
     ct, st = math.cos(twist), math.sin(twist); out = lambda x, y, z: V(x * ct + z * st, y, -x * st + z * ct); fore = out(0, 0, 1)
     over = who.get("over"); coat = over in ("coat", "jacket"); top = "over" if coat else "top"; low = who["low"]
     sw = (.180 if not fem else .150) * (.5 + .5 * fat); neck = chest + V(0, .075 * k, .01 + .02 * math.sin(lean)); nod = p.get("nod", 0.); look = p.get("look", 0.) + twist
-    chin = neck + V(0, .02, .012) + V(math.sin(look), 0, math.cos(look)) * (.03 * max(0, nod) + .012)
+    chin = neck + V(0, .02 if "nagi" not in who else .010, .012) + V(math.sin(look), 0, math.cos(look)) * (.03 * max(0, nod) + .012)
     big = who.get("head", 1.); crown = chin + V(math.sin(look) * math.sin(nod) * .22 + p.get("tilt", 0) * .22, .226 * math.cos(nod * .8), math.cos(look) * math.sin(nod) * .22) * big
     cl, sl = math.cos(look), math.sin(look); upn = unit(crown - chin); fwd = unit(V(sl, 0, cl) - upn * np.dot(V(sl, 0, cl), upn)); right = np.cross(upn, fwd)
     face = lambda x, y, z: chin + (crown - chin) * y + (right * x + fwd * z) * big
@@ -378,7 +378,11 @@ def nagi_face(rgb, own, lum, m, z, c, F, yaw, p, who):
         raw = np.zeros((160, 8)); g = lib(); n_ = g.nagi_curls(raw.ctypes.data_as(ctypes.POINTER(ctypes.c_double))); raw = raw[:n_]; ce, nn, ra, fi = raw[:, :3], raw[:, 3:6], raw[:, 6], raw[:, 7]
         Q = np.stack([x[hair], y[hair], d[hair]], 1); b = (np.linalg.norm(Q[:, None] - ce[None], axis=2) - ra).argmin(1); v = Q - ce[b]; t1 = np.cross(nn[b], [.1, 1, .2]); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn[b], t1); u_, v_ = (v * t1).sum(1), (v * t2).sum(1); l = np.hypot(u_, v_)
         lum[hair] += np.sin(l * min(780, 2 * np.pi / (2.7 * px)) + np.arctan2(u_, v_) + fi[b]) * .16 * np.clip(2.2 - l / ra[b], 0, 1)
-    lum[skin] += .03
+    cheek = skin & (ax > .026) & (ax < .066) & (y < -.012)      # 볼은 잔 얼룩이 지지 않게 고른다
+    a, w = np.where(cheek, lum, 0.), cheek.astype(float)
+    for _ in range(3):
+        for ax_ in (0, 1): a, w = (sum(np.roll(q, o_, ax_) for o_ in (-2, -1, 0, 1, 2)) / 5 for q in (a, w)); a, w = np.where(cheek, a, 0), np.where(cheek, w, 0)
+    lum[cheek] = a[cheek] / np.maximum(w[cheek], 1e-6); lum[skin] += .03
     lum[ink == 3] = (.86 + .14 * np.clip((y + .012) / .020, 0, 1))[ink == 3]; lum[ink == 2] += .1
     rnd = np.random.default_rng(5).random((H, W)); k = np.clip(np.floor(lum * 6.6 + .25 + (rnd - .5) * .38), 0, 7).astype(int); k[(ink == 4) | (ink == 5)] = np.clip(k, 2, 4)[(ink == 4) | (ink == 5)]
     zz = np.where(m >= 0, z, -9.); front = np.zeros((H, W), bool)      # 앞에 겹친 것의 테두리

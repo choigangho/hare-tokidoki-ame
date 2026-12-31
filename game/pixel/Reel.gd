@@ -105,6 +105,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 			shop.hold = 1.
 			shop.gap = 1.
 			shop.spread = 1.
+			shop.set_meta("clear",.09)
 	if cut.has("thin"):      # 김이 렌즈를 덮는 컷은 옅게
 		for shop in town.shops: for node: Node in shop.find_children("*","MeshInstance3D",true,false):
 			var mat: Material = (node as MeshInstance3D).material_override
