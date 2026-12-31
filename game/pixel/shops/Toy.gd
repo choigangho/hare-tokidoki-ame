@@ -571,7 +571,11 @@ func upper_(_node: Node3D) -> void:
 	disc_ = beam(Vector3(-2.6,7.0,5.0),Vector3(.55,F2+.9,-2.1),13.,6.,UP,UP)
 
 # ---- 이 마을을 줄인 모형. 바다에서 산까지 턱을 지어 오른다
+# 영상(--reel)에서는 상 가운데에 진짜 시장을 40분의 1로 줄인 모형이 앉는다(Reel.gd 의 shrink_). 그 자리는 비워 둔다
+const PLOT := Rect2(.08,-3.80,.82,2.34)
+func plot(x: float,z: float,room := 0.) -> bool: return "--reel" in OS.get_cmdline_user_args() and PLOT.grow(room).has_point(Vector2(x,z))
 func ground_at(x: float,z: float) -> float:
+	if plot(BED.position.x+x*BED.size.x,BED.end.y-z*BED.size.y): return 0.
 	# x 0~1 은 서에서 동, z 0~1 은 바다에서 산
 	if z<TUNNEL and absf(x-.5)>.385:      # 양쪽 가장자리로 선로가 지나간다. 그 뒤는 굴
 		return 0.
@@ -661,7 +665,8 @@ func town_(_node: Node3D) -> void:
 	var a := o+Vector3(w*.24,.03,-d*.262)
 	for i in 9:
 		cot(a+Vector3(i*.125,0,.045),.86,i%6,false,true)
-	sheet_("om_tile",a+Vector3(-.07,.13,.12),a+Vector3(1.07,.13,.12),a+Vector3(1.07,.155,.02),a+Vector3(-.07,.155,.02))
+	if "--reel" in OS.get_cmdline_user_args(): slab("om_stone",Vector3(PLOT.get_center().x,F2+DECK,PLOT.get_center().y),Vector3(PLOT.size.x,.036,PLOT.size.y))
+	else: sheet_("om_tile",a+Vector3(-.07,.13,.12),a+Vector3(1.07,.13,.12),a+Vector3(1.07,.155,.02),a+Vector3(-.07,.155,.02))
 	# 배와 등대
 	for k: Array in [[.42,-.22,.5],[1.35,-.30,-.4],[1.95,-.16,.2]]:
 		piece(o+Vector3(k[0],.01,k[1]),k[2],func() -> void:
@@ -679,6 +684,7 @@ func free_(p: Vector3,r: float) -> bool:
 	return true
 
 func cot(p: Vector3,s: float,n: int,red: bool,flat_ := false) -> void:
+	if plot(p.x,p.z,.08): return
 	var w := .155*s
 	var h := (.075 if n%2 else .11)*s
 	var d := .105*s
@@ -698,6 +704,7 @@ func cot(p: Vector3,s: float,n: int,red: bool,flat_ := false) -> void:
 		sheet_("om_house%d"%n,k[0],k[1],k[2],k[0])
 
 func tree_(p: Vector3,s: float) -> void:
+	if plot(p.x,p.z,.03): return
 	var t := "om_tree%d"%([0,1,0,1,2][dice.randi()%5])
 	var e: Vector2 = town.extent(t)*.62*s
 	for k in 2:

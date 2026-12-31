@@ -71,6 +71,9 @@ void vertex() {
 	}
 }
 
+// 셈이 터진 값(무한대, 수가 아닌 것). 견주는 식은 그래픽 번역기가 바꿔 버리기도 하므로 비트로 본다
+bool burst(vec3 v) { uvec3 b = floatBitsToUint(v) & uvec3(0x7f800000u); return b.x == 0x7f800000u || b.y == 0x7f800000u || b.z == 0x7f800000u || max(abs(v.x), max(abs(v.y), abs(v.z))) > 1e4; }
+
 void fragment() {
 	// 점 가운데의 색만 읽고, 고운 화면에서는 점과 점의 경계만 화면 한 점 너비로 잇는다.
 	vec2 q = UV * dots;
@@ -118,10 +121,10 @@ void fragment() {
 	ALBEDO *= m.x;
 	EMISSION = EMISSION * m.x + MURK * m.y * (1. - g * .45);
 	// 옆으로 선 얇은 면의 가장자리에서 셈이 터지면 그 한 점이 초점 흐림에 번져 하얀 공이 된다. 그런 점은 어둡게 둔다
-	if (!(dot(NORMAL, NORMAL) < 4.)) NORMAL = vec3(0., 0., 1.);
-	if (!(dot(LIGHT_VERTEX, LIGHT_VERTEX) < 1e8)) LIGHT_VERTEX = VERTEX;
-	if (!(dot(EMISSION, EMISSION) < 1e4)) EMISSION = vec3(0.);
-	if (!(dot(ALBEDO, ALBEDO) < 1e2)) ALBEDO = vec3(0.);
+	if (burst(NORMAL)) NORMAL = vec3(0., 0., 1.);
+	if (burst(LIGHT_VERTEX)) LIGHT_VERTEX = VERTEX;
+	if (burst(EMISSION)) EMISSION = vec3(0.);
+	if (burst(ALBEDO)) ALBEDO = vec3(0.);
 	ROUGHNESS = 1.;
 }
 
@@ -133,5 +136,6 @@ void light() {
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
 	a = sqrt(clamp(a, 0., 2.5));
 	a = mix(floor(a * 6. + mix(.5, grid4(cell), .7)) / 6., a, fine);
-	if (a >= 0.) DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
+	vec3 lit = a * a * LIGHT_COLOR / PI;
+	if (!burst(lit)) DIFFUSE_LIGHT += lit;
 }

@@ -56,6 +56,9 @@ vec3 tone(ivec2 p, vec4 c, int lod) {
 	return texelFetch(ramp, ivec2(1 + n / 7 * 7 + max(step_, 0), 0), 0).rgb;
 }
 
+// 셈이 터진 값(무한대, 수가 아닌 것). 견주는 식은 그래픽 번역기가 바꿔 버리기도 하므로 비트로 본다
+bool burst(vec3 v) { uvec3 b = floatBitsToUint(v) & uvec3(0x7f800000u); return b.x == 0x7f800000u || b.y == 0x7f800000u || b.z == 0x7f800000u || max(abs(v.x), max(abs(v.y), abs(v.z))) > 1e4; }
+
 void fragment() {
 	vec2 q = UV * canvas;
 	vec2 dx = dFdx(q), dy = dFdy(q);
@@ -93,6 +96,10 @@ void fragment() {
 	float far = clamp((length(VERTEX) - 16.) / reach, 0., 1.);
 	far = mix(floor(far * 8. + grid4(FRAGCOORD.xy)) / 8., far, fine);
 	EMISSION += HAZE * far;
+	if (burst(NORMAL)) NORMAL = vec3(0., 0., 1.);
+	if (burst(LIGHT_VERTEX)) LIGHT_VERTEX = VERTEX;
+	if (burst(EMISSION)) EMISSION = vec3(0.);
+	if (burst(ALBEDO)) ALBEDO = vec3(0.);
 	ROUGHNESS = 1.;
 }
 
@@ -100,5 +107,6 @@ void light() {
 	float face = clamp(dot(NORMAL, LIGHT) * .75 + .25, 0., 1.);
 	float a = sqrt(clamp(face * ATTENUATION, 0., 2.5));
 	a = mix(floor(a * 6. + .5) / 6., a, fine);
-	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
+	vec3 lit = a * a * LIGHT_COLOR / PI;
+	if (!burst(lit)) DIFFUSE_LIGHT += lit;
 }

@@ -130,6 +130,87 @@ static func ease_(k: Array,t: float) -> float:
 	var u: float = (t-k[i][0])/h
 	return k[i][1]*(1.+2.*u)*(1.-u)*(1.-u)+h*m.call(i)*u*(1.-u)*(1.-u)+k[i+1][1]*u*u*(3.-2.*u)+h*m.call(i+1)*u*u*(u-1.)
 
+# 여러 값을 한 줄에 적은 매듭 [때, 값, 값 …]
+static func keys_(k: Array,t: float,n: int) -> float: return ease_(k.map(func(q: Array) -> Array: return [q[0],q[n]]),t)
+
+# 영상 속의 영상. {"cut":찍어 둔 컷, "at":[x,y,z] 한가운데(세계 좌표), "yaw":앞면이 보는 쪽(도, fly 와 같은 식), "tilt":위로 젖힌 도, "size":[너비,높이], "from":그 컷의 몇 초부터, "start":이 컷의 몇 초에 틀기 시작하는지, "still":멈춘 장, "loop":되풀이 길이}
+var screens_ := []
+func hang(town: Control,cut: Dictionary) -> void:
+	for k: Array in screens_: k[0].queue_free()
+	screens_ = []
+	for k: Dictionary in cut.get("screens",[]):
+		var node := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(k.size[0],k.size[1])
+		node.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://pixel/film.gdshader")
+		for title: String in ["bright","turned","tube_","pale"]: if k.has(title) and not k[title] is Array: mat.set_shader_parameter(title,k[title])
+		node.material_override = mat
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.street.add_child(node)
+		var a := deg_to_rad(k.yaw)
+		var b := deg_to_rad(k.get("tilt",0.))
+		node.look_at_from_position(Vector3(k.at[0],k.at[1],k.at[2]),Vector3(k.at[0],k.at[1],k.at[2])-Vector3(cos(a)*cos(b),sin(b),sin(a)*cos(b)))
+		screens_.append([node,mat,k,-1,null])
+func show_(folder: String,t: float,hop: int) -> void:
+	for s: Array in screens_:
+		var k: Dictionary = s[2]
+		var u: float = maxf(t-k.get("start",0.),0.)
+		if k.has("loop"): u = fposmod(u,k.loop)
+		if k.has("still"): u = 0.
+		var n := int((u+k.get("from",0.)+k.get("still",0.))*RATE+.01)
+		n -= n%hop
+		while n>0 and not FileAccess.file_exists("%s/%s_%04d.png"%[folder,k.cut,n]): n -= 1
+		if k.has("pale") and k.pale is Array: s[1].set_shader_parameter("pale",ease_(k.pale,t))
+		if n==s[3]: continue
+		s[3] = n
+		var im := Image.load_from_file("%s/%s_%04d.png"%[folder,k.cut,n])
+		if im==null: continue
+		if s[4]==null: s[4] = ImageTexture.create_from_image(im)
+		else: s[4].update(im)
+		s[1].set_shader_parameter("film",s[4])
+
+# 장난감 가게 2층의 상에 놓이는 시장 모형. 진짜 시장의 모양을 그대로 40분의 1로 줄여 앉히므로, 내려가다 진짜로 바뀌어도 이음새가 없다
+const MINI := 1./40.
+static func small() -> Transform3D: return Transform3D(Basis(Vector3.UP,PI*.5).scaled(Vector3.ONE*MINI),Vector3(-.76,3.79,-4.98))*Transform3D(Basis.IDENTITY,Vector3(42.,0.,-.4))
+var mini_: Node3D
+func shrink_(town: Control) -> void:
+	if mini_: return
+	mini_ = Node3D.new()
+	var to := small()
+	var list := []
+	for node: Node in town.street.find_children("*","MeshInstance3D",true,false):
+		var m := node as MeshInstance3D
+		if m.mesh==null or m in town.cast or town.passers and town.passers.is_ancestor_of(m) or not m.is_visible_in_tree() or m.is_queued_for_deletion(): continue
+		var box: AABB = m.global_transform*m.get_aabb()
+		if box.end.x<-43. or box.position.x>41. or box.position.z<-13. or box.end.z>14. or box.size.x>90. or box.size.z>40.: continue
+		if m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial).shader.resource_path.get_file() in ["steam.gdshader","mote.gdshader","rain.gdshader","sheen.gdshader","passer.gdshader","film.gdshader"]: continue
+		list.append(m)
+	town.street.add_child(mini_)
+	for m: MeshInstance3D in list:
+		var k := MeshInstance3D.new()
+		k.mesh = m.mesh
+		k.material_override = m.material_override
+		for i in m.get_surface_override_material_count(): k.set_surface_override_material(i,m.get_surface_override_material(i))
+		k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		k.layers = 2048
+		mini_.add_child(k)
+		k.global_transform = to*m.global_transform
+		for title: String in ["fold","mist","cell_at"]:
+			var v: Variant = m.get_instance_shader_parameter(title)
+			if v!=null: k.set_instance_shader_parameter(title,v)
+	for i in 13:      # 지붕 밑의 등
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffc890")
+		l.light_energy = .16
+		l.omni_range = .16
+		l.light_cull_mask = 2048
+		l.light_volumetric_fog_energy = 0.
+		mini_.add_child(l)
+		l.global_position = to*Vector3(-27.+i*5.4,3.4,.4)
+	print("모형 조각 ",list.size())
+
 # 카메라 길을 미리 훑어 보일 사람을 모두 올려 둔다. 멀리서만 보이는 사람은 작은 그림으로
 func muster(town: Control,cut: Dictionary,first: int,last: int) -> void:
 	var near_ := {}
@@ -175,6 +256,7 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 		while j<z.size()-2 and t>z[j+1][0]: j += 1
 		town.eye.fov = lerpf(z[j][1],z[j+1][1],smoothstep(z[j][0],z[j+1][0],t))
 	if mitt: mitt.visible = false
+	if cut.has("near"): town.eye.near = ease_(cut.near,t)
 	if cut.has("stairs"):
 		climb(town,t)
 		return
@@ -185,6 +267,7 @@ func aim(town: Control,cut: Dictionary,t: float) -> void:
 		var tape_: RefCounted = film.new()
 		town.eye.position = tape_.spline(take[m][1],take[k][1],take[k+1][1],take[n][1],take[m][0],take[k][0],take[k+1][0],take[n][0],t)
 		town.eye.look_at(tape_.spline(take[m][2],take[k][2],take[k+1][2],take[n][2],take[m][0],take[k][0],take[k+1][0],take[n][0],t))
+		if cut.has("roll"): town.eye.rotate_object_local(Vector3.FORWARD,deg_to_rad(ease_(cut.roll,t)))
 		return
 	if cut.get("pov",false):      # 걷는 눈: 매듭을 둥글게 잇고 걸음마다 조금 오르내린다
 		var tape: RefCounted = load("res://pixel/Film.gd").new()
@@ -395,6 +478,11 @@ func fall(town: Control,t: float) -> void:
 	shades.sort_custom(func(a: Node3D,b: Node3D) -> bool: return a.global_position.distance_squared_to(town.eye.position)<b.global_position.distance_squared_to(town.eye.position))
 	shades = shades.slice(0,8)
 	if now_.get("wet",false): for node: Node3D in shades: squall.wear(node)
+	for node: Node3D in squall.caps:      # 우산에 튀는 물은 방울이 한 점보다 작아지는 먼 데서 하얗게 뭉친다. 지붕이 걷힌 동안은 비가 없으니 끈다
+		if not is_instance_valid(node): continue
+		var far_ := node.global_position.distance_to(town.eye.position)
+		node.visible = pouring>.5 and far_<17.
+		node.material_override.set_shader_parameter("gain",smoothstep(17.,5.,far_))
 	squall.tick(t+20.,shades.map(func(node: Node3D) -> Vector3: return node.global_transform*Vector3(0,.74,0)))
 
 # 발밑의 옅은 그늘. 없으면 젖은 바닥에서 사람이 떠 보인다
@@ -584,7 +672,7 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	if cut.has("yard"): RenderingServer.global_shader_parameter_set("px_yard",cut.yard+Vector4(0.,1.,0.,1.)*9.*smoothstep(5.4,12.,h))      # 다시 닫힐 때는 거리 쪽도 함께 올라온다
 	pouring = smoothstep(8.5,12.,h)
 	if squall: squall.visible = h>8.5
-	if cut.has("drone"): town.eye.near = 1.6 if town.eye.position.y>3.6 and town.eye.position.x<-33. else .06      # 전깃줄이 렌즈 바로 앞을 스치지 않게
+	if cut.has("drone") and not cut.has("near"): town.eye.near = 1.6 if town.eye.position.y>3.6 and town.eye.position.x<-33. else .06      # 전깃줄이 렌즈 바로 앞을 스치지 않게
 	if cut.has("drone"): for shop in town.shops: for node in shop.cloths: if "guest" in node: node.guest = town.eye.position-town.eye.basis.z*.28 if town.eye.position.y<2.5 else Vector3(0,50,0)      # 손 없이 천만 밀린다
 	for node: Node3D in hung_: node.visible = h>7.
 	for l: OmniLight3D in bulbs_: l.light_energy = 1.7*smoothstep(11.5,8.,h)
@@ -623,6 +711,21 @@ func flown(town: Control,cut: Dictionary) -> Dictionary:      # fly 를 take 로
 		k[1] *= cut.pace
 	return out
 
+var flash_: OmniLight3D
+var wide_ := 0
+func coarse(town: Control,wide: int) -> void:
+	if wide==wide_: return
+	wide_ = wide
+	var fine_ := wide==0
+	town.grain(fine_)
+	if not fine_:
+		var dots := Vector2i(wide,wide*9/16)
+		town.world.size = dots
+		town.below.size = dots
+		town.last.set_shader_parameter("dots",Vector2(dots))
+		for mat: ShaderMaterial in town.skins.values()+town.threads+town.extra: mat.set_shader_parameter("fine",1.)
+		town.last.set_shader_parameter("dither",.022)
+
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
@@ -638,8 +741,14 @@ func play(town: Control,args: PackedStringArray) -> void:
 		now_ = cut
 		lens(town,cut)
 		dress(town,cut)
+		hang(town,cut)
+		coarse(town,0)
+		if flash_: flash_.light_energy = 0.
+		if cut.has("mini"): shrink_(town)
+		if mini_: mini_.visible = cut.has("mini")
 		if cut.has("slice"):
 			slicing(town)
+			town.mood.tonemap_exposure = 1.
 			RenderingServer.global_shader_parameter_set("px_yard",cut.get("yard",Vector4(-999.,99.,-999.,99.)))
 			town.peek = cut.get("peek",16.)
 			for shop in town.shops:
@@ -668,7 +777,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		if cut.has("crowd") and town.passers:      # 저절로 걸어 다니는 행인. 눈과 화각을 안 적으면 컷의 첫 자리로 고른다(Passers.gd 의 crowd)
 			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
 			how.merge(cut.crowd,true)
-			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5)
+			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5+float(how.get("lead",0.)))      # lead: 앞 컷에서 그만큼 걸은 뒤의 같은 사람들
 			if cut.has("free"):      # 카메라 앞을 막을 자리에서 시작하는 행인은 뺀다. 나눠 찍을 때는 자리가 달라지니 한 번에 찍을 것
 				for f in town.passers.folk.duplicate(): if cut.free.has_point(f.at): town.passers.drop(f)
 		# 문과 방, 사람이 자리를 잡게 앞의 한 걸음 반을 그리지 않고 흘린다
@@ -692,6 +801,30 @@ func play(town: Control,args: PackedStringArray) -> void:
 				for f in town.passers.folk: if f.at.x>go[2] and f.at.x<go[3] and absf(f.at.y)<4. and not guests.any(func(g: Array) -> bool: return g[0]==f): f.at.y = move_toward(f.at.y,go[4],(go[5] if go.size()>5 else 1.1)/RATE)
 			if cut.has("slice"): slice_(town,cut,t)
 			fall(town,world)
+			show_(args[k+1],i/RATE,hop)
+			if cut.has("lens"):      # 초점: [때, 거리, 깊이, 흐림]
+				var a: CameraAttributesPractical = town.eye.attributes
+				var focus := keys_(cut.lens,i/RATE,1)
+				var deep := keys_(cut.lens,i/RATE,2)
+				a.dof_blur_far_distance = focus+deep*.5
+				a.dof_blur_far_transition = deep*1.5
+				a.dof_blur_near_distance = maxf(focus-deep*.5,.002)
+				a.dof_blur_near_transition = deep*.5
+				a.dof_blur_amount = keys_(cut.lens,i/RATE,3)
+			if cut.has("expose"): town.mood.tonemap_exposure = ease_(cut.expose,i/RATE)
+			if cut.has("grain"):      # 도트의 굵기: [때, 가로 점 수]. 0 이면 고운 화면
+				var wide := 0
+				for g: Array in cut.grain: if i/RATE>=g[0]: wide = int(g[1])
+				coarse(town,wide)
+			if cut.has("flash"):      # 플래시 [때, x, y, z, 세기]
+				if flash_==null:
+					flash_ = OmniLight3D.new()
+					flash_.omni_range = 9.
+					flash_.light_volumetric_fog_energy = 0.
+					town.street.add_child(flash_)
+				flash_.position = Vector3(cut.flash[1],cut.flash[2],cut.flash[3])
+				var since: float = i/RATE-cut.flash[0]
+				flash_.light_energy = cut.flash[4]*exp(-since*5.) if since>=0. else 0.
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
