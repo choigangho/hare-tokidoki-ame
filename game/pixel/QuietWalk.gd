@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-112.,-77.,61.5,44.)
+const AREA := Rect2(-136.,-77.,85.5,44.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -15,6 +15,7 @@ const Vacant := preload("res://pixel/QuietVacant.gd")
 const Boat := preload("res://pixel/QuietBoat.gd")
 const Radio := preload("res://pixel/QuietRadio.gd")
 const Print := preload("res://pixel/QuietPrint.gd")
+const Dye := preload("res://pixel/QuietDye.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -59,6 +60,7 @@ func height(p: Vector3) -> float:
 func floor_(x: float,z: float) -> float:
 	var inn := clinic_(x,z)
 	if not is_nan(inn): return inn
+	if x<midway.W: return dye_(x,z)
 	if z>-60.76: return koshi_(x,z)
 	if x<-92.: return west_(x,z)
 	if x>midway.E: return NAN
@@ -192,3 +194,11 @@ func shore_(x: float,z: float) -> float:
 	if r.x>-.4 and r.x<14.2 and r.y>-1.7 and r.y<4.8: return edge_(Radio.walk_y(r.x,r.y,x),x,z)
 	return NAN
 func edge_(y: float,x: float,z: float) -> float: return y if y>-1000. or z>midway.sea(x)-.10 else NAN      # 난간이 있는 데는 구운 자리표대로
+
+# 서쪽 끝 염색집의 마당과 작업장. 꺾인 길은 구운 자리표를 그대로 쓴다
+func dye_(x: float,z: float) -> float:
+	var p := Dye.in_(x,z)
+	if p.x>-.3 and p.x<8.2 and p.y>-6.9 and p.y<6.6:
+		var y := Dye.walk_y(p.x,p.y,x)
+		if y>-1000.: return y
+	return NAN

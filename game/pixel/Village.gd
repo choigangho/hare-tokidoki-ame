@@ -64,7 +64,7 @@ func build(owner_in: Control) -> void:
 	if FileAccess.file_exists("res://pixel/art/frames/southwest.bin") and "--no-frames" not in OS.get_cmdline_user_args(): list = list.filter(func(h: Dictionary) -> bool: return h.id!="B2432")      # 본편은 20 m 높이라 뼈대 쪽이 맞다
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
-		if town.quiet and spec.id in ["B2393","B2394","B2383.2","B2395","B2363","B2360","B2364","B2365","B2361"]: continue      # 네거리 모퉁이의 의원(QuietClinic.gd), 골목의 집들(QuietKoshi.gd, QuietRow.gd), 가정집 서쪽의 두 집(QuietVacant.gd, QuietBoat.gd)
+		if town.quiet and spec.id in ["B2393","B2394","B2383.2","B2395","B2363","B2360","B2364","B2365","B2361","B2356"]: continue      # 네거리 모퉁이의 의원(QuietClinic.gd), 골목의 집들(QuietKoshi.gd, QuietRow.gd), 가정집 서쪽의 두 집(QuietVacant.gd, QuietBoat.gd)
 		home(spec)
 	trees()
 	gear()
@@ -163,7 +163,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip() if town.quiet else [])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip()+load("res://pixel/QuietDye.gd").holes() if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:
@@ -346,6 +346,7 @@ func put(title: String,at: Vector2,n: Vector2,y: float,x: Vector3,high: float) -
 # --- 나무 -----------------------------------------------------------------
 
 func trees() -> void:
+	var dye: GDScript = load("res://pixel/QuietDye.gd")
 	const ART := ["vg_tree0","vg_tree1","vg_bush","vg_bamboo"]
 	var piles := {}
 	for k: Array in JSON.parse_string(FileAccess.get_file_as_string("res://pixel/art/village_trees.json")):
@@ -353,7 +354,7 @@ func trees() -> void:
 		var key := Vector3i(int(k[0]),floori(k[1]/60.),floori(k[3]/60.))
 		if key not in piles:
 			piles[key] = []
-		if not Midway.inside(Vector3(k[1],k[2],k[3])) and not Midway.blocks(k[1],k[3],2.3): piles[key].append(k)
+		if not Midway.inside(Vector3(k[1],k[2],k[3])) and not Midway.blocks(k[1],k[3],2.3) and not (town.quiet and dye.covers(k[1],k[3])): piles[key].append(k)
 	for key: Vector3i in piles:
 		var title: String = ART[key.x]
 		town.skin(title,"tree").set_shader_parameter("reach",reach)

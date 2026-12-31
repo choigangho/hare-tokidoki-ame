@@ -84,7 +84,7 @@ static func carve(v: PackedVector3Array,index: PackedInt32Array,more_ := []) -> 
 
 static func _outside(ring: Array,q: Array) -> Array:
 	var out := []
-	for side: Plane in [Plane(Vector3.LEFT,-q[0]),Plane(Vector3.RIGHT,q[1]),Plane(Vector3.FORWARD,-q[2]),Plane(Vector3.BACK,q[3])]:
+	for side: Plane in (q[4] if q.size()>4 else [Plane(Vector3.LEFT,-q[0]),Plane(Vector3.RIGHT,q[1]),Plane(Vector3.FORWARD,-q[2]),Plane(Vector3.BACK,q[3])]):      # 다섯째가 있으면 비스듬한 볼록 조각(QuietDye.gd 의 holes)
 		var far := _half(ring,side,1.)
 		if far.size()>2: out.append(far)
 		ring = _half(ring,side,-1.)
@@ -108,7 +108,7 @@ static func trim(lines: Array,yard := false) -> Array:
 	for line: Array in lines:
 		var now := []
 		for p: Array in line:
-			if (yard and p[0]>-60.6 and p[0]<-55.9 and p[2]>-60.5 and p[2]<-33.4) or (yard and p[0]>STOKE[0] and p[0]<-86. and p[2]>-71.2 and p[2]<STOKE[3]) or p[0]>W and p[0]<E and p[2]>-76. and p[2]<(-68. if p[0]<-88.5 or p[0]>-86. else -70.4):
+			if (yard and p[0]>-115.2 and p[0]<-114.2 and p[2]>-71.5 and p[2]<-69.9) or (yard and p[0]>-60.6 and p[0]<-55.9 and p[2]>-60.5 and p[2]<-33.4) or (yard and p[0]>STOKE[0] and p[0]<-86. and p[2]>-71.2 and p[2]<STOKE[3]) or p[0]>W and p[0]<E and p[2]>-76. and p[2]<(-68. if p[0]<-88.5 or p[0]>-86. else -70.4):
 				if now.size()>1: out.append(now)
 				now = []
 			else: now.append(p)
