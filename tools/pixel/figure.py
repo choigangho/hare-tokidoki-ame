@@ -8,7 +8,7 @@ from people import V, bend
 
 HERE = Path(__file__).parent
 SCALE = 2.
-FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_maid_carry".split(), *"nagi_under nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
+FINE = {*"mu_captain_broth mu_wife_chat mu_clerk_noodle mu_nurse_noodle mu_painter_broth mu_boy_noodle mu_girl_laugh mu_teacher_gaze mu_driver_noodle mu_guest_gaze mu_student_dig mu_maid_carry".split(), *"nagi_under nagi_stop nagi_folded nagi_gaze coat_walk girl_under girl_folded girl_walk suit_idle suit_walk aunt_walk student_walk grandpa_walk worker_walk".split(), *"suit_eat grandpa_sit girl_eat worker_drink student_talk aunt_talk chef_toss chef_pluck mate_wipe mate_note mate_pin mate_bow coat_listen reader_page mt_suit_in mt_suit_out mt_girl_in mt_girl_out mt_grandpa_in mt_grandpa_out mt_worker_in mt_worker_out mt_student_meet mt_aunt_meet mt_mate_meet mt_wokker_toss".split()}      # 곱게 찍을 동작. draw.py 가 people.CLIPS 와 own/ 의 동작 가운데 여기 든 것만 이 파일로 찍는다(그림 메모리가 두 배라 다 넣지 않는다)
 _lib = None
 
 
@@ -49,10 +49,11 @@ class Clay:
         for i in range(len(pts) - 1): self.rod(pts[i], pts[i + 1], rs[i], rs[i + 1], m, k if i else w.get("k0", k), **{q: v for q, v in w.items() if q != "k0"})
 
 
-def hand(c, wrist, u, inward, curl, sx, m="skin", big=1.):
+def hand(c, wrist, u, inward, curl, sx, m="skin", big=1., thumb=None):
     """손바닥, 마디가 둘인 네 손가락, 엄지. inward 는 손바닥이 보는 쪽"""
     n = unit(inward - u * np.dot(inward, u)); w = np.cross(u, n) * sx      # w 는 엄지 쪽
-    if w[2] < 0 and abs(w[2]) > .3: w = -w
+    if thumb is not None: w = w if np.dot(w, thumb) > 0 else -w      # 엄지가 갈 쪽을 정해 주면 걸음마다 뒤집히지 않는다
+    elif w[2] < 0 and abs(w[2]) > .3: w = -w
     s = .0125 * big; c.part()
     c.rod(wrist - u * .02, wrist + u * .012, .0195 * big, .0195 * big, m, 0)
     c.rod(wrist + u * .015 + w * .008, wrist + u * .062 * big + w * .016, .021 * big, .017 * big, m, .02, flat=(n, .62)); c.rod(wrist + u * .015 - w * .008, wrist + u * .058 * big - w * .017, .020 * big, .016 * big, m, .02, flat=(n, .62))
@@ -265,6 +266,9 @@ def body(yaw, t, who, pose):
     hands = p.get("hands", ((-.23, .78 * k, .05), (.23, .78 * k, .05))); roll = who.get("sleeve") == "roll"; short = who.get("sleeve") == "short"; ends = []; hold = p.get("hold", []); grip = p.get("grip", ()); hand_at = len(c.p)
     for i, sx in enumerate((-1, 1)):
         sh = chest + out(sx * sw * .90, -.028, 0) + V(0, p.get("shrug", 0), 0); pole = V(*p["bends"][i]) if p.get("bends") and p["bends"][i] else V(sx * .55, -.6, -.55) if "pole" not in p else V(sx * p["pole"][0], *p["pole"][1:]); el, hd = bend(sh, V(*hands[i]), .285 * k, .25 * k, pole)
+        arm = (p.get("arms") or {}).get(i)
+        if arm:      # 걷는 팔: 손 자리가 아니라 어깨와 팔꿈치의 각으로. (어깨 각, 팔꿈치 굽힘, 벌림)
+            g = lambda a, o: unit(out(sx * o, -math.cos(a), math.sin(a))); el = sh + g(arm[0], arm[2]) * .285 * k; hd = el + g(arm[0] + arm[1], arm[2] * .35) * .25 * k
         ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
             m = sh + (el - sh) * .66; c.loft(m, sh, [(0, ru * 1.20, ru * 1.20), (.10, ru * 1.17, ru * 1.17), (.6, ru * 1.10, ru * 1.10), (1, ru * 1.02, ru * 1.02)], fore if abs(v[2]) < .8 else V(0, 1, 0), top, amp=.004, freq=5, seed=11 + i + seed); c.rod(sh, sh + v * .02, ru * 1.03, ru * 1.03, top, .02)      # 소매 끝은 둥글게 오므라들지 않고 반듯하게 잘린다
@@ -283,7 +287,10 @@ def body(yaw, t, who, pose):
             q = hd - u * .030; R_ = across(u, V(sx, 0, .3))[2]; c.part("strap"); c.loft(q - u * .0085, q + u * .0085, [(0, .0262, .0262), (.5, .0268, .0268), (1, .0258, .0258)], R_, "strap", up=u); c.part("dial"); c.rod(q + R_ * .0245, q + R_ * .0300, .0158, .0150, "wire", flat=(R_, .5)); c.part("dial"); c.rod(q + R_ * .0290, q + R_ * .0325, .0120, .0120, "dial", flat=(R_, .4))
         inward = V(-sx, -.15, .10) if abs(u[1]) > .55 else (V(-sx * .35, -1, 0) if hd[1] < .95 or not hold else V(-sx * .9, -.35, 0))
         curl = 1.15 if (hold and (i == 1 or len(hold) > 1)) or i in grip else .42
-        hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14); ends.append((hd + u * .045, u))
+        thumb = None
+        if arm: inward = out(-sx, 0, -.38); curl = max(curl, .62); thumb = fore
+        elif i in grip: inward = out(-sx, .1, .25); thumb = V(0, 1, 0)
+        hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14, thumb=thumb); ends.append((hd + u * .045, u))
     # 찍기
     P = np.array(c.p, float); Q = np.array(c.prof, float); z = np.zeros((H, W)); n = np.zeros((H, W, 3)); m = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double)); sun = people.SUN.copy()
     lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(yaw), W, H, FOOT, ctypes.c_double(PPM), dp(sun), dp(z), dp(n), m.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh))

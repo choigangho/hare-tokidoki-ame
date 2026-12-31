@@ -12,7 +12,7 @@ const CUTS := {
 		"lamps":[[Vector3(-32.2,1.9,.9),"ffb878",1.5,5.5],[Vector3(-28.6,2.2,2.7),"ff5a30",1.0,3.6],[Vector3(-26.4,1.7,-2.3),"ffa24a",2.4,4.5],[Vector3(-25.2,1.7,2.9),"ffa850",2.2,4.5],[Vector3(-20.,2.,-1.8),"ffb060",2.,5.],[Vector3(-35.2,3.0,-.9),"8fb0ea",2.0,5.5],[Vector3(-31.4,3.2,2.1),"ffc890",1.3,3.8],[Vector3(-37.5,3.,3.2),"7fa6e0",.9,5.]]},
 	# 라멘집 앞에 멈춰 올려다본다. 길 건너에서 천천히 다가간다
 	"front":{"clock":60.,"fov":42.,"focus":5.6,"depth":3.2,"blur":.07,"glow":.5,"shut":true,"take":[[0.,Vector3(-28.3,1.28,-2.75),Vector3(-27.5,1.98,4.2)],[4.2,Vector3(-27.3,1.36,-2.0),Vector3(-26.95,2.02,4.2)]],
-		"cast":[{"path":[[0.,-29.9,1.35],[2.2,-27.75,1.5]],"clips":[[0.,"nagi_folded"],[2.2,"nagi_gaze"]],"turn":.12}],
+		"cast":[{"path":[[0.0,-30.079,1.35],[2.133,-28.02,1.49],[2.275,-27.889,1.49],[2.417,-27.795,1.49],[2.558,-27.739,1.49],[2.7,-27.72,1.49]],"clips":[[0.,"nagi_folded"],[2.131,"nagi_stop"],[2.698,"nagi_gaze"]],"turn":.12,"own":true}],
 		"lamps":[[Vector3(-27.1,2.35,3.1),"ffb064",1.1,3.2],[Vector3(-28.35,2.3,3.2),"ff8a4a",.35,2.],[Vector3(-25.1,2.3,3.2),"ff5a30",1.1,2.4],[Vector3(-28.6,1.9,-.1),"ffbe84",1.1,3.2],[Vector3(-29.8,2.8,.6),"7ea2e0",1.0,4.]]},
 	# 내 눈으로 천을 걷고 들어간다
 	"enter":{"clock":31.,"fov":58.,"focus":3.4,"depth":3.6,"blur":.04,"glow":.4,"pov":true,"inside":true,"take":[[0.,Vector3(-26.95,1.6,1.9),Vector3(-26.85,1.75,5.6)],[1.0,Vector3(-26.88,1.6,3.0),Vector3(-26.85,1.62,7.)],[2.0,Vector3(-26.85,1.6,4.05),Vector3(-26.8,1.5,8.)],[3.2,Vector3(-26.95,1.6,5.2),Vector3(-26.4,1.42,8.6)]]},
@@ -161,15 +161,15 @@ func walk(town: Control,t: float) -> void:
 		var heading := atan2(way.x,way.y) if way.length()>.01 else 0.
 		if k.has("turn") and (p.size()==1 or t>=p[-1][0]): heading = lerp_angle(heading,k.turn,1. if p.size()==1 else smoothstep(0.,.5,t-p[-1][0]))
 		a[0].set_meta("heading",heading)
-		var clip: String = k.clips[0][1]
-		for c: Array in k.clips: if t>=c[0]: clip = c[1]
-		town.play(a[0],clip)
+		var clip: Array = k.clips[0]
+		for c: Array in k.clips: if t>=c[0]: clip = c
+		town.play(a[0],clip[1],t-clip[0] if k.get("own",false) else -1.)      # own: 동작마다 첫 장부터(발이 땅에서 미끄러지지 않게)
 		if a[2]:
 			var shut := 0.
 			if k.has("fold"): shut = clampf((t-k.fold)/.62,0.,1.)
 			if k.has("open"): shut = 1.-clampf((t-k.open-.05)/.5,0.,1.)
 			for n in 8: a[2][1][n].visible = n==roundi(shut*7.)
-			a[2][0].visible = clip.ends_with("_under")
+			a[2][0].visible = clip[1].ends_with("_under")
 			var turn := Basis(Vector3.UP,heading)
 			var lean := Basis(Vector3.BACK,lerpf(.13,.02,shut)+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(.06,.25,shut))
 			a[2][0].transform = Transform3D(turn*lean,a[0].position+turn*Vector3(.265,1.24+.012*sin(town.clock*12.)-.05*shut,.19))
