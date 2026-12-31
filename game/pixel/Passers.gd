@@ -5,6 +5,7 @@ extends Node3D
 const FULL := 9.          # 이보다 가까운 사람만 큰 그림을 쓴다(m)
 const SEEN := 75.         # 이보다 멀면 그리지 않는다
 const WALKS := 12
+const ERRANDS := preload("res://pixel/Errands.gd")
 const BROLLY := preload("res://pixel/Brolly.gd")
 const SAME := 60          # 이만큼의 사람이 지나가기 전에는 같은 몸과 머리의 짝이 다시 나오지 않는다
 # 몸마다 어울리는 머리의 갈래(y 젊은이 m 중년 o 노인, m 남 f 여), 드는 것 [이름, 팔의 자세]. 자세가 -1 이면 몸에 멘다
@@ -24,8 +25,7 @@ const FITS := {
 	"skirt":[["mf_bob","mf_tail","mf_low","mf_perm","yf_bob"],[["leek",0],["purse",6],["paper",0],["flowers",6],["tote",-1]]],
 	"mama":[["mf_perm","mf_visor","mf_tail","mf_bob"],[["leek",0],["plastic",0],["paper",0],["fan",11]]],
 	"granny":[["of_perm","of_bun","of_bucket","of_wrap"],[["cart",10],["leek",0],["cart",10]]]}
-const PAIRS := [["schoolf","schoolf"],["schoolf","student"],["student","student"],["dress","blouse"],["office","office"],["tee","dress"],["elder","granny"],["mama","granny"],["mama","skirt"],["belly","camp"],["camp","dress"],["tee","tee"],["blouse","office"]]
-const TIES := ["office","tee","camp","student","parka","blouse","belly","keeper"]      # 바지 입은 사람만 쪼그려 앉는다
+const TROUSERS := ["office","tee","camp","student","parka","blouse","belly","keeper"]      # 바지 입은 사람만 쪼그려 앉는다
 const PACE := {"elder":.62,"granny":.48,"belly":.88,"mama":.92,"raincoat":1.0,"skirt":1.02,"camp":1.0}
 
 class Folk extends RefCounted:
@@ -68,6 +68,16 @@ class Folk extends RefCounted:
 	var act_t := 0.
 	var act_len := 0.
 	var acts: Array = []      # 이어서 할 동작 [이름, 길이]
+	var puppet := false       # 영상 컷이 직접 움직이는 사람. 여기서는 그리기만 한다
+	var errand := ""          # 나온 까닭(Errands.gd)
+	var tie := {}             # 함께 나온 짝과의 사이
+	var peer: Folk = null     # 만나서 이야기하는 사람
+	var last: Folk = null     # 방금 이야기를 마친 사람. 몸이 가까운 채로 비켜 지나간다
+	var quiet := 0.           # 막 이야기를 마쳐 한동안 다시 멈춰 서지 않는다
+	var says := false         # 지금 말하는 쪽
+	var nod := 0.             # 고개를 끄덕이는 동안
+	var glad := 0.            # 아는 얼굴을 본 뒤
+	var stared := 0.
 	var met := {}             # 이미 인사한 사람
 	var from := ""
 	var age := 0.
@@ -107,6 +117,8 @@ var rain_from := -29.4    # 여기보다 서쪽은 지붕이 없다
 var wet := false
 var east := 55.4
 var next_in := 0.
+var hour := 2              # 0 아침, 1 낮, 2 저녁
+var posts: Array = []     # 약속하고 기다리는 자리
 var sure: Array = []      # 만나면 꼭 인사하는 둘
 
 func build(town_in: Control) -> void:
@@ -116,6 +128,7 @@ func build(town_in: Control) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--folk="): many = int(a.trim_prefix("--folk="))
 		if a.begins_with("--folk-seed="): dice.seed = int(a.trim_prefix("--folk-seed="))
+		if a.begins_with("--folk-hour="): hour = clampi(int(a.trim_prefix("--folk-hour=")),0,2)
 	wet = town.gloomy or "--rain" in OS.get_cmdline_user_args()
 	var im := Image.create(1,1,false,Image.FORMAT_RGBA8)
 	blank = ImageTexture.create_from_image(im)
@@ -127,10 +140,92 @@ func build(town_in: Control) -> void:
 	warm = true
 	for i in 600: step(.2)
 	warm = false
+	if not wet: sleeper()
 	if "--folk-scene" in OS.get_cmdline_user_args(): scene()
+	if "--folk-day" in OS.get_cmdline_user_args(): errand_scene()
+	if "--folk-water" in OS.get_cmdline_user_args(): sprinkle("Bag")
 	if "--folk-list" in OS.get_cmdline_user_args():
 		for f in folk: print("행인 %s %s %d (%.1f, %.1f) 속도 %.2f 나이 %.0f"%[f.body,f.head,f.coat,f.at.x,f.at.y,f.vel.length(),f.age])
 	if "--folk-line" in OS.get_cmdline_user_args(): line()
+
+# 영상 컷의 사람들을 처음부터 다시 채운다. 같은 값이면 언제 찍어도 같은 사람이 같은 자리에서 걷는다(나눠 찍어도 이어진다).
+# how: {"seed":수, "n":거리 전체 사람 수, "eye":Vector3 눈, "to":Vector3 보는 자리, "fov":세로 화각,
+#       "want":[8m 안, 8~16m, 16~30m 에 보일 사람 수], "umbrella":보여야 할 우산 든 사람 수, "skip":초}
+# 미리 걸려 보며 1초마다 화면을 헤아려, want 에 가장 가깝고 몰리거나 눈앞을 가리지 않는 순간을 골라 컷의 처음(-1.5초)으로 삼는다. skip 을 주면 고르지 않고 그 순간을 쓴다.
+# at 은 컷의 몇 초부터 찍는지. 고른 순간은 출력에 적힌다
+func crowd(how: Dictionary,at := 0.) -> void:
+	var pick_: int = how.get("skip",-1)
+	if pick_<0:
+		restart(how)
+		for i in 5*60: step(.2)
+		var bad := []
+		for t in range(60,150):      # bad[k] 는 60+k 초의 어긋남
+			bad.append(crowded(how))
+			for i in 5: step(.2)
+		var long: int = how.get("long",3)      # 컷의 길이(초). 그동안 내내 고른 순간을 찾는다
+		var least := INF
+		for k in bad.size()-long-2:
+			var sum := 0.
+			for j in long+1: sum += bad[k+1+j]/(long+1)      # 컷은 고른 순간의 1.5초 뒤에 시작한다
+			if sum<least:
+				least = sum
+				pick_ = 60+k
+		print("행인 crowd seed %d: skip %d, 어긋남 %.1f"%[how.get("seed",11),pick_,least])
+	restart(how)
+	for i in 5*pick_: step(.2)
+	warm = false
+	for i in roundi(at*30.):
+		clock += 1./30.
+		step(1./30.)
+	print("행인 crowd: 보이는 사람 [8m 안, 16m 안, 30m 안, 우산, 겹침, 눈앞] %s"%[seen_by(how)])
+
+func restart(how: Dictionary) -> void:
+	for f in folk.duplicate(): if not f.puppet: drop(f)
+	for shop: Node3D in doors: shop.hold = -1.
+	for d: Array in damp: d[0].queue_free()
+	doors.clear()
+	busy.clear()
+	recent.clear()
+	loud.clear()
+	drops.clear()
+	damp.clear()
+	sure.clear()
+	dice.seed = int(how.get("seed",11))
+	many = int(how.get("n",many))
+	clock = 0.
+	tidy = 0.
+	next_in = 0.
+	next_water = 14.
+	off = false
+	warm = true
+	if not wet: sleeper()
+
+# 화면에 드는 사람 [가까이, 중간, 멀리, 우산, 서로 붙은 짝, 눈앞]
+func seen_by(how: Dictionary) -> Array:
+	var eye := Vector2(how.eye.x,how.eye.z)
+	var ahead := (Vector2(how.to.x,how.to.z)-eye).normalized()
+	var wide: float = atan(tan(deg_to_rad(how.get("fov",55.))*.5)*16./9.)
+	var out := [0,0,0,0,0,0]
+	var angles := []
+	for f in folk:
+		if f.puppet or f.way and f.way[0].has("in"): continue
+		var r := f.at-eye
+		var d := r.length()
+		if d<2.6 and r.dot(ahead)>-.5: out[5] += 1
+		if d>30. or absf(ahead.angle_to(r))>wide: continue
+		out[0 if d<8. else 1 if d<16. else 2] += 1
+		if f.gear.has("furled") and d<20.: out[3] += 1
+		for a: Array in angles:      # 짝이 아닌데 화면에서 겹쳐 보이는 사람
+			if a[2]!=f.mate and absf(a[0]-ahead.angle_to(r))<.35/maxf(minf(d,a[1]),1.) and maxf(d,a[1])<18.: out[4] += 1
+		angles.append([ahead.angle_to(r),d,f])
+	return out
+
+func crowded(how: Dictionary) -> float:
+	var n := seen_by(how)
+	var want: Array = how.get("want",[3,6,9])
+	var bad := 0.
+	for i in 3: bad += absf(n[i]-want[i])/(1.+want[i]*.35)
+	return bad+maxf(0.,float(how.get("umbrella",2))-n[3])*.8+n[4]*.35+n[5]*3.
 
 # 영상을 찍을 때: 새 동작을 하는 사람들을 정해진 자리에서 시작하게 한다
 func scene() -> void:
@@ -151,6 +246,30 @@ func scene() -> void:
 	sure = [c,d]
 	var e := place("student","ym_short",0,["cross",-1],Vector2(-10.6,2.3),PI*.5)      # 신발 끈을 묶는 학생
 	e.way = [{"p":Vector2(-9.2,2.75),"act":"look","face":PI*.5,"time":4.6,"do":"tie"},{"p":Vector2(20.,1.4)}]
+
+# 영상을 찍을 때: 꽃집에서 나온 사람이 이웃을 만나 이야기하고 술 가게로 간다. 자리와 만남만 정하고 나머지는 평소대로 움직인다
+func errand_scene() -> void:
+	var path := func(t: String) -> Dictionary: return visits.filter(func(v: Dictionary) -> bool: return v.title==t)[0]
+	var a_: Dictionary = path.call("Flower")
+	var b_: Dictionary = path.call("Sake")
+	for f in folk.duplicate():
+		if f.way.any(func(k: Dictionary) -> bool: return k.get("in") in [a_.shop,b_.shop] or k.get("shop") in [a_.shop,b_.shop]) or absf(f.at.x+9.)<4.5 and f.at.y>-.4 and f.at.y<4.: drop(f)
+	var c := place("skirt","mf_tail",0,["tote",-1],a_.path[2],PI)
+	c.errand = "장보기"
+	c.pace = 1.04
+	busy[a_.shop] = c
+	busy[b_.shop] = c
+	c.way = [{"p":a_.path[1],"in":a_.shop,"act":"door","shop":a_.shop,"buy":"Flower"},{"p":a_.path[0],"in":a_.shop},{"p":Vector2(-12.6,1.1),"loose":true},{"p":Vector2(-4.2,1.3),"loose":true},{"p":b_.path[0],"act":"door","shop":b_.shop}]
+	for i in range(1,4): c.way.append({"p":b_.path[i],"in":b_.shop})
+	c.way[-1].act = "look"
+	c.way[-1].time = 12.
+	for i in [2,1]: c.way.append({"p":b_.path[i],"in":b_.shop})
+	c.way.append({"p":Vector2(20.,1.2)})
+	var d := place("mama","mf_perm",1,["purse",6],Vector2(-3.6,.5),-PI*.5)
+	d.errand = "장보기"
+	d.pace = .74
+	d.way = [{"p":Vector2(-28.4,.6),"loose":true},{"p":Vector2(-47.,.9)}]
+	sure = [c,d]
 
 func place(b: String,h: String,c: int,g: Array,at: Vector2,way_: float) -> Folk:
 	var f := make(b,h,c,g)
@@ -196,12 +315,14 @@ func routes() -> void:
 		if visits.any(func(v: Dictionary) -> bool: return v.shop.get_script()==shop.get_script()): continue
 		var x: float = town.drift(shop.get_script())
 		var path: Array = c.WALK.slice(0,4).map(func(p: Vector2) -> Vector2: return p+Vector2(x,0))
-		visits.append({"shop":shop,"path":path})
+		visits.append({"shop":shop,"path":path,"title":title})
 		var out := signf(-shop.global_position.z)      # 거리 쪽
 		for s: float in [-1.35,1.35]:
 			var p := Vector2(path[0].x+s,shop.global_position.z+out*1.25)
-			if clear_(p): stands.append({"p":p,"face":PI if out>0. else 0.})
-	
+			if clear_(p): stands.append({"p":p,"face":PI if out>0. else 0.,"title":title})
+	for p: Vector2 in [Vector2(-26.9,2.75),Vector2(-20.6,-2.1),Vector2(21.6,2.8),Vector2(-1.2,2.8),Vector2(44.6,-2.1)]:
+		if clear_(p): posts.append({"p":p,"face":PI if p.y>0. else 0.})
+
 # 막힌 자리를 1 m 칸으로 나눠 담아 두고 그 칸만 살핀다
 var grid := {}
 var gridded := -1
@@ -217,14 +338,17 @@ func clear_(p: Vector2) -> bool:
 	return true
 
 # ---- 사람 고르기
-func pick(want := "") -> Folk:
+func pick(want := "",errand := "") -> Folk:
 	var best := {}
 	var least := INF
 	for i in 40:
-		var b: String = want if want!="" else FITS.keys()[dice.randi()%FITS.size()]
+		var kind: Dictionary = ERRANDS.KINDS.get(errand,{})
+		var who_: Array = kind.get("who",FITS.keys())
+		var b: String = want if want!="" else who_[dice.randi()%who_.size()]
 		var h: String = FITS[b][0][dice.randi()%FITS[b][0].size()]
 		var c := dice.randi()%int(book.closet[b].size())
-		var g: Array = FITS[b][1][dice.randi()%FITS[b][1].size()]
+		var bags: Array = FITS[b][1] if b=="granny" or not kind.get("gear",[]) else kind.gear
+		var g: Array = bags[dice.randi()%bags.size()]
 		var bad := dice.randf()
 		var twin := recent.find([b,h])
 		if twin>=0: bad += 30.*(1.-float(twin)/SAME)
@@ -245,7 +369,8 @@ func pick(want := "") -> Folk:
 	if recent.size()>SAME: recent.pop_back()
 	for q: String in marks(best.b,best.c,best.g[0])+[""]: loud.push_front(q)      # 빈 것도 넣어 사람 수를 센다
 	loud.resize(mini(loud.size(),26))
-	return make(best.b,best.h,best.c,best.g)
+	var one := make(best.b,best.h,best.c,best.g,errand)
+	return one
 
 func marks(b: String,c: int,thing: String) -> Array:
 	var kit: Dictionary = book.closet[b][c]
@@ -254,13 +379,14 @@ func marks(b: String,c: int,thing: String) -> Array:
 	if thing in ["fan","leek","flowers","cart","box"]: out.append(thing)
 	return out
 
-func make(b: String,h: String,c: int,g: Array) -> Folk:
+func make(b: String,h: String,c: int,g: Array,errand := "") -> Folk:
 	var f := Folk.new()
+	f.errand = errand
 	f.body = b
 	f.head = h
 	f.coat = c
 	f.size_ = dice.randf_range(.965,1.04)
-	f.pace = PACE.get(b,1.18)*dice.randf_range(.90,1.12)
+	f.pace = PACE.get(b,1.18)*float(ERRANDS.KINDS.get(errand,{}).get("pace",1.))*dice.randf_range(.90,1.12)
 	f.phase = dice.randf()
 	f.rank = dice.randf()
 	f.next_look = dice.randf()*4.
@@ -274,7 +400,7 @@ func make(b: String,h: String,c: int,g: Array) -> Folk:
 	if wet and g[0] in ["paper","leek","plastic","phone","fan","flowers","box"] and b!="raincoat":      # 우산을 접고 펴려면 두 손이 비어야 한다
 		f.gear[hand] = ""
 		f.held[hand] = -1
-	if b!="raincoat" and g[0]!="cart" and dice.randf()<(.9 if wet else .45):      # 접은 우산. 장마철이라 비가 안 와도 많이 들고 다닌다
+	if b!="raincoat" and g[0]!="cart" and dice.randf()<(.9 if wet else .20 if errand in ["장보기","배달"] else .45):      # 접은 우산. 장마철이라 비가 안 와도 많이 들고 다닌다
 		var other := 1-hand
 		f.gear[other] = "furled"
 		f.held[other] = 0
@@ -369,6 +495,7 @@ func colors(f: Folk) -> Image:
 	var hat: String = "cdb988" if f.head=="om_straw" else one.call(book.gear.hat)
 	var pal := {"skin":skin_,"hair":hair,"sole":"2a2630","trim":"e8dcc4","lip":"b0645a" if fem else "a86a58","dark":"3a1a1c","brow":"8e8a86" if old=="o" else hair,"lash":"17110f","white":"e9e2d8","iris":"4a2e22","frame":one.call(["30303c","5a3a2a","6a6a70"]),"wire":"b9bcc4","lace":"e4dfd2","sole2":"a39c8e","sock":skin_,"sock2":"3a3a40","belt":"3a2a22","tie":one.call(["7a2a30","b85a4a","3a5a4a","c8964a"]),"hat":hat,"hat2":Color(hat).darkened(.25).to_html(false),"bag":bag,"bag2":Color(bag).darkened(.32).to_html(false),"leaf":"6f9a48","mask":one.call(["e8e8e6","dfe6ea","3a3a42"]),"phone":"22222c","glow":"bedcff","paper":one.call(book.gear.paper),"um":one.call(book.gear.um),"scarf":"e4e0d6"}
 	pal.merge(book.closet[f.body][f.coat],true)
+	if f.body=="keeper": pal.trim = "8f6a42"      # 물통과 바가지의 나무
 	if not pal.has("top"): pal.top = pal.over
 	var im := Image.create(256,1,false,Image.FORMAT_RGB8)
 	for i in book.mats.size():
@@ -381,40 +508,76 @@ func colors(f: Folk) -> Image:
 func lane(dir: float) -> float: return clampf((1.35 if dir>0. else -.35)+dice.randfn(0.,.75),-1.7,2.5)      # 왼쪽으로 걷는 버릇만 조금
 
 func enter(first := "") -> void:
-	var pair := dice.randf()<.34 and first==""
-	var names: Array = [""]
+	var alive := {}
+	for f in folk: alive[f.errand] = alive.get(f.errand,0)+1
+	var errand: String = ERRANDS.choose(dice,hour,wet,alive)
+	if errand=="약속" and (wet or posts.filter(func(k: Dictionary) -> bool: return not busy.has(k)).is_empty()): errand = "귀갓길"
+	var kind: Dictionary = ERRANDS.KINDS[errand]
+	var pair: bool = dice.randf()<float(kind.pair)
+	var names := ["","",""]
 	if pair:      # 요즘 덜 나온 몸끼리 짝을 짓는다
 		var least := INF
+		var couples: Array = ERRANDS.couples(errand)
 		for i in 5:
-			var two: Array = PAIRS[dice.randi()%PAIRS.size()]
-			var n := dice.randf()+(3. if two[0]==two[1] else 0.)
+			var two: Array = couples[dice.randi()%couples.size()]
+			var n := dice.randf()+(3. if two[1]==two[2] else 0.)
 			for f in folk: if f.body in two: n += 1.
 			for k in mini(12,recent.size()): if recent[k][0] in two: n += 3.
 			if n<least:
 				least = n
 				names = two
-	var f := pick(names[0])
+	var f := pick(names[1],errand)
 	folk.append(f)
-	var from: String = first if first!="" else door_in()
-	for i in 6:      # 드나드는 끝에 아직 누가 있으면 다른 길로 든다
+	var from: String = first if first!="" else free_door(f)
+	f.at = gates[from][-1]
+	if errand=="약속":
+		appointment(f,from)
+		return
+	plan(f,from,pair)
+	if pair:
+		var m := pick(names[2],errand)
+		folk.append(m)
+		join(f,m,ERRANDS.TIES[names[0]])
+		m.at = f.at+Vector2(.3,.6)
+
+func free_door(f: Folk) -> String:      # 드나드는 끝에 아직 누가 있으면 다른 길로 든다
+	var from := door_in()
+	for i in 6:
 		var end: Vector2 = gates[from][-1]
 		if folk.all(func(o: Folk) -> bool: return o==f or o.at.distance_to(end)>1.6): break
 		from = door_in()
-	var g: Array = gates[from]
-	f.at = g[-1]
-	plan(f,from,pair)
-	if pair:
-		var m := pick(names[1])
-		folk.append(m)
-		m.mate = f
-		f.mate = m
-		m.lead = false
-		m.side = 1. if dice.randf()<.5 else -1.
-		m.at = f.at+Vector2(.3,.6)
-		m.pace = minf(f.pace,m.pace)
-		f.pace = m.pace
-		for q: Folk in [f,m]:      # 나란히 걸을 때는 짝 쪽 손에 큰 짐을 들지 않는다
-			q.talk = dice.randf()*3.
+	return from
+
+# 둘이 나란히 걷기 시작한다. f 가 길을 정한다
+func join(f: Folk,m: Folk,tie: Dictionary) -> void:
+	m.mate = f
+	f.mate = m
+	m.lead = false
+	f.tie = tie
+	m.tie = tie
+	m.side = 1. if dice.randf()<.5 else -1.
+	m.pace = minf(f.pace,m.pace)
+	f.pace = m.pace
+	for q: Folk in [f,m]: q.talk = dice.randf()*3.
+
+# 한 사람이 먼저 와서 기다리고, 다른 쪽에서 친구가 온다. 만나면 몇 마디 나누고 함께 걷는다
+func appointment(f: Folk,from: String) -> void:
+	var free_ := posts.filter(func(k: Dictionary) -> bool: return not busy.has(k))
+	var spot: Dictionary = free_[dice.randi()%free_.size()]
+	busy[spot] = f
+	var m := pick("",f.errand)
+	folk.append(m)
+	var other := free_door(m)
+	while other==from: other = door_in()
+	m.at = gates[other][-1]
+	for q: Array in [[f,from],[m,other]]:
+		q[0].from = q[1]
+		walk_in(q[0],gates[q[1]],q[1],lane(spot.p.x-gates[q[1]][0].x))
+	var x: float = spot.p.x
+	f.way.append({"p":spot.p,"act":"await","face":spot.face,"time":70.,"spot":spot,"for":m})
+	var side_ := signf(gates[other][0].x-x)
+	m.way.append({"p":Vector2(x+side_*2.4,clampf(spot.p.y,-1.6,2.3)),"act":"arrive","for":f})
+	m.pace *= 1.06      # 기다리는 줄 알고 조금 서두른다
 
 func door_in() -> String:
 	var r := dice.randf()
@@ -422,36 +585,47 @@ func door_in() -> String:
 	if r<.58: return "east"
 	return ["north1","north2","stair","south1","south2"][dice.randi()%5]
 
-func plan(f: Folk,from: String,pair: bool) -> void:
-	f.from = from
-	var g: Array = gates[from]
-	var to := from
-	while to==from or absf(gates[to][0].x-g[0].x)<14.: to = door_in()
-	var x: float = g[0].x
-	var end: float = gates[to][0].x
-	var z := lane(end-x)
+func walk_in(f: Folk,g: Array,from: String,z: float) -> void:
 	for i in range(g.size()-2,-1,-1): f.way.append({"p":g[i]+(Vector2(0,(clampf(z,-.6,1.6) if from=="west" else z)-g[i].y) if from in ["west","east"] else Vector2(-.3 if from=="south2" else -.5,0))})
-	# 가는 길에 있는 가게와 구경할 자리 가운데 하나둘에 들른다
+
+# 볼일대로 갈 곳을 정한다. from 이 비면 서 있는 자리에서 다시 떠난다
+func plan(f: Folk,from: String,pair: bool) -> void:
+	var kind: Dictionary = ERRANDS.KINDS.get(f.errand,ERRANDS.KINDS["구경"])
+	var x := f.at.x
+	if from!="":
+		f.from = from
+		x = gates[from][0].x
+	var to := from
+	var turn := INF      # 볼일을 보고 돌아설 자리
+	if from!="" and dice.randf()<float(kind.back):
+		var way_ := 1. if x<8. else -1.
+		turn = clampf(x+way_*dice.randf_range(22.,40.),-24.,52.)
+	else:
+		while to==from or absf(gates[to][0].x-x)<14.: to = door_in()
+	var end: float = turn if turn<INF else gates[to][0].x
+	var z := lane(end-x)
+	if from!="": walk_in(f,gates[from],from,z)
+	# 가는 길에 있는 가게와 구경할 자리에 들른다
 	var stops := []
 	var lo := minf(x,end)
 	var hi := maxf(x,end)
-	if dice.randf()<.62:
-		var some := stands.filter(func(s: Dictionary) -> bool: return s.p.x>lo+2. and s.p.x<hi-2. and not busy.has(s))
-		for i in (2 if dice.randf()<.3 else 1):
+	if not pair:
+		for i in dice.randi_range(kind.visit[0],kind.visit[1]):
+			var some := visits.filter(func(v: Dictionary) -> bool: return v.title in kind.shops and v.path[0].x>lo+2. and v.path[0].x<hi-1. and not busy.has(v.shop) and not stops.any(func(s: Array) -> bool: return s[0]==v))
 			if some.is_empty(): break
-			var one: Dictionary = some.pop_at(dice.randi()%some.size())
-			busy[one] = f
-			stops.append([one,false])
-	if not pair and dice.randf()<.42 and f.body!="keeper":
-		var some := visits.filter(func(v: Dictionary) -> bool: return v.path[0].x>lo+2. and v.path[0].x<hi-2. and not busy.has(v.shop))
-		if some:
 			var one: Dictionary = some[dice.randi()%some.size()]
 			busy[one.shop] = f
 			stops.append([one,true])
-	if pair and not wet and to=="west" and not busy.has("statue") and dice.randf()<.75:      # 입구의 동상 앞에서 번갈아 사진을 찍어 준다
+	for i in dice.randi_range(kind.gaze[0],kind.gaze[1])+(1 if pair and kind.visit[1]>0 else 0):
+		var some := stands.filter(func(s: Dictionary) -> bool: return s.p.x>lo+2. and s.p.x<hi-1. and not busy.has(s) and (s.title in kind.shops or dice.randf()<.35))
+		if some.is_empty(): break
+		var one: Dictionary = some[dice.randi()%some.size()]
+		busy[one] = f
+		stops.append([one,false])
+	if pair and f.errand=="구경" and not wet and to=="west" and not busy.has("statue"):      # 입구의 동상 앞에서 번갈아 사진을 찍어 준다
 		busy["statue"] = f
 		stops.append([{"p":Vector2(-36.7,1.35),"q":Vector2(-36.7,-.75),"spot":"statue"},false])
-	if dice.randf()<.12 and not pair and TIES.has(f.body) and f.gear[0]=="" and f.gear[1]=="":      # 길가로 비켜 신발 끈을 묶는다
+	if dice.randf()<.10 and not pair and TROUSERS.has(f.body) and f.gear[0]=="" and f.gear[1]=="":      # 길가로 비켜 신발 끈을 묶는다
 		stops.append([{"p":Vector2(dice.randf_range(lo+3.,hi-3.),(-2.1 if dice.randf()<.5 else 2.9)),"tie":1},false])
 	stops.sort_custom(func(a: Array,b: Array) -> bool: return (key_x(a)<key_x(b))==(end>x))
 	for s: Array in stops:
@@ -462,15 +636,21 @@ func plan(f: Folk,from: String,pair: bool) -> void:
 			f.way.append({"p":p[0],"act":"door","shop":s[0].shop})
 			for i in range(1,p.size()): f.way.append({"p":p[i],"in":s[0].shop})
 			f.way[-1].act = "look"
-			f.way[-1].time = dice.randf_range(7.,22.)
+			f.way[-1].time = dice.randf_range(7.,22.)*(.5 if f.errand=="배달" else 1.)
 			for i in range(p.size()-2,0,-1): f.way.append({"p":p[i],"in":s[0].shop})
 			f.way[-1].act = "door"
 			f.way[-1].shop = s[0].shop
+			f.way[-1].buy = s[0].title
 			f.way.append({"p":p[0],"in":s[0].shop})
 		elif s[0].has("q"): f.way.append({"p":s[0].p,"q":s[0].q,"act":"photo","spot":"statue","turn":0,"time":0.})
 		elif s[0].has("tie"): f.way.append({"p":s[0].p,"act":"look","face":PI*.5*signf(end-x),"time":4.6,"do":"tie"})
-		else: f.way.append({"p":s[0].p,"act":"look","face":s[0].face,"time":dice.randf_range(6.,16.),"spot":s[0],"do":["","snap","point","crouch",""][dice.randi()%5]})
+		else: f.way.append({"p":s[0].p,"act":"look","face":s[0].face,"time":dice.randf_range(6.,16.),"spot":s[0],"do":(["snap","snap","point","crouch",""] if f.errand=="구경" else ["","point","crouch","",""])[dice.randi()%5]})
 		z = lane(end-x)
+	if turn<INF:      # 볼일을 다 봤으니 온 길로 돌아간다
+		z = lane(-(end-x))
+		f.way.append({"p":Vector2(end,z),"loose":true})
+		end = x
+		x = turn
 	var last: Array = gates[to]
 	var side_ := Vector2(.3 if to=="south2" else .5,0)      # 골목에서는 나가는 사람과 들어오는 사람이 좌우로 나뉜다
 	if not to in ["west","east"]: f.way.append({"p":Vector2(end-signf(end-x)*1.6,z),"loose":true})
@@ -489,14 +669,131 @@ func step(dt: float) -> void:
 	if folk.size()<many and next_in<=0.:
 		next_in = .25 if warm else .8
 		enter()
-	for f in folk: move(f,dt)
+	for f in folk: if not f.puppet: move(f,dt)
 	for f in folk.duplicate():
 		if f.leaving and f.gone>=1.: drop(f)
+	if not warm:
+		if not wet:
+			next_water -= dt
+			if next_water<0.: sprinkle()
+		fly(dt)
 	for shop: Node3D in doors.keys():
 		doors[shop] -= dt
 		if doors[shop]<=0.:
 			shop.hold = -1.
 			doors.erase(shop)
+
+# ---- 물 뿌리는 주인: 가게에서 나와 문 앞에 서너 번 뿌리고 들어간다
+var next_water := 14.
+func sprinkle(want := "") -> void:
+	next_water = dice.randf_range(35.,80.)
+	var eye := Vector2(town.eye.position.x,town.eye.position.z)
+	var some := visits.filter(func(v: Dictionary) -> bool: return not busy.has(v.shop) and v.path[0].distance_to(eye)<22. and v.title!="Ramen" and (want=="" or v.title==want))
+	if some.is_empty(): return
+	var v: Dictionary = some[dice.randi()%some.size()]
+	var p: Array = v.path
+	var f := pick("keeper","배달")
+	f.errand = "가게"
+	f.gear = ["ladle","pail",""]
+	f.held = [-1,-1]
+	f.shade = false
+	folk.append(f)
+	busy[v.shop] = f
+	f.at = p[2]
+	f.heading = PI if p[2].y>0. else 0.
+	f.gone = 0.
+	var out := -signf(p[2].y)
+	f.way = [{"p":p[1],"in":v.shop,"act":"door","shop":v.shop},{"p":p[0],"in":v.shop}]
+	for k: float in [-.75,.75]:
+		var at := Vector2(p[0].x+k,p[0].y+out*-.25)
+		if clear_(at): f.way.append({"p":at,"act":"look","face":(PI if out<0. else 0.)+k*.5*-out,"time":4.2,"do":"splash"})
+	f.way += [{"p":p[0],"act":"door","shop":v.shop},{"p":p[1],"in":v.shop},{"p":p[2],"in":v.shop}]
+
+# ---- 앉아 조는 사람. 마당의 벤치 둘 가운데 하나에 앉는다
+func sleeper() -> void:
+	var one: Array = [["elder","om_hunt"],["office","mm_part"],["belly","mm_plain"]][dice.randi()%3]
+	var f := place(one[0],one[1],dice.randi()%book.closet[one[0]].size(),["",0],Vector2(35.2,12.5),PI)
+	f.errand = "쉼"
+	f.shade = false
+	f.way = [{"p":f.at,"act":"look","face":PI,"time":1e9}]
+	perform(f,[["doze",1e9]])
+
+# ---- 물방울과 젖은 자리
+var drops: Array = []     # [자리, 속도, 남은 때, 바닥]
+var mist: MultiMeshInstance3D
+var damp: Array = []      # [바닥의 젖은 자리, 나이]
+func spray(n: int,at: Vector3,way_: Vector3,wide: float) -> void:
+	if warm or at.distance_to(town.eye.position)>25.: return
+	for i in n: drops.append([at+Vector3(dice.randf_range(-.1,.1),dice.randf_range(-.08,.08),dice.randf_range(-.1,.1)),way_*dice.randf_range(.7,1.25)+Vector3(dice.randf_range(-1.,1.),dice.randf_range(-.3,.8),dice.randf_range(-1.,1.))*wide,1.6,at.y-1.2 if at.y>1.2 else 0.])
+
+func fly(dt: float) -> void:
+	if drops.is_empty() and damp.is_empty():
+		if mist: mist.visible = false
+		return
+	if not mist:
+		mist = MultiMeshInstance3D.new()
+		var many_ := MultiMesh.new()
+		many_.transform_format = MultiMesh.TRANSFORM_3D
+		var box := BoxMesh.new()
+		box.size = Vector3.ONE*.017
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(.70,.78,.86)
+		m.emission_enabled = true
+		m.emission = Color(.16,.17,.19)
+		m.roughness = .1
+		box.material = m
+		many_.mesh = box
+		many_.instance_count = 200
+		mist.multimesh = many_
+		mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mist.custom_aabb = AABB(Vector3(-60,-5,-30),Vector3(200,20,80))
+		add_child(mist)
+	mist.visible = true
+	for d: Array in drops:
+		d[1].y -= 9.8*dt
+		d[0] += d[1]*dt
+		d[2] -= dt
+	drops = drops.filter(func(d: Array) -> bool: return d[2]>0. and d[0].y>.01).slice(-200)
+	mist.multimesh.visible_instance_count = drops.size()
+	for i in drops.size():
+		var v: Vector3 = drops[i][1]
+		var along := v.normalized() if v.length()>.1 else Vector3.DOWN
+		var side_ := along.cross(Vector3(.31,.2,.93)).normalized()
+		mist.multimesh.set_instance_transform(i,Transform3D(Basis(side_,along*(1.+v.length()*.45),side_.cross(along)),drops[i][0]))
+	for d: Array in damp:      # 금세 번졌다가 천천히 마른다
+		d[1] += dt
+		d[0].transparency = 1.-smoothstep(.25,.7,d[1])*(1.-smoothstep(25.,60.,d[1]))
+	for d: Array in damp.filter(func(d: Array) -> bool: return d[1]>60.): d[0].queue_free()
+	damp = damp.filter(func(d: Array) -> bool: return d[1]<=60.)
+
+var puddle_: PlaneMesh
+func puddle(at: Vector3) -> void:
+	if not puddle_:
+		var im := Image.create(96,96,false,Image.FORMAT_RGBA8)
+		var n := FastNoiseLite.new()
+		n.seed = 5
+		n.frequency = .055
+		for y in 96: for x in 96:
+			var q := Vector2(x-47.5,y-47.5)/48.
+			var k := 1.-q.length()+n.get_noise_2d(x,y)*.55
+			im.set_pixel(x,y,Color(.035,.035,.045,.52*smoothstep(.30,.42,k)))
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = ImageTexture.create_from_image(im)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.roughness = .12
+		m.metallic_specular = .6
+		puddle_ = PlaneMesh.new()
+		puddle_.size = Vector2(1.9,1.5)
+		puddle_.material = m
+	var one := MeshInstance3D.new()
+	one.mesh = puddle_
+	one.position = at+Vector3(0,.008,0)
+	one.rotation.y = dice.randf()*TAU
+	one.transparency = 1.
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(one)
+	damp.append([one,0.])
 
 func drop(f: Folk) -> void:
 	folk.erase(f)
@@ -528,8 +825,10 @@ func move(f: Folk,dt: float) -> void:
 	if f.act!="":
 		f.act_t += dt
 		if f.act_t>=f.act_len:
-			if f.acts.is_empty() and f.act in ["bow","wave","chat"]: f.face = INF
+			if f.acts.is_empty() and f.act in ["bow","wave","chat","nod","shake"]: f.face = INF
 			f.act = ""
+	f.nod = maxf(0.,f.nod-dt)
+	f.quiet -= dt
 	if f.act=="" and f.acts:
 		var next: Array = f.acts.pop_front()
 		f.act = next[0]
@@ -548,13 +847,13 @@ func move(f: Folk,dt: float) -> void:
 			f.face = 0. if k.turn%2==0 else PI
 			stop = goal.distance_to(f.at)<.16
 		elif m.vel.length()<.1 and m.face<INF:
-			goal = m.at+Vector2(cos(m.face),-sin(m.face))*f.side*.68
+			goal = m.at+Vector2(cos(m.face),-sin(m.face))*f.side*float(f.tie.get("gap",.62))
 			f.face = m.face
 			stop = goal.distance_to(f.at)<.14
 		else:
 			f.face = INF
 			var ahead := Vector2(sin(m.heading),cos(m.heading))
-			var room := m.at+Vector2(ahead.y,-ahead.x)*f.side*.66
+			var room := m.at+Vector2(ahead.y,-ahead.x)*f.side*float(f.tie.get("gap",.62))-ahead*float(f.tie.get("lag",0.))
 			if absf(m.at.y)<3.2 and (room.y<-2.2 or room.y>3.) or not clear_(room) or absf(m.at.y)>4. or m.held_up>.3: room = m.at-ahead*.8      # 좁으면 뒤로 선다
 			goal = room+ahead*.6
 			if m.vel.length()<.1 and goal.distance_to(f.at)<.75: stop = true
@@ -586,8 +885,9 @@ func move(f: Folk,dt: float) -> void:
 							f.face = INF
 							m.face = INF
 							busy.erase("statue")
+		elif k.get("act","")=="meet": stop = talking(f,k,dt)
 		else:
-			var close: bool = goal.distance_to(f.at)<(.16 if k.has("act") or inside else .5) or k.get("loose",false) and absf(goal.x-f.at.x)<.6
+			var close: bool = goal.distance_to(f.at)<(.4 if k.get("act","")=="arrive" else .16 if k.has("act") or inside else .5) or k.get("loose",false) and absf(goal.x-f.at.x)<.6
 			if close and not k.get("here",false):
 				if k.get("act","")=="look":
 					k.here = true
@@ -596,28 +896,49 @@ func move(f: Folk,dt: float) -> void:
 					match k.get("do",""):
 						"snap": if free_hand(f)>=0: perform(f,[["",1.4],["snap",3.4]])
 						"point": if m and free_hand(f)>=0: perform(f,[["",1.],["point",2.2]])
-						"crouch": if TIES.has(f.body) and f.gear[0]=="" and f.gear[1]=="": perform(f,[["",.8],["crouch",k.time-1.8]])
+						"crouch": if TROUSERS.has(f.body) and f.gear[0]=="" and f.gear[1]=="": perform(f,[["",.8],["crouch",k.time-1.8]])
+						"splash": perform(f,[["",.4],["splash",1.8],["splash",1.8]])
 						"tie": perform(f,[["",.2],["crouch",4.2]])
-				elif k.get("act","")=="door": k.here = true
+				elif k.get("act","") in ["door","arrive"]: k.here = true
+				elif k.get("act","")=="await":
+					k.here = true
+					f.wait = k.time
+					f.face = k.face
 				elif k.get("act","")=="photo": f.way.pop_front()
 				else: f.way.pop_front()
 			if k.get("here",false):
 				stop = true
 				if k.act=="door":
+					if k.has("buy"): receive(f,k.buy)
 					if ask(k.shop):
 						f.way.pop_front()
-						if not (f.way and f.way[0].has("in")): pass
+				elif k.act=="arrive": waiting(f,k,dt)
 				else:
+					if k.act=="await":      # 전화를 들여다보거나 올 쪽을 살핀다
+						var o: Folk = k.for
+						if not o in folk or o.leaving: f.wait = minf(f.wait,2.)
+						elif not acting and f.acts.is_empty() and dice.randf()<dt*.22 and free_hand(f)>=0: perform(f,[["phone",dice.randf_range(3.,7.)]])
 					f.wait -= dt
 					if f.wait<=0. and not acting:
 						f.way.pop_front()
 						f.face = INF
 						busy.erase(k.get("spot"))
+						if k.act=="await":      # 바람맞으면 혼자 구경하러 간다
+							f.errand = "구경"
+							plan(f,"",false)
 			elif inside and not warm and k.in.near and absf(f.at.y-k.in.global_position.z)<1.1: ask(k.in)
 			if inside and f.way.size()>1 and not f.way[1].has("in") and close: busy.erase(k.in)
-	if f.act in ["bow","chat","wave"]: stop = true
+	if f.act in ["bow","chat","wave","nod","phone","turn","shake","splash"]: stop = true
 	var out := wet and f.at.x<rain_from+.9
 	if wet and f.shade: brolly(f,dt)
+	if f.act=="shake":      # 접은 우산을 바깥쪽으로 두어 번 벌렸다 오므려 물을 턴다
+		var beat := f.act_t*1.7
+		f.fold = 23.-5.*absf(sin(minf(beat,2.)*PI))
+		if floorf(beat+.5)>floorf((f.act_t-dt)*1.7+.5) and beat<2.2: spray(14,Vector3(f.at.x,f.y+.45,f.at.y)+Vector3(sin(f.heading),0,cos(f.heading))*.35,Vector3(sin(f.heading),.5,cos(f.heading))*1.1,.9)
+	elif f.act=="splash" and f.act_t>=.92 and f.act_t-dt<.92:      # 바가지의 물을 길에 뿌린다
+		var way_ := Vector3(sin(f.heading),0,cos(f.heading))
+		spray(46,Vector3(f.at.x,f.y+.95,f.at.y)+way_*.75,way_*2.3+Vector3(0,.7,0),.75)
+		puddle(Vector3(f.at.x,f.y,f.at.y)+way_*1.75)
 	var want := goal-f.at
 	var far := want.length()
 	var dir := want/maxf(far,.001)
@@ -630,7 +951,7 @@ func move(f: Folk,dt: float) -> void:
 	else:
 		f.think -= dt
 		if f.think<=0.:
-			f.think = dice.randf_range(.10,.16) if not warm else .2
+			f.think = .2 if warm else dice.randf_range(.10,.16) if f.at.distance_to(Vector2(town.eye.position.x,town.eye.position.z))<30. else .3
 			f.plan_ = choose(f,dir*pace)
 	f.vel = f.vel.lerp(f.plan_,1.-exp(-dt*5.))
 	if f.plan_==Vector2.ZERO and f.vel.length()<.12: f.vel = Vector2.ZERO
@@ -673,7 +994,7 @@ func choose(f: Folk,want: Vector2) -> Vector2:
 	var near_: Array = []      # [떨어진 만큼, 속도, 지킬 거리, 무게]
 	for o in folk:
 		if o==f or o.leaving or absf(o.at.x-f.at.x)>3.6 or absf(o.at.y-f.at.y)>3.6: continue
-		if o==f.mate: near_.append([o.at-f.at,o.vel,.44,.5])
+		if o==f.mate or o==f.peer or o==f.last and o.at.distance_to(f.at)<1.: near_.append([o.at-f.at,o.vel,.40,.5])
 		else: near_.append([o.at-f.at,o.vel,.62 if o.vel==Vector2.ZERO else .56,1.35 if o.rank>f.rank else .8])
 	if not warm and absf(town.eye.position.y-1.6-f.y)<1.2:
 		var r := Vector2(town.eye.position.x,town.eye.position.z)-f.at
@@ -720,24 +1041,139 @@ func turn_back(f: Folk) -> void:
 	f.way.append({"p":Vector2(g[0].x-dir*1.6,lane(dir)),"loose":true})
 	for i in g.size(): f.way.append({"p":g[i],"loose":i==0})
 
-# 마주 오던 사람을 알아보고 꾸벅 인사한다. 더러는 서서 몇 마디 나누고 손을 흔들며 헤어진다
+# 마주 오던 사람을 알아본다. 아는 사이면 다가가 이야기하고, 얼굴만 알면 눈길을 주고, 모르는 사람은 그냥 지나친다
 func greet(f: Folk) -> void:
+	if f.peer or f.quiet>0. or f.act!="" or absf(f.at.y)>3.2 or f.at.x<-28.5 and wet: return
 	for o in folk:
-		if o==f or not o.lead or o.mate or o.act!="" or f.act!="" or f.met.has(o) or o.leaving or o.vel.length()<.3 or o.way.is_empty() or o.way[0].has("in"): continue
+		if o==f or not o.lead or o.mate or o.peer or o.quiet>0. or o.act!="" or f.met.has(o) or o.leaving or o.vel.length()<.3 or o.way.is_empty() or o.way[0].has("in") or absf(o.at.y)>3.2: continue
 		var r := o.at-f.at
 		var d := r.length()
-		if d>2.3 or d<1.2 or f.vel.dot(r)<.5*d*f.vel.length() or o.vel.dot(r)>-.5*d*o.vel.length(): continue
+		if d>3.2 or d<1.3 or f.vel.dot(r)<.5*d*f.vel.length() or o.vel.dot(r)>-.5*d*o.vel.length(): continue
 		f.met[o] = 1
 		o.met[f] = 1
-		if not (f in sure and o in sure) and dice.randf()>.22 or absf(f.at.y)>3.4: continue
-		f.face = atan2(r.x,r.y)
-		o.face = f.face+PI
-		var long := f in sure or dice.randf()<.45
-		var chat := dice.randf_range(4.,9.)
-		for q: Folk in [f,o]:
-			var list := [["bow",dice.randf_range(1.2,1.6)]]
-			if long: list += [["chat",chat],["wave",1.5] if free_hand(q)>=0 and "eyo".find(q.head[0])<2 else ["bow",1.3]]
-			perform(q,list)
+		var near_ := knows(f,o)
+		if near_<.55:
+			if near_>.25:
+				for q: Array in [[f,r],[o,-r]]:
+					q[0].aim = clampf(wrapf(atan2(q[1].x,q[1].y)-q[0].heading,-PI,PI),-1.,1.)
+					q[0].next_look = 1.1
+			continue
+		if folk.reduce(func(n: int,q: Folk) -> int: return n+int(q.peer!=null),0)>=8 and not f in sure: continue
+		if meet(f,o,5.5 if f in sure else dice.randf_range(7.,18.),"part"):
+			f.face = atan2(r.x,r.y)
+			o.face = f.face+PI
+			for q: Folk in [f,o]: perform(q,[["wave" if free_hand(q)>=0 and q.rank>.5 else "nod",dice.randf_range(.8,1.1)]])
+			return
+
+# 0 모르는 사이 ~ 1 가까운 이웃. 두 사람에게서만 나오므로 언제 보아도 같다
+func knows(f: Folk,o: Folk) -> float:
+	if f in sure and o in sure: return 1.
+	if not ERRANDS.KINDS.get(f.errand,{}).get("local",false) or not ERRANDS.KINDS.get(o.errand,{}).get("local",false): return 0.
+	return fposmod((f.rank+o.rank)*37.7,1.)*(.7 if f.errand in ["귀갓길","출근길","배달"] or o.errand in ["귀갓길","출근길","배달"] else 1.)
+
+# 둘이 설 자리를 잡는다. 사람이 다니는 가운데에서 비켜, 어깨너비 남짓 떨어져 길 쪽으로 조금 열고 선다
+const CHAT := .62
+func meet(f: Folk,o: Folk,length_: float,then: String) -> bool:
+	var mid := (f.at+o.at)*.5
+	var d := (o.at-f.at).normalized()
+	var out := 1. if mid.y>.4 else -1.
+	for shift: float in [.7,.4,.1,-.3,-.7]:
+		var at := Vector2(mid.x,clampf(mid.y+out*shift,-2.0,2.8))
+		var ways := [at-d*CHAT*.5,at+d*CHAT*.5]
+		if not clear_(ways[0]) or not clear_(ways[1]): continue
+		if folk.any(func(q: Folk) -> bool: return q!=f and q!=o and q.vel==Vector2.ZERO and q.at.distance_to(at)<1.): continue
+		var talk := {"a":f,"b":o,"t":0.,"len":length_,"then":then,"who":dice.randi()%2,"turn":2.,"age":0.}
+		for i in 2:
+			var q: Folk = [f,o][i]
+			var look_: Vector2 = (d if i==0 else -d)+Vector2(0,-out)*.36
+			q.peer = [o,f][i]
+			q.way.push_front({"p":ways[i],"act":"meet","talk":talk,"face":atan2(look_.x,look_.y)})
+		return true
+	return false
+
+# 이야기하는 동안. 번갈아 말하고 듣는 쪽은 끄덕인다. 서 있으면 참
+func talking(f: Folk,k: Dictionary,dt: float) -> bool:
+	var talk: Dictionary = k.talk
+	var o := f.peer
+	var there: bool = o!=null and o in folk and not o.leaving and not o.way.is_empty() and o.way[0].get("talk")==talk
+	if f==talk.a: talk.age += dt
+	if not there or talk.age>10. and talk.t==0.:
+		part(f,talk)
+		if there: part(o,talk)
+		return false
+	if not k.get("here",false):
+		k.here = f.at.distance_to(k.p)<.14
+		return false
+	f.at = f.at.move_toward(k.p,dt*.2)
+	f.face = k.face
+	if not o.way[0].get("here",false): return true
+	if f==talk.a:
+		if talk.t==0.: for q: Folk in [f,o]: perform(q,[["chat",talk.len],["nod",.9]])
+		talk.t += dt
+		talk.turn -= dt
+		if talk.turn<0.:
+			talk.who = 1-talk.who
+			talk.turn = dice.randf_range(1.6,4.4)
+		f.says = talk.who==0
+		o.says = talk.who==1
+		var hears: Folk = o if f.says else f
+		if hears.nod<=0. and dice.randf()<dt*.45: hears.nod = .42
+		if talk.t>talk.len+1.:
+			part(o,talk)
+			part(f,talk)
+			if talk.then=="together":
+				f.errand = "구경"
+				join(f,o,ERRANDS.TIES["친구"])
+				f.way.clear()
+				o.way.clear()
+				plan(f,"",true)
+			return false
+	return true
+
+func part(f: Folk,talk: Dictionary) -> void:
+	f.way = f.way.filter(func(k: Dictionary) -> bool: return not k.get("talk",{})==talk)
+	f.last = f.peer
+	f.peer = null
+	f.quiet = dice.randf_range(35.,90.)
+	f.says = false
+	f.face = INF
+	f.acts.clear()
+	if f.act in ["chat","nod"]: f.act = ""
+	f.think = 0.
+
+# 약속한 자리에 왔다. 기다리던 사람이 알아보고 손을 흔들면 다가가 선다
+func waiting(f: Folk,k: Dictionary,dt: float) -> void:
+	var o: Folk = k.for
+	k.age = k.get("age",0.)+dt
+	var r := o.at-f.at
+	f.face = atan2(r.x,r.y)
+	if o in folk and not o.leaving and not o.way.is_empty() and o.way[0].get("act","")=="await":
+		if not o.way[0].get("here",false) and k.age<40.: return
+		var spot: Dictionary = o.way[0].spot
+		f.way.clear()
+		o.way.clear()
+		busy.erase(spot)
+		if meet(o,f,dice.randf_range(4.,9.),"together"):
+			o.face = f.face+PI
+			for q: Folk in [f,o]: perform(q,[["wave" if free_hand(q)>=0 else "nod",1.1]])
+			return
+	f.way.clear()
+	f.errand = "구경"
+	plan(f,"",false)
+
+# 가게에서 산 것을 든다. 배달 온 사람은 내려놓고 나온다
+func receive(f: Folk,title: String) -> void:
+	if f.errand=="배달":
+		for i in 2:
+			if f.gear[i]=="box":
+				f.gear[i] = ""
+				f.held[i] = -1
+		return
+	var thing: Array = ERRANDS.BUYS.get(title,[])
+	var hand := free_hand(f)
+	if thing.is_empty() or hand<0 or wet and f.shade or f.errand=="산책" and dice.randf()<.5: return
+	f.gear[hand] = thing[0]
+	f.held[hand] = thing[1]
 
 # 접기는 걸음의 절반에서, 펴기는 걸음의 처음에서 시작해 한 바퀴 반 동안 한다. 그래야 발과 손이 맞는다
 func brolly(f: Folk,dt: float) -> void:
@@ -760,7 +1196,11 @@ func brolly(f: Folk,dt: float) -> void:
 		var t := (f.phase-f.turn_from)/1.5
 		if t<0.: return
 		f.fold = 23.*(unfurl(t) if f.opening else minf(t,1.))
-		if t>=1.: f.turn_from = INF
+		if t>=1.:
+			f.turn_from = INF
+			if not f.opening and not warm and f.rank<.8:
+				f.face = -PI*.5
+				perform(f,[["turn",.8],["shake",1.6]])
 
 func unfurl(t: float) -> float:      # own/reel.py 의 unfurl
 	const KEYS := [[0.,1.],[.10,.93],[.34,.64],[.46,.545],[.62,.30],[.68,.24],[1.,0.]]
@@ -784,7 +1224,21 @@ func look(f: Folk,dt: float,stop: bool) -> void:
 	f.blink -= dt
 	f.talk -= dt
 	if f.blink<-.13: f.blink = dice.randf_range(1.6,5.)
-	if f.mate and f.talk<0.: f.talk = dice.randf_range(3.,8.)
+	if f.mate and f.talk<0.: f.talk = dice.randf_range(3.,8.)/float(f.tie.get("talk",1.))
+	if f.peer and f.next_look<0.:      # 이야기할 때는 거의 상대를 보고, 더러 딴 데를 본다
+		var to := f.peer.at-f.at
+		f.aim = clampf(wrapf(atan2(to.x,to.y)-f.heading,-PI,PI),-1.2,1.2)+(dice.randf_range(-.7,.7) if dice.randf()<.2 else 0.)
+		f.next_look = dice.randf_range(.5,1.6)
+	if not warm and not f.peer:      # 내가 빤히 보면 눈을 마주치고, 서 있던 사람은 꾸벅한다
+		var me: Vector3 = town.eye.position-Vector3(f.at.x,f.y+1.45*f.size_,f.at.y)
+		var gap := me.length()
+		if gap<3.2 and town.eye.global_basis.z.dot(me/gap)>.985:
+			f.stared += dt
+			if f.stared>.7:
+				f.aim = clampf(wrapf(atan2(me.x,me.z)-f.heading,-PI,PI),-1.2,1.2)
+				f.next_look = 1.
+				if stop and f.act=="" and f.stared-dt<=1.3 and f.stared>1.3: f.nod = .5
+		else: f.stared = 0.
 	if f.next_look<0.:
 		var r := dice.randf()
 		if f.mate and r<.62:
@@ -887,16 +1341,23 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 	var frame := posmod(int(f.phase*WALKS),WALKS) if walking else posmod(int(clock*2.2+f.pace*9.),4)
 	var bent := -1
 	if f.act=="bow": bent = [-1,0,1,1,1,0,-1][clampi(int(f.act_t/f.act_len*7.),0,6)]
+	elif f.nod>.06 or f.act=="nod" and f.act_t>.18 and f.act_t<f.act_len-.18: bent = 0
 	elif f.act=="crouch": bent = 3 if minf(f.act_t,f.act_len-f.act_t)<.28 else 4
 	if bent>=0 and not walking:
 		kind = "x_"+f.body
 		frame = bent
-	var turn := posmod(roundi((f.heading+f.gaze*(0. if bent>=0 or f.act in ["snap","pose"] else 1.)-yaw)/TAU*16.),16)
+	var nap := fposmod(f.act_t,9.5) if f.act=="doze" else -1.
+	if nap>=0.:      # 깜빡깜빡 고개가 떨어지다가 흠칫 깬다
+		kind = "c_"+f.body
+		frame = 0 if nap<1.2 else 1 if nap<4.6 or f.body=="office" else 2
+	var turn := posmod(roundi((f.heading+f.gaze*(0. if nap>=0. or bent>0 or f.act in ["snap","pose"] else 1.)-yaw)/TAU*16.),16)
 	var arm: String = book.bodies[f.body].arm
 	var beat := int(clock*6.+f.pace*31.)
-	var chat := f.act=="chat" and int(clock*.4+f.rank*2.)%2==0 or f.mate!=null and f.talk<2.2 and f.talk>.2
-	var mug := 1 if f.blink<0. else 3 if chat and beat%3==1 else 2 if f.held.has(7) or not walking and f.face<INF and f.mate==null and int(clock*.35+f.pace*7.)%3!=0 else 0
+	var chat := f.act=="chat" and f.says or f.mate!=null and f.talk<2.2 and f.talk>.2
+	var mug := 1 if f.blink<0. else 3 if chat and beat%3==1 else 2 if f.held.has(7) or f.act=="phone" or not walking and f.face<INF and f.mate==null and int(clock*.35+f.pace*7.)%3!=0 else 0
 	if bent>=0: mug = 2
+	if f.act=="pose" and mug==0: mug = 2
+	if nap>=0.: mug = 0 if nap<.7 else 1
 	var spare := free_hand(f)
 	var layers := []      # [그림, 칸, 줄, 뒤집기, 옮길 점, 깊이]
 	var note_: Dictionary = book.sheets[kind]
@@ -924,7 +1385,7 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 				lead_ = move_
 				f.grip = (root+(v(b.grip)-v(b.sh))*side_)*f.size_
 				f.up = v(b.up)*side_
-				f.um = b.um
+				f.um = b.um if f.act!="shake" else [1.-.34*absf(sin(minf(f.act_t*1.7,2.)*PI)),b.um[1],b.um[2],b.um[3]]
 			else: move_ = move_.lerp(lead_,b.on[0])
 			layers.append([name_,cell_,row if grip==0 else (16-row)%16,grip==1,seen_from(move_,row)])
 			continue
@@ -933,17 +1394,24 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 		if not walking and hold<0 and thing=="":
 			match f.act:
 				"snap":
-					hold = 13
+					hold = 13 if f.act_t>.26 and f.act_len-f.act_t>.16 else 3      # 들고 내리는 사이
 					if i==spare: thing = "phone"
-				"pose": hold = 14 if i==spare else 17
+				"pose": hold = (14 if f.act_t>.2 else 3) if i==spare else 17
 				"wave": if i==spare: hold = 14+int(f.act_t*5.)%2
 				"point": if i==spare: hold = 9
 				"crouch": hold = 16 if f.act_len<5. else 0
-				"chat": if i==spare and int(clock*.5+f.rank*5.)%3==0: hold = 9 if int(clock*3.)%2==0 else 7
+				"phone":
+					if i==spare:
+						hold = 7
+						thing = "phone"
+				"chat": if i==spare and f.says and int(clock*.5+f.rank*5.)%3==0: hold = 9 if int(clock*3.)%2==0 else 7
 		if hold==11 and not (int(clock*5.+f.pace*13.)%2==0 or walking): hold = 12
 		var swing_ := hold<0 and walking
 		var id := ("w_" if swing_ else "a_")+arm
 		var cell := maxi(hold,0) if not swing_ else (frame if i==0 else (frame+WALKS/2)%WALKS)
+		if nap>=0. or f.act=="splash" and thing=="ladle":      # 덧붙인 팔
+			id = "k_"+arm
+			cell = 0 if nap>=0. else 1 if f.act_t<.45 else 2 if f.act_t<.76 else 3 if f.act_t<.84 else 4 if f.act_t<.94 else 5 if f.act_t<1.35 else 3
 		var a: Dictionary = book.sheets[id].at[cell]
 		var from := v(a.sh)
 		var hand := v(a.hand)-from

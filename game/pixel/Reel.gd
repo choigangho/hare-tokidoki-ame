@@ -27,6 +27,7 @@ const CUTS := {
 	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
 	"d09":{"row":[-27.,42.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[17.,25.],"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.5,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[6.,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.4,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.6,-2.)],[9.,Vector3(-24.4,3.2,.6),Vector3(-16.,1.6,-.2)],[10.8,Vector3(-20.,1.5,.4),Vector3(-10.,.85,.4)],[17.,Vector3(-1.4,1.35,.4),Vector3(8.6,.75,.4)],[19.5,Vector3(5.6,2.6,.4),Vector3(16.,2.4,.4)],[22.,Vector3(11.,5.0,.4),Vector3(22.,4.0,.4)],[26.,Vector3(17.5,5.6,.4),Vector3(29.,4.3,.4)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
+	"folk":{"clock":49.60,"fov":50.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"take":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[4.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)]],"crowd":{"seed":4,"n":90,"want":[3,5,3],"umbrella":3,"long":4}},      # 비 오는 어귀를 드나드는 행인. crowd 의 본보기
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
 	"mouth":{"clock":49.6,"fov":46.,"focus":12.,"depth":18.,"blur":.03,"glow":.6,"wet":true,"take":[[0.,Vector3(-43.5,.6,1.6),Vector3(-30.,2.75,.2)],[3.6,Vector3(-42.,3.2,1.2),Vector3(-28.,3.45,.2)]],"cast":[],"lamps":[[Vector3(-41.2,1.5,.9),"ffc288",.75,2.9],[Vector3(-39.2,1.9,-2.2),"8fb4f0",1.3,3.4],[Vector3(-37.9,2.3,-1.7),"ffb878",1.2,3.2]]},
 	"roof":{"clock":49.6,"fov":52.,"focus":14.,"depth":26.,"blur":.02,"glow":.5,"wet":true,"take":[[0.,Vector3(-28.7,1.2,.4),Vector3(-19.9,5.0,.4)],[2.4,Vector3(-26.1,2.1,.4),Vector3(-15.,4.5,.4)]],"cast":[]},
@@ -171,6 +172,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 		if as_ and town.passers:      # 장마철 옷의 새 행인(Passers.gd)이 같은 길을 걷는다
 			town.passers.dice.seed = hash(as_)      # 나눠 찍어도 같은 사람이 같은 머리색과 가방을 든다
 			var f: RefCounted = town.passers.place(as_[0],as_[1],as_[2],as_[3].duplicate(),Vector2.ZERO,0.)
+			f.puppet = true
 			if k.has("brolly"):      # 편 우산을 쥔 손(0 은 +x 쪽)
 				f.gear[k.brolly] = "furled"
 				f.held[k.brolly] = 0
@@ -203,7 +205,7 @@ func dress(town: Control,cut: Dictionary) -> void:
 		set_.add_child(l)
 	if cut.has("train") and town.village and "train" in town.village and town.village.train: town.village.train.call_at(cut.clock+cut.train)      # 그 시각에 전철 머리가 동상 뒤를 지난다
 	if town.passers:
-		town.passers.off = cut.has("cast")
+		town.passers.off = cut.has("cast") and not cut.has("crowd")
 		if cut.has("cast"):
 			for f in town.passers.folk.duplicate():
 				if not guests.any(func(g: Array) -> bool: return g[0]==f): town.passers.drop(f)
@@ -420,6 +422,10 @@ func play(town: Control,args: PackedStringArray) -> void:
 		now_ = cut
 		lens(town,cut)
 		dress(town,cut)
+		if cut.has("crowd") and town.passers:      # 저절로 걸어 다니는 행인. 눈과 화각을 안 적으면 컷의 첫 자리로 고른다(Passers.gd 의 crowd)
+			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
+			how.merge(cut.crowd,true)
+			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5)
 		# 문과 방, 사람이 자리를 잡게 앞의 한 걸음 반을 그리지 않고 흘린다
 		var early := 10 if "--quick" in OS.get_cmdline_user_args() else 45      # --quick: 콘티용 한 장
 		town.clock = cut.clock+(first-early)/RATE
