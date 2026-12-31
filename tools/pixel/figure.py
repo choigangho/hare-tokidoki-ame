@@ -201,7 +201,7 @@ def body(yaw, t, who, pose):
         c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * 1.10 + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
     if who["top"] == "camp":
         lo = hip + V(0, -.075, 0); q = lambda y: (y + .075) / (.46 * k + .12)
-        c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)
+        c.loft(lo, topy, [(0, w * 1.12 + .017, d * 1.22 + .021 + spread * .3), (q(.05), w * 1.10 + .012, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.0055, freq=5, seed=seed, pleat=3.2)
         c.rod(hip + spine * .30 * k + out(0, 0, d * 1.12 + .016), neck + out(0, .02, .060), .004, .040, "skin", .004, cut=1, flat=(fore, .8))
     else: trunk(-.024 if who.get("wear") and not over else 0, "top")
     if fem:
@@ -430,13 +430,25 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
     def line(k, v, at, deep=.13, lit=.05, w=.62):      # 솔기: 어두운 금과 그 아래 밝은 턱
         q = np.abs(v - at); L[k & (q < px * w)] -= deep; L[k & (np.abs(v - at + px * 1.3) < px * w)] += lit
     def stitch(k, v, at, run, step=.0085): L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 < .58)] += .12; L[k & (np.abs(v - at) < px * .55) & ((run / step) % 1 >= .58)] -= .07
-    def drape(k, r, sides):
-        """몸통의 천이 완만하게 꺼지고 부푼 자리. 금을 긋지 않고 넓은 명암만 옅게 깐다(가는 선은 베인 자국처럼 보인다: 사용자 2026-12-31). 어깨가 앞으로 나간 쪽이 조금 더 짙다"""
-        s = max(-1., min(1., p.get("twist", 0.) / .13)); x, y = bx / r, by + .004 * s; hump = lambda x0, y0, w, h, tilt=0.: np.exp(-((x - x0 - .006 * s) / w) ** 2 - ((y - y0 - tilt * (x - x0)) / h) ** 2); v = np.zeros((H, W))
-        for x0, y0, w, h, tilt, a in sides: v += a * (1 + .30 * s * np.sign(x0)) * hump(x0, y0, w, h, tilt)
-        for sd, y0, wide_, a in ((1, .335, .075, .15), (-1, .318, .055, .11)):      # 겨드랑이에서 안쪽으로 넓게 꺼지는 세모
-            q = np.clip((y0 - y) / .13, 0, 1); v -= a * (1 + .30 * s * sd) * np.clip(1.3 - (.150 - sd * x) / (wide_ * (1 - q) + .004), 0, 1) * (y < y0 + .01) * (1 - q)
-        L[k] += (v * who.get("drape", 0.))[k]
+    def drape(k, r, folds):
+        """천의 주름. 밝기를 긋는 대신 천의 높낮이를 셈해 면을 기울인다: 그림의 단과 게임의 빛이 함께 따라온다.
+        주름 하나는 (시작, 휘는 곳, 풀리는 끝, 폭, 높이). 좁게 시작해 가운데가 넓고 끝에서 풀린다. 아래쪽 비탈은 가파르고 위쪽은 완만하다. 막대(굵기가 같음)도 금(굵기가 없음)도 아니게(사용자 2026-12-31)"""
+        if not k.any() or not who.get("drape", 1.): return
+        s = max(-1., min(1., p.get("twist", 0.) / .13)); x, y = bx[k] / r, by[k]; T = np.linspace(0, 1, 25); smooth = lambda v: v * v * (3 - 2 * v)
+        def height(x, y):
+            h, pit = np.zeros(len(x)), np.zeros(len(x))
+            for p0, p1, p2, w, a in folds:      # 어깨가 앞으로 나간 쪽이 더 당겨지고, 늘어진 가운데는 걸음을 따라 조금 흔들린다
+                g = s * np.sign(p0[0]); p0, p1, p2 = np.array(p0), np.array(p1) + (.008 * s, .006 * g), np.array(p2) + (.012 * s, .010 * g); C = np.outer((1 - T) ** 2, p0) + np.outer(2 * T * (1 - T), p1) + np.outer(T * T, p2)
+                v = p2 - p0; side_ = 1. if v[0] > 0 or abs(v[0]) < 1e-6 else -1.; near = np.full(len(x), 9.); q, e = np.zeros(len(x)), np.zeros(len(x))
+                for i in range(24):
+                    d = C[i + 1] - C[i]; l = np.hypot(*d); d = d / l; m = side_ * np.array((-d[1], d[0])); t = np.clip((x - C[i, 0]) * d[0] + (y - C[i, 1]) * d[1], 0, l); ox, oy = x - C[i, 0] - d[0] * t, y - C[i, 1] - d[1] * t; dist = np.hypot(ox, oy); c_ = dist < near
+                    near[c_] = dist[c_]; q[c_] = (T[i] + t / l / 24)[c_]; e[c_] = (np.where(ox * m[0] + oy * m[1] < 0, -1, 1) * dist)[c_]
+                wide = w * (.42 + .58 * np.sin(np.pi * np.clip(q * .9 + .08, 0, 1)) ** .8); up = a * (1 + .30 * g) * smooth(np.clip(q / .16 + .35, 0, 1)) * smooth(np.clip((1 - q) / .55, 0, 1)); u = e / wide
+                h += up * np.where(u < 0, smooth(np.clip(1 + u / .50, 0, 1)), smooth(np.clip(1 - u / 1.15, 0, 1))); pit += up / .008 * np.where(u < -.45, .85 * smooth(np.clip(1 + (u + .45) / .95, 0, 1)), smooth(np.clip(1 - (u + .45) / .40, 0, 1))) - .75 * up / .008 * smooth(np.clip(1 - np.abs(u - .30) / .75, 0, 1))      # 골은 어둡고 등성이는 밝다. 골 아래는 도트로 풀린다
+            return h, pit
+        E = .0022; h, pit = height(x, y); hx, hy = (height(x + E, y)[0] - h) / E / r, (height(x, y + E)[0] - h) / E; big_ = who.get("drape", 1.); N = N3[k]; R_, U_ = F["right"], F["spine"]
+        N = N - big_ * (hx[:, None] * (R_ - N * (N @ R_)[:, None]) + hy[:, None] * (U_ - N * (N @ U_)[:, None])); N /= np.linalg.norm(N, axis=1)[:, None]
+        n[k] = np.stack([N[:, 0] * cy + N[:, 2] * sy, N[:, 1], -N[:, 0] * sy + N[:, 2] * cy], 1); L[k] -= .12 * big_ * np.clip(pit, -1.3, 1.2)
     def cloth(name, kind):
         k = is_(name)
         if not k.any(): return k
@@ -447,9 +459,11 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
         return k
     # 윗옷
     top = cloth("top", {"camp": "linen", "shirt": "linen", "tee": "linen", "knit": "knit"}[who["top"]]); torso = top & (tag == "torso"); sleeve = tag == "sleeve"
-    if who["top"] in ("camp", "shirt", "tee"):      # (가로, 세로, 폭, 높이, 기울기, 밝기): 날개뼈 밑의 그늘, 허리에서 부푼 천과 그 위아래의 그늘
-        drape(torso & back, F["wide"] / .15, ((.062, .222, .050, .055, .4, -.16), (-.060, .205, .038, .060, -.3, -.11), (.058, .300, .050, .030, .2, .07), (-.058, .295, .045, .028, -.2, .06), (-.050, .098, .085, .022, .25, -.14), (-.035, .052, .090, .020, .2, .10), (.075, .070, .055, .022, -.3, -.10), (.030, -.020, .040, .050, 0., -.09), (-.075, -.030, .030, .045, 0., -.08)))
-        drape(torso & ~back, F["wide"] / .15, ((-.070, .200, .045, .050, -.4, -.12), (.060, .100, .070, .022, -.2, -.12), (.050, .055, .080, .020, -.2, .08), (-.070, .070, .050, .022, .3, -.10), (-.040, -.030, .030, .045, 0., -.08), (.085, -.030, .028, .045, 0., -.07)))
+    if who["top"] == "camp":      # 겨드랑이에서 등 가운데로 당겨진 둘, 등에서 허리로 늘어진 U, 허리에 고여 겹친 둘, 밑단에서 접혀 올라온 하나. 소매에도 하나씩
+        wide_ = F["wide"] / .15
+        drape(torso & back, wide_, (((.142, .322), (.096, .262), (.022, .206), .036, .0110), ((-.142, .296), (-.108, .232), (-.070, .180), .031, .0095), ((-.052, .152), (.004, .088), (.074, .112), .036, .0075), ((-.142, .082), (-.080, .030), (.004, .034), .033, .0110), ((-.142, .034), (-.100, .000), (-.052, -.006), .022, .0075), ((.074, -.085), (.056, -.020), (.090, .040), .032, .0095)))
+        drape(torso & ~back, wide_, (((-.142, .315), (-.092, .258), (-.030, .215), .034, .0100), ((.142, .190), (.088, .145), (.030, .142), .032, .0095), ((-.142, .090), (-.080, .042), (-.015, .046), .032, .0105), ((-.062, -.085), (-.050, -.025), (-.080, .030), .028, .0085)))
+        drape(is_("top") & sleeve, 1., (((.150, .300), (.182, .262), (.225, .250), .028, .0085), ((-.150, .285), (-.180, .240), (-.222, .235), .026, .0080)))
     if who["top"] == "camp":
         yoke = .372 + .010 * np.cos(bx * 22); line(torso & back, by, .372, .15, .06); stitch(torso & back, by, .365, bx)
         hem = torso & (along < .028); stitch(hem, along, .019, bx + bz); line(hem, along, .0045, .08, .02)
