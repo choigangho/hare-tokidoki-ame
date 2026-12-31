@@ -142,6 +142,7 @@ func build(town_in: Control) -> void:
 	if not wet: sleeper()
 	if "--folk-scene" in OS.get_cmdline_user_args(): scene()
 	if "--folk-day" in OS.get_cmdline_user_args(): errand_scene()
+	if "--folk-water" in OS.get_cmdline_user_args(): sprinkle("Bag")
 	if "--folk-list" in OS.get_cmdline_user_args():
 		for f in folk: print("행인 %s %s %d (%.1f, %.1f) 속도 %.2f 나이 %.0f"%[f.body,f.head,f.coat,f.at.x,f.at.y,f.vel.length(),f.age])
 	if "--folk-line" in OS.get_cmdline_user_args(): line()
@@ -1275,6 +1276,7 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 	var chat := f.act=="chat" and f.says or f.mate!=null and f.talk<2.2 and f.talk>.2
 	var mug := 1 if f.blink<0. else 3 if chat and beat%3==1 else 2 if f.held.has(7) or f.act=="phone" or not walking and f.face<INF and f.mate==null and int(clock*.35+f.pace*7.)%3!=0 else 0
 	if bent>=0: mug = 2
+	if f.act=="pose" and mug==0: mug = 2
 	if nap>=0.: mug = 0 if nap<.7 else 1
 	var spare := free_hand(f)
 	var layers := []      # [그림, 칸, 줄, 뒤집기, 옮길 점, 깊이]
@@ -1312,9 +1314,9 @@ func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 		if not walking and hold<0 and thing=="":
 			match f.act:
 				"snap":
-					hold = 13
+					hold = 13 if f.act_t>.26 and f.act_len-f.act_t>.16 else 3      # 들고 내리는 사이
 					if i==spare: thing = "phone"
-				"pose": hold = 14 if i==spare else 17
+				"pose": hold = (14 if f.act_t>.2 else 3) if i==spare else 17
 				"wave": if i==spare: hold = 14+int(f.act_t*5.)%2
 				"point": if i==spare: hold = 9
 				"crouch": hold = 16 if f.act_len<5. else 0
