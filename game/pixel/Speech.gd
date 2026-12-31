@@ -61,7 +61,7 @@ class Bubble:
 	var tip := Vector2.ZERO
 var eye: Camera3D
 var on := true
-var seat := 0.                         # 나와 말할 때 말풍선의 자리: 0 머리 위 그대로, 1 얼굴 옆으로 내려온다
+var seat := 1.                         # 나와 말할 때 말풍선의 자리: 0 머리 위 그대로, 1 얼굴 옆으로 내려온다
 var known := {}                        # 사람마다 [입의 자리, 말이 닿는 거리, 지금의 mind]
 # 사람마다의 색·모양·무늬·글씨. say() 의 "look" 에 이름을 준다. 새 사람은 speech_looks.json 에 한 줄 더한다
 var looks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/speech_looks.json"))
