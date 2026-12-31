@@ -233,6 +233,7 @@ func voice(line: String,at: Vector3) -> MeshInstance3D:
 	return node
 
 func utter(node: MeshInstance3D,since: float,stay: float) -> void:
+	if "--reel" in OS.get_cmdline_user_args(): return      # 홍보 컷에는 말풍선을 띄우지 않는다
 	node.visible = since>=0. and since<stay+.5
 	if node.visible:
 		node.set_instance_shader_parameter("when",Vector2(since,stay))
