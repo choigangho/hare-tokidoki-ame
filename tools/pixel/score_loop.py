@@ -36,8 +36,8 @@ def build(path):
     for f, t, v, p in (("clank_1", 9.4, .45, .3), ("sizzle_1", 10.2, .5, .2), ("slurp_1", 11.1, .35, -.4), ("flick_2", 12.1, .5, 0), ("sizzle_2", 13.4, .4, .3), ("bowl_1", 15.4, .35, -.3), ("slurp_2", 16.8, .4, .3), ("put_1", 17.4, .3, .2), ("bowl_3", 18.1, .25, -.2)): hit(B / f"{f}.ogg", "b02", t, v, p)
     # 느려지고 멎는 동안: 같은 소리를 그만큼 늘여 낮게 듣는다
     i, n = int(AT["b03"] * SR), int(18 * SR); u = np.arange(n) / SR; v = np.interp(u, [0, 1, 2.4, 5.9, 6.6, 7.5, 7.56, 11.4, 11.85, 18], [1, 1, .3, .3, 1, 1, .02, .02, 1, 1]); near = np.clip(v, 0, 1)[:, None]
-    p = np.cumsum(np.maximum(v, .02)); back = p - u * SR; back = np.where(u > 11.4, back * np.interp(u, [11.4, 11.85], [1, 0]), back); q = np.clip(np.arange(n) + back, 0, n - 2); lo = q.astype(int); f = (q - lo)[:, None]; x = m[i:i + n].copy(); y = x[lo] * (1 - f) + x[lo + 1] * f; dull = band(y, 30, 700)
-    m[i:i + n] = y * near ** .6 + dull * (1 - near) * .75
+    p = np.cumsum(np.maximum(v, .02)); back = p - u * SR; back = np.where(u > 11.4, back * np.interp(u, [11.4, 11.85], [1, 0]), back); q = np.clip(np.arange(n) + back, 0, n - 2); lo = q.astype(int); f = (q - lo)[:, None]; x = m[i:i + n].copy(); y = x[lo] * (1 - f) + x[lo + 1] * f; dull = band(y, 80, 900)
+    m[i:i + n] = y * near ** .6 + dull * (1 - near) * .45
     # 찰칵
     w = band(rnd.normal(size=(int(.14 * SR), 2)), 900, 6500); t = np.arange(len(w)) / SR; click = level(w * (np.exp(-t * 240) + .8 * np.exp(-np.clip(t - .06, 0, 1) * 260) * (t > .06))[:, None], -20)
     add(m, click, AT["b03"] + 7.42, .8); flash = START[3] + 3.2; add(m, click, flash - .03, 1.2)
