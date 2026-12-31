@@ -5,6 +5,7 @@ render_mode cull_disabled, unshaded, shadows_disabled, depth_draw_never;
 #include "res://pixel/fold.gdshaderinc"
 uniform sampler2D across : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 out_way = vec3(0., 0., -1.);     // 유리의 바깥쪽(세계)
+uniform float veil = 1.;      // 비침을 옅게. 멀리서만 보는 창은 작게 두어야 불 켜진 방이 보인다
 varying vec3 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment() {
@@ -28,5 +29,5 @@ void fragment() {
 	a += (soft(p.xy * vec2(3., 9.) + p.z * 5.) - .5) * .05;
 	if (face < 0.) a *= .22;
 	ALBEDO = c;
-	ALPHA = clamp(a, .03, .95);
+	ALPHA = clamp(a * veil, .03, .95);
 }
