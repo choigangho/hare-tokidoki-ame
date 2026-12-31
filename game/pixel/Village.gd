@@ -50,6 +50,8 @@ func build(owner_in: Control) -> void:
 	sea()
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village.json")).houses
 	slope = load("res://pixel/Slope.gd").new(self)
+	for k: String in OS.get_cmdline_user_args():
+		if k.begins_with("--bones="): bare = k.trim_prefix("--bones=").split(",")
 	slope.kit = load("res://pixel/Kit.gd").new().on(town)
 	for spec: Dictionary in list:
 		specs[spec.id] = spec
@@ -143,6 +145,7 @@ func height(p: Vector3) -> float:
 # --- 집 -------------------------------------------------------------------
 
 var slope: RefCounted      # Slope.gd
+var bare: PackedStringArray = []
 var banks: Array = []      # 시장 맞은편 돌축대의 끝선
 func home(spec: Dictionary) -> void:
 	var node := Node3D.new()
@@ -154,7 +157,10 @@ func home(spec: Dictionary) -> void:
 	town.bins = {}
 	hull.home = node
 	var file := "res://pixel/homes/%s.gd"%spec.id
-	if ResourceLoader.exists(file):
+	if spec.id in bare:      # --bones=B2397,B2391 이면 그 집은 본편의 뼈대만 단색으로 세운다
+		load("res://pixel/Bones.gd").stand(town.street,spec.id)
+	elif "--no-homes" in OS.get_cmdline_user_args() and slope.takes(spec): slope.build(spec)      # 견줄 때: 지은 집 대신 Slope.gd 의 집
+	elif ResourceLoader.exists(file):
 		load(file).new().build(self,spec)
 	elif slope.takes(spec):      # 큰길에서 보이는 비탈. 겉만 원본처럼
 		slope.build(spec)
