@@ -2324,6 +2324,30 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# N012/N010. Walk the outer parts of the patched six stones, then
+	# turn from the foot to either the wall path or the railing descent.
+	var high012: Dictionary = by_id["LN041"]
+	var rail012: Dictionary = by_id["LN028"]
+	var bypass012: Dictionary = by_id["LN126"]
+	for side012 in [.11,.41,.73,.91]:
+		var stone012 := PackedVector3Array()
+		for j012 in range(46,65):
+			stone012.append(tread_point(high012,j012,side012))
+		var entry012 := stone012.duplicate()
+		entry012.append(Vector3(284.02,36.39,-268.46))
+		entry012.append(Vector3(283.8,36.39,-267.86))
+		var path012 := entry012.duplicate()
+		for j012 in range(bypass012.rows.size()-2,47,-1):
+			path012.append(tread_point(bypass012,j012,.46))
+		for j012 in range(33,18,-1):
+			entry012.append(tread_point(rail012,j012,.55))
+		for route012 in [path012,entry012]:
+			for direction in 2:
+				turns += 1
+				if not walk_path(route012):
+					fails += 1
+					print("RIDGE 012 BLOCK ",side012," ",direction)
+				route012.reverse()
 	# East end of the coast street. Cross both thresholds and the
 	# three setbacks. The upper private flight is outside the walk.
 	var block316: Dictionary = by_id["road93"]

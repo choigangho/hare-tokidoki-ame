@@ -710,6 +710,8 @@ class Graph:
         alcove242.fit(by,houses)
         import court330
         court330.fit(by,houses)
+        import pass012
+        pass012.fit(by,houses)
         import lobby316
         lobby316.fit(by,houses)
         import lot222

@@ -297,6 +297,53 @@ def check_intersections(campus,region,total,limit,accepted):
     assert good==accepted
 
 
+def pass012_banks(by):
+    a=np.asarray(by['LN126']['rows'])[47:]
+    lines={'wall':a[:,[3,4,2]],'edge':a[:,[5,6,2]]}
+    for name,key,i,first,end in [('west','LN041',5,13,66),('east','LN041',3,13,66),
+                                 ('rail','LN028',3,18,34),('drain','LN028',5,18,34)]:
+        flight=by[key]
+        pts=[]
+        for j in range(first,end):
+            row=flight['rows'][j]
+            if row[7]:
+                z=row[2]+flight['riser_m'][j] if key=='LN041' else flight['rows'][j-1][2]
+                pts.append([*row[i:i+2],z])
+            pts.append([*row[i:i+2],row[2]])
+        lines[name]=np.array(pts)
+    return lines
+
+
+def check_pass012(by,campus):
+    check_banks('pass012_banks.csv','pass012',pass012_banks(by),campus,149,7)
+    import csv
+    def load(name):
+        with Path(__file__).with_name('pass012_'+name+'.csv').open() as f:
+            return list(csv.DictReader(f))
+    def points(data):
+        p=np.asarray([list(map(float,u.split())) for u in data.split('|')])
+        assert p.shape[1]==2 and p.min()>=0 and p.max()<640
+        return p
+    pairs=load('ties')
+    assert len(pairs)==40
+    for r in pairs:
+        a,b=[view_rays(campus['pass012',r[k]],points(r['pixel_'+k])) for k in 'ab']
+        p,q=a[1][0],b[1][0]
+        angle=np.degrees(np.arccos(np.clip(p@q/np.linalg.norm(p)/np.linalg.norm(q),-1,1)))
+        assert .24<np.linalg.norm(a[0]-b[0])<.27 and r['accepted_m']=='no'
+        assert abs(angle-float(r['angle_deg']))<.00001,(angle,r)
+    fragments=load('fragments')
+    assert len(fragments)==117
+    for r in fragments:
+        assert ('pass012',r['view']) in campus and r['interpretation']
+        assert len(points(r['line_px']))>=2
+        if r['possible_foot_px']:assert len(points(r['possible_foot_px']))>=2
+    assert {int(r['rank']) for r in fragments if r['area']=='LN041'}==set(range(53,60))
+    e=by['LN041']
+    assert {int(i)for i in e['nose_cuts']}==set(range(60,65))
+    assert .065<min(e['riser_m'][60:66])<max(e['riser_m'][60:66])<.12
+
+
 def lobby316_banks(by):
     road=by['road93']
     banks={k:[] for k in ('north','curbN','guideN','guideS','curbS','south')}
@@ -3096,7 +3143,7 @@ def check_rail_pass(by,campus):
             key=o['edge']
             i=int(o['row'])
             rows.add((key,i))
-            region={'LN119':'fern178','LN136':'turn136','LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
+            region={'LN041':'pass012','LN119':'fern178','LN136':'turn136','LN144':'railgate','F060:rock':'rock59','F066:stair':'lookout','school-stair':'school-stair','LN004':'mirror36','tile31:east':'tile31','tile31:west':'tile31','LN057':'fork25','LN017:0':'pass17','railpass:n':'bore','R41':'yard-step','R41b':'yard-b',
                     'LN036':'apron36','LN074':'farm142','stone-ridge':'ridge38',
                     'LN040':'fork58','w751921465':'platform432',
                     'vine-high':'vine65','vine-low':'vine65',
@@ -3106,7 +3153,7 @@ def check_rail_pass(by,campus):
             ascent=key in ('LN144','F060:rock','F066:stair','school-stair','tile31:east','tile31:west','LN057','R41b','LN074','stone-ridge','w751921465','vine-high','shade-wood','shade-steps','LN145','LN117')
             assert flight[i,7] and (flight[i,2]>flight[i-1,2])==ascent
             z=flight[i,2] if ascent else flight[i-1,2]
-            if key in ('R41','LN036','vine-low','LN004'):
+            if key in ('R41','LN036','vine-low','LN004','LN041'):
                 z=flight[i,2]+by[key]['riser_m'][i]
             upper=np.c_[flight[i,3:7].reshape(2,2),[z]*2]
             uv=visible_line(upper,cam[:3],*cam[3:])
@@ -3124,7 +3171,8 @@ def check_rail_pass(by,campus):
     assert {i for key,i in rows if key=='LN144'}==set(range(10,24))
     assert {i for key,i in rows if key=='LN136'}=={95,96}
     assert {i for key,i in rows if key=='LN119'}=={8,22}
-    rows={row for row in rows if row[0] not in ('F066:stair','F060:rock','LN144','LN136','LN119')}
+    assert {i for key,i in rows if key=='LN041'}==set(range(53,60))
+    rows={row for row in rows if row[0] not in ('LN041','F066:stair','F060:rock','LN144','LN136','LN119')}
     assert rows=={('school-stair',23),('school-stair',31)}|{('LN040',i) for i in range(2,10)}|{('LN017:0',i) for i in range(8,39)}|{('railpass:n',7),('R41',2),
                                                        ('R41b',9),('LN036',82),
                                                        ('LN074',2),('LN074',3),('LN074',4),
@@ -3505,6 +3553,7 @@ def check_photo_steps(by,houses):
     check_alcove242(by,campus)
     check_court330(by,campus)
     check_lobby316(by,campus)
+    check_pass012(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
@@ -3752,7 +3801,7 @@ def check_photo_steps(by,houses):
             for j,field in ((3,'next_left_m'),(5,'next_right_m')):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
-        region={'N462:sill':'bend460','N462:wood':'bend460',
+        region={'LN041':'pass012','N462:sill':'bend460','N462:wood':'bend460',
                 'N255:door':'pot255','N391:east':'lawn391','N391:west':'lawn391',
                 'N455:stairs':'station455','N458:tiles':'station455',
                 'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
@@ -3837,6 +3886,8 @@ def check_photo_steps(by,houses):
                     projected=320+(projected-320)/np.tan(np.radians(20))
                 err=sh.distance(sh.points(p),sh.LineString(projected))
                 limit=14 if key=='school-pass' else 11
+                if region=='pass012':
+                    limit=3 if o in observations else (12 if o['view']=='N012_h180_p-25' and i==64 else 8)
                 if key=='bridge-s':limit=6
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
@@ -8149,7 +8200,9 @@ def check(d):
         x,y=photo_pixels(ends185,(83.8,126.12,48.74),angle,size=485).T
         assert np.max(abs(x-xref))<12 and np.max(abs(y-yref))<15
     station=np.argmin(abs(np.array(by_id['LN126']['rows'])[:,0]-248.1))
-    assert widths('LN041')[-3]<.8 and widths('LN126')[station]<1.3
+    # N012 225 and N010 135 separate the narrowest lip from the second.
+    assert np.allclose(widths('LN041')[-4:-1],[.8755,.8427,.7334],atol=.0002)
+    assert widths('LN126')[station]<1.3
     assert not any(by_id[k]['steps'] for k in ('LN075','LN082','LN148'))
     ridge=by_id['LN105']
     assert ridge['shared_start'] and ridge['steps']==20
@@ -8484,9 +8537,10 @@ def check(d):
     flight=profile[profile[:,7]==1][-8:]
     width=np.linalg.norm(flight[:,3:5]-flight[:,5:7],axis=1)
     assert .8<width.min()<.92 and 1<width.max()<1.15
-    yaw,pitch=np.deg2rad([113,-25])
-    for j,low,high in [(3,180,236),(5,98,140)]:
-        x,y=(flight[:,j:j+2]-[283.37,267.77]).T
+    # Refit N012 to the upper flight as well as the first worn lip.
+    yaw,pitch=np.deg2rad([105,-25])
+    for j,low,high in [(3,186,242),(5,110,141)]:
+        x,y=(flight[:,j:j+2]-[283.521937,267.675563]).T
         depth=(x*np.sin(yaw)+y*np.cos(yaw))*np.cos(pitch)+(flight[:,2]-37.99)*np.sin(pitch)
         px=220*(1+(x*np.cos(yaw)-y*np.sin(yaw))/depth)
         assert np.all((px>low)&(px<high))
@@ -9784,6 +9838,13 @@ def check_map_edges(data,cache=None):
                         for x,y in [(97.98,166),(97.84,168.33),(94.63,167.81),
                                     (91.42,168.39),(90.18,168.99)])):
                     seen['N114']=round(gap.length,2)
+                    continue
+                # At DEM height these vertices project onto the tree,
+                # wall and hedge beyond the red fence, not the treads.
+                if (code=='2221' and sh.box(282.12,269.55,287.402,277.63).covers(gap)
+                        and gap.length<=9.67 and all(gap.distance(sh.Point(x,y))<.01
+                        for x,y in [(282.122,277.628),(285.57,271.99),(287.399,269.551)])):
+                    seen['N012-fence']=round(gap.length,2)
                     continue
                 # N148/149: the mapped edge follows the parking court
                 # below the white rail. No through road across the drop.
