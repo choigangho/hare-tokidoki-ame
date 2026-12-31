@@ -259,7 +259,7 @@ func lift() -> void:
 
 # 나르는 점원: 서빙대에서 쟁반을 채워 → 통로를 돌아 → 두 사람 상에 내고 빈 그릇을 거둬 → 되돌아온다
 var waiter: MeshInstance3D
-const ROUND := [Vector2(-1.0,-5.26),Vector2(.95,-5.22),Vector2(.95,-2.42)]
+const ROUND := [Vector2(-1.0,-5.26),Vector2(.95,-5.22),Vector2(1.08,-2.42)]
 const PACE := 1.03       # 걸음 그림의 발이 미끄러지지 않는 빠르기(m/s)
 func serve(clock: float) -> void:
 	var a: float = ROUND[0].distance_to(ROUND[1])
