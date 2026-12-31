@@ -64,20 +64,32 @@ def hand(c, wrist, u, inward, curl, sx, m="skin", big=1., thumb=None):
     a = wrist + u * .012 * big + w * .018 * big; b = a + unit(u * .75 + w * .55 + n * .35) * .036 * big; c.rod(a, b, .0125 * big, .0105 * big, m, .012); c.rod(b, b + unit(u * (1 - .4 * curl) + n * (.25 + .6 * curl)) * .030 * big, .0100 * big, .0078 * big, m, .005)
 
 
+# 얼굴형. jaw 턱모서리 너비, full 볼과 광대 높이의 너비(머리 너비에 견준 값), dy 턱끝 높이(+ 는 짧은 턱), tip 턱끝 너비, nose 콧방울, short 짧은 코, tilt 눈썹 기울기, eye 눈 크기
+FACES = {
+    "oval": dict(jaw=.80, full=.93, dy=.03, tip=.024, nose=.95, short=.0, tilt=0., eye=1.), "round": dict(jaw=.97, full=1.03, dy=.06, tip=.030, nose=1.05, short=.02, tilt=-.10, eye=1.08),
+    "square": dict(jaw=1.02, full=.98, dy=.02, tip=.042, nose=1.15, short=.0, tilt=.10, eye=.90), "long": dict(jaw=.80, full=.90, dy=-.04, tip=.027, nose=1.0, short=-.01, tilt=.04, eye=.92),
+    "heart": dict(jaw=.74, full=.94, dy=.05, tip=.019, nose=.85, short=.02, tilt=-.04, eye=1.12), "soft": dict(jaw=.86, full=.96, dy=.045, tip=.026, nose=.90, short=.015, tilt=-.06, eye=1.05),
+    "plump": dict(jaw=1.10, full=1.09, dy=.03, tip=.046, nose=1.2, short=.01, tilt=-.02, eye=.92)}
+KNOWN = {21: "oval", 1: "long", 5: "heart", 8: "square", 3: "square", 9: "oval", 7: "round", 4: "soft", 3061: "square", 3062: "round", 3063: "soft", 3064: "oval", 3065: "long", 3066: "round", 3067: "heart", 3068: "long", 3069: "plump", 3070: "soft", 3071: "oval", 3072: "round"}      # 씨(seed)마다
+
+
+def face_of(who, fem):
+    s = int(who.get("seed", 0)); return KNOWN.get(s) or ("plump" if who.get("fat", 1) > 1.1 else (("heart", "round", "soft", "oval") if fem else ("oval", "square", "long", "round", "soft"))[s % (4 if fem else 5)])
+
+
 def head(c, who, chin, face, look, L, fem, mouth):
     hw = .074 if fem else .080; F = V(math.sin(look), 0, math.cos(look)); up = unit(face(0, 1, 0) - face(0, 0, 0)); H = lambda x, y, z: face(x, y, z)
     c.part("head")
     c.loft(H(0, .30, 0), H(0, 1.0, -.004), [(0, .050, .066, .014), (.25, hw * .93, .086, .004), (.5, hw, .097, -.002), (.75, hw * .93, .092, -.006), (.92, hw * .62, .064, -.008), (1, .02, .02, -.01)], F, "skin")      # 머리통
-    fine = fem or bool(who.get("glare")); j = 1. if fine else 1.14      # 나기는 턱이 가늘고 짧다
-    c.rod(H(0, (.075 if fem else .082) if fine else .06, .064 if not who.get("glare") else .068), H(0, .11, .060), .015 if fine else .022, .020 * j, "skin", .035)      # 턱끝
+    q = FACES[who.get("face") or face_of(who, fem)]; jaw, full, dy, tip = (q[n] for n in ("jaw", "full", "dy", "tip")); jaw *= hw
+    c.loft(H(0, dy, 0), H(0, .56, 0), [(0, tip * .55, .020, .058), (.09, tip, .032, .052), (.24, jaw * .80, .052, .036), (.42, jaw, .071, .021), (.64, hw * full, .084, .010), (.85, hw * (.5 + full * .5), .090, .004), (1, hw * .985, .094, .001)], F, "skin", .012, thick=0)      # 턱에서 광대까지 하나로 부푼 아랫얼굴. 볼이 꺼지지 않는다
     for sx in (-1, 1):
-        c.rod(H(sx * .010, .09 if fine else .07, .056), H(sx * (.044 if fem else .049 if fine else .056), .29, .004), .015 if fine else .019, .020 * j, "skin", .035); c.rod(H(sx * .034, .36, .056), H(sx * .046, .40, .036), .025, .026, "skin", .03)      # 턱선, 볼
         c.rod(H(sx * (hw - .002), .36, -.004), H(sx * (hw + .004), .50, -.012), .010, .015, "skin", .006, flat=(np.cross(up, F), .7)); c.rod(H(sx * (hw + .013), .39, .002), H(sx * (hw + .016), .49, -.008), .0050, .0085, "skin", .004, cut=1)      # 귀와 귓속
-    c.rod(H(0, .165 if fine else .15, .058), H(0, .31, .064), .026 if fine else .029, .028, "skin", .03)
-    for sx in (-1, 1): c.rod(H(sx * .024, .475, .108), H(sx * .040, .47, .100), .013, .012, "skin", .018, cut=1)      # 눈두덩 밑
-    c.rod(H(0, .50, .088), H(0, .345, .108), .0055 if fem else .0070, .0080 if fem else .0105, "skin", .018); c.rod(H(-.006, .335, .096), H(.006, .335, .096), .0070 if fem else .0088, .0070 if fem else .0088, "skin", .010)      # 코
+    c.rod(H(0, .19, .060), H(0, .29, .062), .027, .028, "skin", .03)      # 입 둘레
+    for sx in (-1, 1): c.rod(H(sx * .024, .475, .108), H(sx * .040, .47, .100), .011, .010, "skin", .018, cut=1)      # 눈두덩 밑
+    nw = q["nose"]; c.rod(H(0, .50, .088), H(0, .345 + q["short"], .106), .0055 if fem else .0070, (.0078 if fem else .0098) * nw, "skin", .018); c.rod(H(-.006 * nw, .335 + q["short"], .096), H(.006 * nw, .335 + q["short"], .096), (.0070 if fem else .0084) * nw, (.0070 if fem else .0084) * nw, "skin", .010)      # 코
     lip = .0 if mouth == 0 else (.010 if mouth == 1 else .018)
-    q = .0095 if fem else .013; c.rod(H(-q, .206, .087), H(q, .206, .087), .0048, .0048, "lip", .006); c.rod(H(-q * .8, .176 - lip * 2, .085), H(q * .8, .176 - lip * 2, .085), .0056, .0056, "lip", .006)
+    q = .0095 if fem else .012; c.rod(H(-q, .206, .087), H(q, .206, .087), .0048, .0048, "lip", .006); c.rod(H(-q * .8, .176 - lip * 2, .085), H(q * .8, .176 - lip * 2, .085), .0056, .0056, "lip", .006)
     if mouth: c.rod(H(-.007, .191 - lip, .098), H(.007, .191 - lip, .098), .006 + lip * .4, .006 + lip * .4, "dark", .002, cut=1)
 
 
@@ -384,7 +396,7 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
     sk = is_("skin"); L[sk] += (.05 * ns(P[..., 0] * 70 + P[..., 2] * 50, P[..., 1] * 70))[sk]
     o = (P - F["chin"]) / F["big"]; x, y, d = o @ F["fr"], o @ F["fu"], o @ F["ff"]; face = (sk | is_("lip") | is_("dark")) & (tag == "head") & (d > .040) & ((N3 @ F["ff"]) > .02); ax = np.abs(x); fem = F["fem"]
     if face.any():
-        E = .1058; hw_, hh = (.0165, .0085) if fem else (.0152, .0066); ex = (ax - .0335) / hw_; ey = (y - E) / hh; lid = np.clip(1 - ex ** 2, 0, 1); hi = .95 * lid ** .7 + .10 * ex; lo_ = -.72 * lid ** .8; inside = face & (np.abs(ex) < 1)
+        E = .1058; kind = FACES[who.get("face") or face_of(who, fem)]; hw_, hh = (.0165, .0085) if fem else (.0152, .0070); hh *= kind["eye"]; ex = (ax - .0335) / hw_; ey = (y - E) / hh; lid = np.clip(1 - ex ** 2, 0, 1); hi = .95 * lid ** .7 + .10 * ex; lo_ = -.72 * lid ** .8; inside = face & (np.abs(ex) < 1)
         if who.get("glare"): pass
         elif p.get("blink"): put(face & (np.abs(ex) < 1.05) & (np.abs(ey + .45 + .35 * lid) < .22), "lash")
         else:
@@ -392,7 +404,7 @@ def paint(c, m, mm, z, n, who, p, F, yaw):
             put(eye & (rr < ir), "iris"); put(eye & ((rr < ir * .52) | (np.abs(rr - ir) < px * .5)), "lash"); q = eye & (np.hypot(x - np.sign(x) * .0335 + .0022, gy - .0024) < .0016); put(q, "white"); L[q] += .5
             put(face & (np.abs(ex) < 1.12) & (ey >= hi - .06) & (ey < hi + (.42 if fem else .30) + .15 * ex), "lash"); L[face & (np.abs(ex) < .95) & (ey < lo_ + .02) & (ey > lo_ - .28)] -= .13
             L[face & (np.abs(ex) < 1.1) & (np.abs(ey - hi - (.95 if fem else .75)) < .14)] -= .14
-        bx_ = (ax - .0355) / (.0185 if fem else .0200); by_ = y - (.1335 if fem else .1300) - .0035 * (1 - bx_ ** 2) + .0012 * bx_; put(face & (np.abs(bx_) < 1) & (np.abs(by_) < (.0021 if fem else .0036) * (1 - .55 * np.clip(bx_, 0, 1) ** 2)), "brow")
+        bx_ = (ax - .0355) / (.0185 if fem else .0200); by_ = y - (.1335 if fem else .1300) - .0035 * (1 - bx_ ** 2) + .0012 * bx_ - kind["tilt"] * .018 * bx_ * .5; put(face & (np.abs(bx_) < 1) & (np.abs(by_) < (.0021 if fem else .0036) * (1 - .55 * np.clip(bx_, 0, 1) ** 2)), "brow")
         L[face & (np.hypot((ax - .0052) / 1.5, y - .0735) < .0021)] -= .30; L[face & (np.abs(ax - .0135) < px * .7) & (np.abs(y - .0765) < .004)] -= .10
         lipy = .0432 + (.0062 * np.clip(ax / .018, 0, 1) ** 2 + .0012 * np.sign(x) * np.clip(ax / .018, 0, 1) if who.get("glare") else 10 * x ** 2 * (1 if fem else .4))
         if not p.get("mouth"): put(face & (ax < (.0155 if fem else .0205)) & (np.abs(y - lipy) < px * .62), "dark")
