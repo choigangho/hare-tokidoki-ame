@@ -112,6 +112,32 @@ func cut(v: PackedVector3Array,index: PackedInt32Array,kind: int) -> PackedInt32
 			out.append_array([index[i],index[i+1],index[i+2]])
 	return out
 
+# 찻집 옆 축대 앞의 길: 예전 계단을 매끈하게 이으며 부풀었던 바닥을 길 높이로 낮춘다. [x,높이]
+const LEVEL := [[-73.,1.66],[-70.,1.94],[-68.,2.16],[-66.,2.39],[-64.,2.58],[-62.,2.73],[-61.,2.79]]
+const LEVEL_IN := Rect2(-73.5,-33.,12.5,3.7)
+func levelled(p: Vector3) -> float:
+	if not LEVEL_IN.has_point(Vector2(p.x,p.z)): return p.y
+	for i in LEVEL.size()-1:
+		if p.x<=LEVEL[i+1][0]: return minf(p.y,remap(p.x,LEVEL[i][0],LEVEL[i+1][0],LEVEL[i][1],LEVEL[i+1][1]))
+	return p.y
+
+# 축대가 새로 선 자리의 발 디딜 높이: 앞 길은 낮추고, 돌담 속은 막고, 축대 위 마당은 걷게 한다
+const SHUT := [[[-76.3,-36.4],[-76.3,-32.6],[-71.3,-31.98],[-67.4,-31.6],[-67.4,-31.95],[-70.7,-32.26],[-71.4,-32.6],[-76.,-33.3]],[[-66.65,-34.],[-66.65,-32.1],[-65.2,-32.15],[-62.5,-32.3],[-61.7,-32.7],[-61.7,-34.]]]
+const YARD := [[-75.6,-36.2],[-75.6,-33.35],[-71.5,-32.7],[-70.9,-32.6],[-70.9,-33.4],[-69.9,-33.85],[-73.6,-36.2]]
+func tread() -> void:
+	var flat := func(a: Array) -> PackedVector2Array: return PackedVector2Array(a.map(func(q: Array) -> Vector2: return Vector2(q[0],q[1])))
+	var shut := SHUT.map(flat)
+	var yard: PackedVector2Array = flat.call(YARD)
+	for j in range(roundi((-36.5-corner.y)/ROAD),roundi((-29.3-corner.y)/ROAD)):
+		for i in range(roundi((-76.4-corner.x)/ROAD),roundi((-61.-corner.x)/ROAD)):
+			var at := (j*wide+i)*2
+			var o := Vector2(corner.x+i*ROAD,corner.y+j*ROAD)
+			var y := land.decode_s16(at)
+			if Geometry2D.is_point_in_polygon(o,yard): y = 533
+			elif shut.any(func(q: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(o,q)): y = -32768
+			elif y!=-32768 and y<400 and not (o.x<-67.4 and o.y<-31.95-(-67.4-o.x)*.094): y = roundi(levelled(Vector3(o.x,y*.01,o.y))*100.)
+			land.encode_s16(at,y)
+
 func ground() -> void:
 	var raw := unpack("village")
 	var n := raw.decode_u32(0)
@@ -123,6 +149,11 @@ func ground() -> void:
 		at += int(k[1])*12
 		a[Mesh.ARRAY_INDEX] = raw.slice(at,at+int(k[2])*4).to_int32_array()
 		at += int(k[2])*4
+		if int(k[0])==1:
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for i in v.size():
+				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
+			a[Mesh.ARRAY_VERTEX] = v
 		if int(k[0]) in [0,3,4,6]:
 			a[Mesh.ARRAY_INDEX] = cut(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],int(k[0]))
 			if a[Mesh.ARRAY_INDEX].is_empty(): continue

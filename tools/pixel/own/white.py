@@ -32,21 +32,23 @@ def stones(name, w, h, size, seed, tones, joint="k1"):
     c.save(name, .9)
 
 
-def masonry(name, w, h, size, seed, tones, joint="w5", wide=.8, press=.55, after=None):
-    """각진 돌을 맞물려 쌓고 틈을 시멘트로 메운 담. 돌마다 두세 색만 쓰고 앞면은 평평하다. 네 끝이 이어진다"""
-    c = Canvas(w, h, joint, seed); d = c.d; H, W = c.a.shape; s = c.s; nx, ny = round(w / size), round(h / (size * .74))
-    p = [((i + .5 * (j % 2) + d.uniform(.08, .92)) * w / nx % w, (j + d.uniform(.12, .88)) * h / ny, d.uniform(0, size * size * .16)) for j in range(ny) for i in range(nx)]
-    yy, xx = np.mgrid[0:H, 0:W] / s; one = np.full((H, W), 1e9); two = one.copy(); who = np.zeros((H, W), int)
-    for n, (x, y, k) in enumerate(p):      # 무게를 준 거리라 돌 사이의 금이 곧은 선이 된다
-        dx = np.abs(xx - x); dx = np.minimum(dx, w - dx); dy = np.abs(yy - y); dy = np.minimum(dy, h - dy); q = (dx * .88) ** 2 + (dy * 1.18) ** 2 - k
-        m = q < one; two = np.where(m, one, np.minimum(two, q)); who = np.where(m, n, who); one = np.minimum(one, q)
-    px, py, _ = np.array(p).T; dx = (xx - px[who] + w / 2) % w - w / 2; dy = (yy - py[who] + h / 2) % h - h / 2
-    gap = (two - one) / size + (mottle(H, W, .5, .5, seed + 3) - .5) * .5; on = gap > wide; r = np.random.default_rng(seed)
-    k = np.array([STEP[tones[int(r.integers(0, len(tones)))]] for _ in p], np.uint8)[who]; c.a[on] = k[on]
-    a = r.uniform(-.9, .9, len(p)); b = r.uniform(-.25, .3, len(p)) * size; cut = dx * np.sin(a)[who] + dy * np.cos(a)[who] - b[who]      # 쪼갠 면 하나. 곧은 금 위쪽이 조금 밝다
-    c.move((slice(None), slice(None)), 1, on & (cut < 0) & (r.random(len(p)) < .45)[who]); c.move((slice(None), slice(None)), -1, on & (gap < wide + .55) & (dy > 0))
-    c.a[~on & (gap > wide - .3) & (dy < 0)] = STEP["k3"]      # 돌 밑 가장자리의 가는 그늘
-    for _ in range(int(w * h / 60)): c.shift(d.uniform(0, w - 2), d.uniform(0, h - 1), d.uniform(.3, 1.6), .3, d.choice([-1, -1, 1]), None)
+def masonry(name, w, h, size, seed, tones, joint="s3", press=.3, after=None):
+    """각진 막돌을 맞물려 쌓고 틈을 시멘트로 메운 담. 돌은 크고 작은 것이 섞이고, 거칠게 쪼갠 결과 튀어나온 정도가 저마다 다르며, 틈은 들어가 그늘진다. 네 끝이 이어진다"""
+    c = Canvas(w, h, joint, seed); d = c.d; H, W = c.a.shape; s = c.s; r = np.random.default_rng(seed); nx, ny = round(w / size), round(h / (size * .8))
+    p = [((i + .5 * (j % 2) + d.uniform(.05, .95)) * w / nx % w, (j + d.uniform(.1, .9)) * h / ny, size * size * d.choice([0, 0, .12, .3, .5])) for j in range(ny) for i in range(nx)]
+    yy, xx = np.mgrid[0:H, 0:W] / s; near = np.full((2, H, W), 1e9); who = np.zeros((2, H, W), int); wob = (mottle(H, W, .35, .35, seed + 3) - .5) * size * 1.6
+    for n, (x, y, k) in enumerate(p):      # 무게를 준 거리라 금이 곧다. 가장 가까운 둘을 남긴다
+        dx = np.abs(xx - x); dx = np.minimum(dx, w - dx); dy = np.abs(yy - y); dy = np.minimum(dy, h - dy); q = (dx * .9) ** 2 + (dy * 1.15) ** 2 - k
+        a = q < near[0]; b = ~a & (q < near[1]); near[1] = np.where(a, near[0], np.where(b, q, near[1])); who[1] = np.where(a, who[0], np.where(b, n, who[1])); near[0] = np.where(a, q, near[0]); who[0] = np.where(a, n, who[0])
+    px, py, _ = np.array(p).T; me, by = who; wrap = lambda v, m: (v + m / 2) % m - m / 2
+    ex, ey = wrap(px[by] - px[me], w), wrap(py[by] - py[me], h); far = np.hypot(ex, ey) + 1e-3; ex, ey = ex / far, ey / far
+    gap = (near[1] - near[0] + wob) / (2 * far)      # 돌 가장자리까지의 거리(그림 단위)
+    rough = mottle(H, W, .42, .3, seed + 5) - .5; fine = mottle(H, W, 1.1, .8, seed + 6) - .5; tall = r.uniform(.3, 1., len(p))[me]; on = gap > .62
+    c.a[on] = np.array([STEP[tones[int(r.integers(0, len(tones)))]] for _ in p], np.uint8)[me][on]
+    tilt = r.normal(0, .5, (2, len(p))); dx, dy = wrap(xx - px[me], w), wrap(yy - py[me], h)
+    lit = rough * 2.6 + fine * 1.5 - (dx * tilt[0][me] + dy * tilt[1][me]) / size * 1.3 - (ex * .5 + ey) * np.clip(1.5 - (gap - .62) / 1.1, 0, 1.5) * tall * .75 * -1 * -1
+    c.move((slice(None), slice(None)), 1, on & (lit > .52)); c.move((slice(None), slice(None)), -1, on & (lit < -.55)); c.move((slice(None), slice(None)), -1, on & (lit < -1.25))
+    deep = ~on & (((ey < -.15) & (gap < .5 + .1 * tall)) | (ex > .75) | (gap < .16)); c.a[deep] = STEP["k3"]; c.a[~on & ~deep & (fine < -.12)] = STEP["s2"]
     if after: after(c)
     c.save(name, press)
 

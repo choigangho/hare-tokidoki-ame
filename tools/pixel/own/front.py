@@ -8,14 +8,14 @@ from own.white import masonry
 
 def draw():
     # ---- 찻집 옆 축대 8 x 4 m. 원본처럼 각진 갈색 막돌을 맞물리고 틈을 시멘트로 메웠다
-    HUSH["fr_rock"] = (.6, 1., .42)
+    HUSH["fr_rock"] = (.18, .92, .55)
     def wet(c):      # 마감 띠 밑에서 흘러내린 물때, 틈에 낀 이끼
         d = c.d
         for _ in range(7):
             x, q = d.uniform(0, 250), d.uniform(1, 5)
             for i in range(int(q * 2)): c.shift(x + i * .5, 20 + d.uniform(0, 3), .5, d.uniform(12, 70) * (1 - abs(i / q - 1) * .6), -1, None)
-        ink(c, (c.a == STEP["s4"]) & (noise(c, .06, .05, 3) > .68) & (noise(c, .5, .5, 4) > .42), "g2")
-    masonry("fr_rock", 256, 128, 13, 9611, ["w3", "s2", "s3", "w3", "s3", "w4"], "s4", after=wet)
+        ink(c, (c.a == STEP["s3"]) & (noise(c, .06, .05, 3) > .68) & (noise(c, .5, .5, 4) > .42), "g2")
+    masonry("fr_rock", 256, 128, 10.5, 9611, ["w3", "w4", "w3", "w4", "s3", "w3", "w4"], after=wet)
     # ---- 찻집 앞벽 9.0 x 7.4 m. 창 밑과 턱 밑의 물자국, 벽에 바로 쓴 푸른 글씨
     w, h = 9 * U, 7.4 * U; c = Canvas(w, h, "s6", 9701); d = c.d; HUSH["fr_white"] = (.10, .95, .75); Y = lambda y: (7.05 - y) * U
     for q in (1.04, 2.52, 4.0, 4.91, 6.4, 7.91): run(c, q * U - .5, Y(4.6), 1.4, d.uniform(16, 25), d, "s4", "s5")
