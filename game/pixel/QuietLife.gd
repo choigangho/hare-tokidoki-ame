@@ -46,6 +46,8 @@ func build(quiet_in: RefCounted) -> void:
 	load("res://pixel/QuietRow.gd").new().build(self)         # 골목 양옆의 살림집
 	load("res://pixel/QuietVacant.gd").new().build(self)      # 가정집 서쪽의 빈집
 	load("res://pixel/QuietBoat.gd").new().build(self)        # 그 서쪽, 은퇴한 배 목수네
+	load("res://pixel/QuietRadio.gd").new().build(self)      # 길 아래쪽의 라디오집
+	load("res://pixel/QuietPrint.gd").new().build(self)      # 그 서쪽의 판화 작업실
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -81,7 +83,11 @@ func bike(title: String,o: Vector3,way: float) -> void:
 
 func alley() -> void:
 	# 이웃집 담 밑과 난간 곁의 화분 몇 개, 소화기 상자. 길에는 이만큼만 둔다
-	for g: Array in [[-104.8,1.6,4],[-73.0,.9,3]]: pots(Vector3(g[0],midway.road(g[0])-.02,midway.hill(g[0])+.52),g[1],g[2])
+	for g: Array in [[-104.8,1.6,4],[-73.0,.9,3]]: pots(Vector3(g[0],midway.road(g[0])+(.15 if g[0]<-100. else -.02),midway.hill(g[0])+.52),g[1],g[2])
+	# 전봇대 옆의 것은 길보다 떠 보여서 낮은 널 받침에 올렸다
+	kit.stand(Vector3(-104.8,midway.road(-104.8),midway.hill(-104.8)+.58),atan2(midway.hill(-104.)-midway.hill(-105.6),-1.6)+PI)
+	for d: float in [-.30,-.175,-.05,.075,.20]: kit.box("wb_pine",-1.06,1.06,.115,.15,d,d+.105)
+	for u: float in [-.92,-.03,.86]: kit.box("cf_beam",u,u+.07,-.08,.115,-.29,.29)
 	pots(Vector3(-110.4,20.84,midway.hill(-110.4)-.24),1.6,4)
 	var kept: Dictionary = town.bins      # 배 목수의 일터와 빈집 담 위의 것은 치웠다. 주사위는 그대로 굴려 다른 것이 바뀌지 않는다
 	var many := node.get_child_count()

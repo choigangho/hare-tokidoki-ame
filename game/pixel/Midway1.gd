@@ -318,12 +318,13 @@ func banks() -> void:
 	# 아래 마당: 목욕탕 터
 	quad("vg_slab",[Vector3(-86.4,13.4,-70.3),Vector3(-67.79,13.4,-70.3),Vector3(-67.79,13.4,-60.4),Vector3(-86.4,13.4,-60.4)],[Vector2(0,0),Vector2(18,0),Vector2(18,10),Vector2(0,10)])
 
-func gates() -> Array: return GATES+[BATH] if town.quiet else GATES
+const DOORS := [[-87.5,-86.45],[-99.2,-93.6],[-111.45,-110.05]]      # 한적한 자리: 라디오집의 널 마루, 판화 작업실의 문
+func gates() -> Array: return DOORS+[BATH] if town.quiet else GATES
 
 func rails() -> void:
 	# 기둥 사이 2 m 안팎. 두 줄. 이음매와 밑동에 녹
 	var ends := [W+.06]
-	for g: Array in GATES:
+	for g: Array in DOORS if town.quiet else GATES:
 		ends.append(g[0])
 		ends.append(g[1])
 	ends.append(BATH[0] if town.quiet else E-.04)
@@ -431,7 +432,8 @@ func bloom(o: Vector3,n: Vector3,r: float) -> void:
 # 놓인 물건. 모두 그 자리에서 쓰는 것이다
 func things() -> void:
 	# 할머니가 아침마다 도랑을 쓰는 대나무 비와 양동이: 돌판 옆 난간에
-	var o := Vector3(-97.0,road(-97.),sea(-97.)-.10)
+	var by := -100.4 if town.quiet else -97.      # 한적한 자리에서는 라디오집 창 앞을 비운다
+	var o := Vector3(by,road(by),sea(by)-.10)
 	tube("sl_dry",o+Vector3(.02,.02,-.16),o+Vector3(.02,.42,-.03),.045,7)
 	tube("of_plank",o+Vector3(.02,.30,-.07),o+Vector3(.06,1.42,.10),.014,6)
 	kit.turn("sl_grey",o+Vector3(-.42,0.,-.12),[[.26,.0],[.03,.09],[.03,.13],[.27,.15],[.27,.155],[.0,.11]],12)

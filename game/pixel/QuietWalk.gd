@@ -13,6 +13,8 @@ const Koshi := preload("res://pixel/QuietKoshi.gd")
 const Corner := preload("res://pixel/QuietCorner.gd")
 const Vacant := preload("res://pixel/QuietVacant.gd")
 const Boat := preload("res://pixel/QuietBoat.gd")
+const Radio := preload("res://pixel/QuietRadio.gd")
+const Print := preload("res://pixel/QuietPrint.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -173,6 +175,7 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 
 # 가정집 서쪽: 빈집의 마당, 두 집 사이의 돌계단, 배 목수의 일터
 func west_(x: float,z: float) -> float:
+	if z>midway.sea(x)-.60: return shore_(x,z)
 	if z>midway.hill(x)+.26: return NAN
 	var v := Vacant.local(x,z)
 	if v.x>.0 and v.x<8.4 and v.y>-1.4 and v.y<7.: return Vacant.land_(v.x,v.y)
@@ -180,3 +183,12 @@ func west_(x: float,z: float) -> float:
 	var b := Boat.local(x,z)
 	if b.x>-.2 and b.x<10.1 and b.y>-.5 and b.y<9.: return Boat.deck_(b.x,b.y)
 	return NAN
+
+# 길 아래 바다 쪽: 라디오집의 널 마루, 판화 작업실의 문과 계단과 안
+func shore_(x: float,z: float) -> float:
+	var p := Print.local(x,z)
+	if p.x>-.4 and p.x<9.2 and p.y>-1.7 and p.y<5.: return edge_(Print.walk_y(p.x,p.y,x),x,z)
+	var r := Radio.local(x,z)
+	if r.x>-.4 and r.x<14.2 and r.y>-1.7 and r.y<4.8: return edge_(Radio.walk_y(r.x,r.y,x),x,z)
+	return NAN
+func edge_(y: float,x: float,z: float) -> float: return y if y>-1000. or z>midway.sea(x)-.10 else NAN      # 난간이 있는 데는 구운 자리표대로
