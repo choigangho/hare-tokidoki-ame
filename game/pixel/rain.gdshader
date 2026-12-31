@@ -221,7 +221,7 @@ void vertex() {
 	glow = lit(p, eye) * power * gain * exp(-d * .035);
 	if (kind == 4) glow *= min(1., pow(3.6 / d, 2.2));      // 먼 우산은 물방울이 한자리에 겹쳐 하얗게 탄다
 	if (kind == 2) glow *= min(1., pow(8. / d, 2.));
-	if (kind == 7) glow *= min(1., pow(2.4 / d, 2.));
+	if (kind == 7) glow *= min(1., pow(2.4 / d, 2.)) * smoothstep(.36, .85, d);      // 코앞에서는 물방울 하나만 보이게
 	float fit = VIEWPORT_SIZE.y / 1080. * spot_ / 3., w = wide;
 	cell_ = max(1., floor(fit * (kind == 5 ? 4. : kind == 2 || kind == 4 || kind == 6 || kind == 7 ? (d < 3.5 ? 3. : 2.) : d < 9. ? 3. : 2.) + .5)); float cell = cell_;
 	if (kind < 5 || kind == 7) {

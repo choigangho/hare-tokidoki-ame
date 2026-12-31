@@ -462,11 +462,11 @@ func hold_phone(town: Control,k: Dictionary) -> void:
 		bit.material_override = m
 		phone_.add_child(bit)
 	var paint := PackedColorArray()
-	for i in 18: paint.append(Color(["e2ab86","c98a66","8a5a44"][i%3]))
+	for i in 18: paint.append(Color(["b98262","9c694d","6b4636"][i%3]))
 	var w: float = k.size[0]*.5
 	var h: float = k.size[1]*.5
 	# 오른손: 앞으로 넘어온 엄지, 뒤를 받친 손바닥, 뒤에서 위로 보이는 손가락, 소매로 이어지는 팔 [굵기, 처음, 끝]
-	for bone: Array in [[.0098,Vector3(w+.026,-h*.75,.004),Vector3(w-.004,-h*.30,.012)],[.0125,Vector3(w+.030,-h*1.15,-.010),Vector3(w+.026,-h*.70,.003)],[.024,Vector3(w+.022,-h*1.25,-.030),Vector3(w+.018,h*.30,-.034)],[.0088,Vector3(w+.020,h*.55,-.030),Vector3(w-.030,h+.013,-.010)],[.0088,Vector3(w+.026,h*.20,-.030),Vector3(w+.019,h*.45,-.004)],[.025,Vector3(w+.026,-h*1.3,-.028),Vector3(w+.075,-h*4.,.050)]]:
+	for bone: Array in [[.0082,Vector3(w+.013,-h*.42,.011),Vector3(w+.012,-h*.12,.009)],[.0098,Vector3(w+.026,-h*.75,.004),Vector3(w+.013,-h*.42,.010)],[.0125,Vector3(w+.030,-h*1.15,-.010),Vector3(w+.026,-h*.70,.003)],[.024,Vector3(w+.022,-h*1.25,-.030),Vector3(w+.018,h*.30,-.034)],[.0088,Vector3(w+.020,h*.55,-.030),Vector3(w-.030,h+.013,-.010)],[.0088,Vector3(w+.026,h*.20,-.030),Vector3(w+.019,h*.45,-.004)],[.025,Vector3(w+.026,-h*1.3,-.028),Vector3(w+.075,-h*4.,.050)]]:
 		var bit := MeshInstance3D.new()
 		bit.mesh = CapsuleMesh.new()
 		bit.mesh.radius = bone[0]
@@ -477,7 +477,7 @@ func hold_phone(town: Control,k: Dictionary) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://pixel/clay.gdshader")
 		m.set_shader_parameter("paint",paint)
-		for pair: Array in [["fine",float(town.fine)],["ppm",420.],["carve",0.],["grain",.05],["wax",.10],["open_sky",1.6]]: m.set_shader_parameter(pair[0],pair[1])
+		for pair: Array in [["fine",float(town.fine)],["ppm",420.],["carve",0.],["grain",.05],["wax",.10],["open_sky",.7]]: m.set_shader_parameter(pair[0],pair[1])
 		bit.material_override = m
 		phone_.add_child(bit)
 	var glow := OmniLight3D.new()      # 화면 빛이 손과 얼굴에
