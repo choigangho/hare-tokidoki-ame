@@ -418,7 +418,7 @@ def clip(job):
 
 def shot(name, who, pose, n, fps, dirs, out):
     A = np.zeros((H * dirs, W * n, 4), np.uint8); B = np.zeros((H * dirs, W * n, 3), np.uint8)
-    want = dict(q.split(":") for q in os.environ.get("ROWS", "").split(",") if q).get(name); want = range(int(want.split("-")[0]), int(want.split("-")[1]) + 1) if want else range(dirs)      # 영상에 나오는 방향만 급히 그릴 때: ROWS=동작:처음-끝
+    want = dict(q.split(":") for q in os.environ.get("ROWS", "").split(",") if q).get(name); want = [r for q in want.split("+") for r in range(int(q.split("-")[0]), int(q.split("-")[1]) + 1)] if want else range(dirs)      # 영상에 나오는 방향만 급히 그릴 때: ROWS=동작:처음-끝+처음-끝
     for d in want:
         for i in range(n):
             a, b = body(math.tau * d / dirs, i / n, who, pose) if who else pose(math.tau * d / dirs)
