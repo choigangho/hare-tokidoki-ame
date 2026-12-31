@@ -77,6 +77,7 @@ static func make(town: Control,color: String,sky := 1.) -> Array:
 ## 표의 한 줄대로 접고 세운다. up 은 우산대가 보는 쪽, um 은 [접힌 정도, 길이의 배, 굵기의 배, 쥔 자리], grip 은 사람 앞에서 손의 자리(크기를 곱한 뒤).
 ## wind 는 접힌 정도를 뺀 세기를 받아 바람에 기우는 Basis 를 준다(Squall.gd 의 lean). 머리 위로 든 동안에만 바람을 마주한다
 static func stand(one: Array,at: Vector3,heading: float,grip: Vector3,up: Vector3,um: Array,wind := Callable(),size_ := 1.) -> void:
+	one[0].set_meta("open",1.-float(um[0]))      # 비(Squall.gd)가 읽는다
 	for n in FOLDS: one[1][n].visible = n==roundi(um[0]*(FOLDS-1.))
 	var turn := Basis(Vector3.UP,heading)
 	up = up.normalized()

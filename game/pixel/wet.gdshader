@@ -48,6 +48,37 @@ vec3 rings(vec2 p) {
 	return sum;
 }
 
+// 골목에서 들이치는 비(Squall.gd). leak: 골목의 서쪽·동쪽 끝 x, 지붕이 시작되는 z, 비가 닿는 깊이(m). leak_drain: 물이 빠지는 배수구 z
+uniform vec4 leak = vec4(0.);
+uniform float leak_drain = -2.32;
+float puff(vec2 p) {
+	vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+	return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
+}
+// x 젖은 정도, y 고인 정도, z 배수구로 흐르는 물의 반짝임. seam_ 은 돌 틈(1이면 틈)
+vec3 leaked(vec2 p, float seam_) {
+	float in_ = p.y - leak.z; vec2 q = p - vec2(max(in_, 0.) * .26, 0.);      // 바람에 밀려 동쪽으로 비껴 든다
+	float side = min(q.x - leak.x, leak.y - q.x) + (puff(p * vec2(1.7, 2.3) + 9.) - .5) * .9;
+	float reach_ = leak.w * (.55 + .80 * puff(vec2(q.x * .75 + 3., .5)) + .35 * (puff(vec2(q.x * 2.9, 7.)) - .5));
+	float m = min(1. - in_ / reach_, side * .85 + .35);
+	float rough = puff(p * 2.6) * .5 + puff(p * 7.3 + 4.) * .3 + puff(p * 21.) * .2;
+	float damp = smoothstep(.0, .22, m - .34 + rough * .80 + seam_ * .45);
+	// 끝자락에는 방울 자국만 점점이
+	vec2 g = p * 15., c = floor(g); float h = hash(c + 5.); vec2 o = vec2(hash(c + 1.7), hash(c + 8.1)) * .6 + .2;
+	float spot = step(length(g - c - o), .12 + .26 * h) * step(h, clamp(m + .55, 0., .8));
+	damp = max(damp, spot * step(-.55, m) * .85);
+	float pool = smoothstep(.02, .05, m - .34 + (puff(p * 1.35 + 2.) - .5) * 1.1 + (puff(p * 5.) - .5) * .16 + seam_ * .10);
+	// 배수구까지 돌 틈을 따라 구불거리며 흐르는 가는 물길
+	float run = 0., thin = smoothstep(.0, .12, m + .25) * step(p.y, leak_drain);
+	for (int i = 0; i < 5; i++) {
+		float k = float(i), x = mix(leak.x + .5, leak.y - .4, (k + .15 + .7 * hash(vec2(k, 3.))) / 5.) + (puff(vec2(p.y * 1.3, k * 9.)) - .5) * .50 + (puff(vec2(p.y * 6., k * 5.)) - .5) * .05;
+		float w = .016 + .022 * puff(vec2(p.y * 3., k)), d = abs(p.x - x);
+		run = max(run, step(d, w) * (.10 + .60 * step(.66, puff(vec2(p.x * 46., (p.y - now * (.42 + .16 * hash(vec2(k, 1.)))) * 9.)))));
+		damp = max(damp, smoothstep(w * 3.5, w, d + rough * .02) * thin); 
+	}
+	return vec3(clamp(damp, 0., 1.), pool, run * thin);
+}
+
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	across = (MODEL_MATRIX * vec4(TANGENT, 0.)).xyz;
@@ -72,7 +103,14 @@ void fragment() {
 	vec3 snapped = at + across * off.x + downward * off.y;
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
 	float w = textureGrad(wet, uv, gx, gy).r;
-	float puddle = step(.9, w);
+	float puddle = step(.9, w), damp = 0., creek = 0., sheen = polish;
+	if (leak.w > 0. && at.y < .3 && at.y > -.2 && at.x > leak.x - 2. && at.x < leak.y + 3. && at.z > leak.z - .3 && at.z < leak.z + leak.w * 2.) {
+		sheen *= .30 + .70 * smoothstep(leak.w * 1.2, leak.w * 2., at.z - leak.z);      // 젖은 데가 도드라지게 둘레의 마른 돌은 덜 비친다
+		vec3 tone = textureLod(art, (floor(UV * dots) + .5) / dots, 0.).rgb, mean = textureLod(art, uv, 4.).rgb;
+		float seam_ = smoothstep(.10, .45, 1. - dot(tone, vec3(.33)) / max(dot(mean, vec3(.33)), .01));
+		vec3 l = leaked((floor(snapped.xz * 96.) + .5) / 96., seam_);
+		damp = l.x; creek = l.z; puddle = max(puddle * step(polish, .001), l.y); w = mix(w, max(w, .72), damp);
+	}
 	vec4 p0 = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 	vec4 p1 = PROJECTION_MATRIX * vec4(LIGHT_VERTEX, 1.);
 	vec2 to = p1.xy / p1.w - p0.xy / p0.w;
@@ -85,7 +123,7 @@ void fragment() {
 	// 웅덩이는 빗방울에 한 줄씩 흔들리고, 젖기만 한 돌은 위아래로 길게 번진다.
 	vec3 clear = texture(mirror, look + vec2(sin(cell.y * 1.9 + cell.x * .35 + beat * 2.1) * .005 * near, sin(cell.x * .8 + beat * 1.7) * .004 * near)).rgb;
 	vec3 ring = vec3(0.);
-	if (rainy > 0. && length(VERTEX) < 22.) {
+	if (rainy > 0. && length(VERTEX) < 22. && (polish <= 0. || damp > .5)) {
 		ring = rings((floor(at.xz * 190.) + .5) / 190.) * smoothstep(22., 9., length(VERTEX)) * rainy;
 		clear = texture(mirror, look + ring.xy * .030 * near + vec2(0., (n - .5) * .004 * near)).rgb;
 	} else if (rainy > 0.) clear = texture(mirror, look).rgb;
@@ -103,10 +141,15 @@ void fragment() {
 	seen += (vec3(.030, .040, .056) + seen * .5) * clamp(ring.z, 0., 1.) * mix(.35, 1., puddle);
 	float amount = mix(clamp(w * 1.1, 0., 1.) * mix(.35, .95, graze), mix(.6, .95, graze), puddle);
 	c.rgb *= mix(1., .5, w) * mix(1., .45, puddle);
-	if (polish > 0.) {
+	if (polish > 0. && damp > 0.) {      // 마른 돌에서 젖은 돌로: 틈부터 짙어지고 비친다
+		vec3 bare = textureGrad(art, uv, gx, gy).rgb; float k = floor(damp * 4. + .5) / 4.;
+		c.rgb = mix(bare, c.rgb * .62, k); seen = mix(smear * (.94 + .12 * n), seen, k); amount = mix(sheen * w * mix(.12, 1., graze), amount, k);
+		seen = mix(seen, clear, k * .45 * (1. - puddle)); amount = max(amount, k * mix(.30, .85, graze));
+		seen += (smear * .8 + vec3(.05, .07, .10)) * creek; amount = max(amount, creek * .9);
+	} else if (polish > 0.) {
 		c.rgb = textureGrad(art, uv, gx, gy).rgb;
 		seen = smear * (.94 + .12 * n);
-		amount = polish * w * mix(.12, 1., graze);
+		amount = sheen * w * mix(.12, 1., graze);
 	}
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * SHADE + seen * amount;
