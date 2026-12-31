@@ -2,7 +2,7 @@
 현수막의 글귀와 골목 이름은 모두 지어냈다."""
 import numpy as np
 from PIL import Image, ImageDraw
-from brush import ART, Canvas, HUSH, STEP
+from brush import ART, Canvas, HUSH, STEP, mottle
 from ramen import T
 
 for n, how in (("ar_pave", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_web", (.35, .8, .9)), ("ar_wing", (.35, .8, .9)), ("ar_clear", (.3, .75, .95)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
@@ -63,21 +63,24 @@ def draw():
 
 
 def pave():
-    """물기 없는 고른 색 돌바닥. 두 자 길이 돌을 한 줄씩 반 칸 엇갈려 깔아, 길 쪽 줄눈이 끊어져 보인다. 양 가에 빗물받이 홈"""
-    w, h = 384, 236; c = Canvas(w, h, "s4", 7812, 3); d = c.d; n = 0
-    for y in np.arange(0, h, 11.8):
-        for x in range(-(n % 2) * 12, w, 24):
-            if d.random() < .22: c.shift(x, y, 24, 11.8, 0); c.specks(max(x, 0), y, 22, 11, 26, d.choice([-1, 1]), 1)
-            c.rect(x, y, T, 11.8, "s3"); c.rect(x + 2, y, 16 + d.uniform(-3, 4), T, "s2")
-        n += 1
-    c.specks(0, 0, w, h, 2600, -1, 1); c.specks(0, 0, w, h, 1500, 1, 1)
-    for _ in range(9): x, y = d.uniform(0, w - 30), d.uniform(20, h - 30); c.rect(x, y, d.uniform(8, 26), .6, "s3")      # 파고 다시 메운 자국
-    for y in (7, h - 12): c.rect(0, y, w, 5, "s3"); c.rect(0, y, w, .6, "s2"); c.rect(0, y + 4.4, w, .6, "s2"); [c.rect(x, y + 1.2, 1, 2.6, "k2") for x in np.arange(0, w, 2.4)]
-    q = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / c.s; r = np.hypot(q[1] - 250, q[0] - 150); c.a[r < 10] = STEP["s3"]; c.a[(r < 9) & (((q[1] // 2) + (q[0] // 2)) % 2 == 0)] = STEP["s2"]; c.a[(r < 10) & (r > 9.2)] = STEP["s1"]
+    """원본 거리(N277·N269·N265)를 바닥으로 펴서 잰 돌바닥. 잔돌이 박힌 75cm×1m 판을 길을 가로질러 줄줄이 깔고, 줄마다 반 장씩 엇갈린다.
+    길을 가로지르는 줄눈은 끝까지 이어지고 길 쪽 줄눈은 끊어진다. 양 가의 가는 배수구 바깥은 엇갈리지 않는 가겟집 앞 판이다."""
+    w, h, n, s_ = 384, 236, 31, 205; c = Canvas(w, h, "s4", 7812, 6); d = c.d; H, W = c.a.shape      # n, s_ 는 배수구 가운데(Floor.gd 의 NORTH·SOUTH)
+    r = np.random.default_rng(12); cut = []
+    for i in range(16):
+        x = i * 24; ys = [n] + [v for v in np.arange(n + (16 if i % 2 else 32), s_ - 5, 32)] + [s_]; rows = [(0, 9), (9, n)] + list(zip(ys, ys[1:])) + [(s_, s_ + 24), (s_ + 24, h)]
+        for y0, y1 in rows:
+            v = d.random(); c.shift(x, y0, 24, y1 - y0, 1 if v > .90 else -1 if v < .10 else 0, r.random((round((y1 - y0) * c.s) + 1, round(24 * c.s) + 1)) < .35); cut.append((x, y0, y1))
+    q = r.random((H, W)); big = mottle(H, W, .33, .31, 21) * .7 + q * .3; c.a[q > .93] = STEP["s5"]; c.a[big > .80] = STEP["s5"]; c.a[q < .10] = STEP["s3"]; c.a[big < .17] = STEP["s3"]; c.a[q < .022] = STEP["s2"]      # 박힌 잔돌
+    for x, y0, y1 in cut:
+        if y0 not in (0, n, s_): c.rect(x, y0, 24, .34, "s2"); c.shift(x, y0 + .34, 24, .17, 1)
+    for i in range(16): c.rect(i * 24, 0, .34, h, "s2"); c.shift(i * 24 + .34, 0, .17, h, 1); [c.rect(i * 24, d.uniform(0, h), .5, d.uniform(1, 6), "s1") for _ in range(3)]
+    for y in (n, s_): c.rect(0, y - 1.5, w, 3, "s2"); c.rect(0, y - 1, w, .5, "k3"); c.rect(0, y + .5, w, .5, "k3"); c.shift(0, y - 2.3, w, .8, -1)      # 멀리 늘린 거리에서만 보이는 배수구. 가까이는 Floor.gd 가 파낸다
+    for _ in range(26): x, y = d.uniform(0, w - 12), d.uniform(10, h - 10); c.shift(x, y, d.uniform(.6, 1.4), d.uniform(.6, 1.2), -1)      # 껌 자국
     c.fade(0, 0, w, 7, -1, .8, .1); c.fade(0, h - 7, w, 7, -1, .1, .8); c.save("ar_pave", .5)
-    # 비치는 정도: 밟아서 닳은 가운데가 가장 반들거리고 줄눈과 홈, 벽 쪽은 비치지 않는다
-    H, W = c.a.shape; m = 90 + 110 * np.exp(-((np.arange(H) / c.s - h / 2) / 74.) ** 4)[:, None] * np.ones((1, W)); m[np.isin(c.a, [STEP["s3"], STEP["s2"], STEP["s1"], STEP["k2"]])] *= .35
-    Image.fromarray(m.astype(np.uint8)).save(ART / "ar_pave_wet.png")
+    # 비치는 정도: 밟아서 닳은 가운데가 가장 반들거리고 줄눈과 벽 쪽은 비치지 않는다
+    m = 90 + 110 * np.exp(-((np.arange(H) / c.s - h / 2) / 74.) ** 4)[:, None] * np.ones((1, W)); m[np.isin(c.a, [STEP["s2"], STEP["s1"], STEP["k3"]])] *= .35; m *= .86 + .28 * mottle(H, W, .02, .016, 9)
+    Image.fromarray(m.clip(0, 255).astype(np.uint8)).resize((W // 2, H // 2), Image.BOX).save(ART / "ar_pave_wet.png")
 
 
 # 큰 글 석 줄, 작은 글 두 줄, 서쪽 면의 두 칸, 동쪽 면의 두 칸

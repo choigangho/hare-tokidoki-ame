@@ -577,7 +577,8 @@ func soak() -> void:
 		mat.set_shader_parameter("wet",ImageTexture.create_from_image(map))
 		mat.set_shader_parameter("mirror",below.get_texture())
 		mirrors.append(title)
-	skin("ar_pave").set_shader_parameter("polish",.72)
+	for title: String in load("res://pixel/Floor.gd").NAMES:
+		if title in skins: skin(title).set_shader_parameter("polish",.72)
 	for title: String in ["ar_glass","ar_clear"]:
 		skin(title).set_shader_parameter("tint",Vector3(.34,.44,.62))
 		skin(title).set_shader_parameter("shine",.30)

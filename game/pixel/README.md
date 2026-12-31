@@ -71,6 +71,13 @@
 - 집의 바탕은 `homes/Home.gd`(벽·창·기와를 세우는 손), 방의 바탕은 `homes/Room.gd` 다. `homes/later/` 에는 짓다 멈춘 서예 교실(B2482, 그림은 `own/sumi.py`)이 있다. 이으려면 두 파일을 `homes/` 로 옮기고 `town_bake.py` 의 `LOTS` 주석을 풀어 다시 굽는다. 집 안으로 드는 길이 아직 막혀 있다.
 - 다음 집도 첫 집을 본으로 삼는다. 땅을 스스로 까는 집은 `town_bake.py` 의 `LOTS` 에 터를 적고 다시 굽는다. 방의 `WAY` 에 드나드는 길을 적으면 `shoot.py walk homes --only=Tea` 가 걸어 본다.
 
+## 상점가의 바닥(Floor.gd)
+
+- 돌(75cm×1m), 양 가의 9cm 배수구, 집수구·맨홀·쇠판, 어귀 안쪽의 횡단보도와 멈춤 줄을 원본 거리 사진을 바닥으로 펴서 잰 자리에 깐다. 자리표는 `Floor.gd` 의 `LIDS`·`ZEBRA`, 그림은 `tools/pixel/own/floor.py` 와 `own/sato.py` 의 `pave()`.
+- 배수구는 `wet.gdshader` 의 `slit` 이 길바닥을 두 줄로 파내고 덮개를 16mm 낮게 얹은 것이다. `--longer` 로 늘린 거리에서는 바닥 그림에 그린 줄이 이어받는다.
+- 바닥에 새 그림을 얹을 때는 `NAMES` 에도 적는다(비치는 세기를 함께 맞춘다). 가는 테두리는 바탕을 비워 두면 멀리서 사라지니 돌 무늬로 채운다.
+- 지붕 밖의 노란 점자 줄은 `Plaza.gd` 의 `guide()`: 은행 앞에서 와서 어귀 기둥 안쪽에서 꺾이고 큰길 쪽 보도까지 이어진다.
+
 ## 상점가 어귀의 바깥(Plaza.gd)
 
 - `Plaza.gd` 가 어귀 문 서쪽(x -30.7 밖)의 잔돌 판, 동상, 표지, 노란 간판, 카페, 은행을 세운다. 그림은 `tools/pixel/own/plaza.py`. 지붕 밖이라 `village.airy` 로 바깥 공기를 입힌다.
