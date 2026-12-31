@@ -1,6 +1,6 @@
 // 물감처럼 나눈 빛: 밝은 면은 따뜻하게, 그늘은 푸른 보라로. 그림자 가장자리는 붓질 모양을 따름
-uniform vec3 shade_sky : source_color = vec3(0.50, 0.64, 0.80);
-uniform vec3 shade_low : source_color = vec3(0.56, 0.52, 0.64);
+uniform vec3 shade_sky : source_color = vec3(0.42, 0.55, 0.70);
+uniform vec3 shade_low : source_color = vec3(0.44, 0.40, 0.47);
 global uniform sampler2D stroke_tex : repeat_enable, filter_linear_mipmap_anisotropic;
 
 vec4 stroke_at(vec3 p, vec3 n, float size) {
@@ -14,7 +14,8 @@ vec3 shade(vec3 n, float ao) {
 }
 
 vec3 lit_tone(float l, float a, vec3 sun) {
-	float lit = mix(smoothstep(0.02, 0.14, l) * 0.74, 1.0, smoothstep(0.40, 0.66, l)) * a;
-	float band = 4.0 * lit * (1.0 - lit);
-	return sun / PI * lit * mix(vec3(1.0), vec3(1.12, 0.90, 0.78), band * 0.5);
+	// 면마다 딱 끊기는 세 단계 빛. 그림자 경계에는 가는 붉은 띠
+	float face = l < 0.03 ? 0.0 : mix(0.50, 1.0, smoothstep(0.22, 0.58, l));
+	float core = smoothstep(0.52, 0.60, a), rim = smoothstep(0.12, 0.40, a) * (1.0 - core);
+	return sun / PI * face * (vec3(core) + vec3(0.62, 0.20, 0.10) * rim);
 }

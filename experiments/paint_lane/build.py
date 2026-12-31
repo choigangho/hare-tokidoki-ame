@@ -2,7 +2,7 @@
 import numpy as np
 from kit import *
 V = lambda x, y, d: np.array([x, y, d], float)
-paint = Bag("paint"); leaf = Bag("leaf"); glass = Bag("glass"); line = Bag("wire")   # 전선과 송전탑은 가늘어서 붓자국 없이 선으로
+paint = Bag("paint"); leaf = Bag("leaf"); glass = Bag("glass"); trim = Bag("trim"); cast = Bag("cast"); line = Bag("wire")   # 전선과 송전탑은 가늘어서 붓자국 없이 선으로
 H = lambda *a: [hexc(h) for h in a]
 def pick(cs, s=.03): return np.clip(cs[rng.integers(len(cs))] + rng.normal(0, s) + rng.normal(0, s*.4, 3), 0, 1)
 
@@ -16,12 +16,14 @@ def strip(o0, o1, y0, y1, col, n=6, ao=None, w=(1, 0), dd=ds):
     t = np.linspace(0, 1, n); P = np.array([[V(rx(d)+o0+(o1-o0)*k, gy(d)+y0+(y1-y0)*k, d) for k in t] for d in dd])
     N = np.tile(unit([0 if y0 == y1 else -(y1-y0), max(abs(o1-o0), 1e-3), 0]), (*P.shape[:2], 1))
     paint.grid(P, lin(col), 1 if ao is None else np.asarray(ao), w, N=N)
-ROAD = hexc("9a95a0")
+ROAD = hexc("9b958f")
+Bag.quiet = .6
 strip(0, 1.05, 0, 0, ROAD, 8, [.62, .92, 1, 1, 1, 1, .9, .7], (1.5, 0))
 # 덧바른 자국
-for d0, d1, a, b, c in ((1.6, 3.9, .08, .52, "8a8593"), (4.6, 6.6, .45, .98, "a9a3a8"), (7.2, 9, .1, .6, "8d8894")):
+for d0, d1, a, b, c in ((1.6, 3.9, .08, .52, "8b8683"), (4.6, 6.6, .45, .98, "aba59c"), (7.2, 9, .1, .6, "8f8a85")):
     dd = np.linspace(d0, d1, 14); strip(a, b, .004, .004, hexc(c), 4, None, (1.2, 0), dd)
 dd = np.linspace(5.6, 6.6, 6); strip(.42, .52, .008, .008, hexc("e9e4da"), 2, None, (.6, 0), dd)
+Bag.quiet = 0.
 # 배수로와 쇠 덮개
 strip(-.05, 0, .012, .012, hexc("c9c2b8"), 2); strip(-.36, -.31, .012, .012, hexc("c4bcb0"), 2)
 strip(-.31, -.05, -.10, -.10, hexc("2c3442"), 2)
@@ -43,24 +45,25 @@ def Lw(u, v):
 def tie(c, to, k): return c*(1-k)+hexc(to)*k
 def stonecol(u, v):
     low = np.clip(1.25-v/2.6+.25*np.sin(u*1.3), 0, 1)
-    return tie(pick(BROWN if rng.random() < low*.8 else GRAY, .02), "ada395", .62)
-MORT = hexc("b5aa98")
+    return tie(pick(BROWN if rng.random() < low*.8 else GRAY, .02), "aba597", .42)
+MORT = hexc("6f6a68")
 def back(M, u0, u1, v0, v1, col=MORT, n=(40, 16), ao=(.55, .92)):
     u, v = np.meshgrid(np.linspace(u0, u1, n[0]), np.linspace(v0, v1, n[1]), indexing="ij"); P, N = M(u, v)
     P = P+N*(rng.normal(0, .004, u.shape)[..., None]); paint.grid(P, lin(col)*rng.uniform(.88, 1.06, (*u.shape, 1)), np.interp(v, [v0, v0+.8, v1], [ao[0], ao[1], ao[1]]), (.7, 0), N=N)
 back(Lw, 0, 7.96, 0, 3.96)
-lay(paint, cells(7.95, 3.95, .43, .34), Lw, stonecol, .011, .05, .04, 1.0, lambda u, v: np.interp(v, [0, .7], [.62, 1]))
+lay(paint, slabs(7.95, 3.95, .42, .30), Lw, stonecol, .011, .05, .04, 1.0, lambda u, v: np.interp(v, [0, .7], [.62, 1]))
 def Le(u, v):   # 계단 쪽 끝 면
     u = np.asarray(u, float); v = np.asarray(v, float); x = Lw(np.full(np.shape(u), 7.95), v)[0][..., 0]; return np.stack([x-.02-u, v, np.full(np.shape(x), 2.93)], -1), np.broadcast_to([0, 0, 1.], (*np.shape(x), 3))
-back(Le, 0, 3.5, 0, 3.96, hexc("a89d96"), (12, 16)); lay(paint, cells(2.2, 3.95, .45, .36), Le, stonecol, .011, .035, .04)
+back(Le, 0, 3.5, 0, 3.96, hexc("6f6a68"), (12, 16)); lay(paint, slabs(2.2, 3.95, .42, .30), Le, stonecol, .011, .035, .04)
 def Lb(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); return np.stack([-1.66-0*u-.0*v, 4.02+v, u-5], -1), np.broadcast_to([1., .0, 0], (*np.shape(u), 3))
-back(Lb, 0, 7.9, -.06, .66, hexc("c0a497"), (30, 4), (.7, .9))
+back(Lb, 0, 7.9, -.06, .66, hexc("6e4a40"), (30, 4), (.7, .9))
 BR_ = H("ad6f5e", "9d6150", "b67f69", "935c54", "a87262")
 lay(paint, bricks(7.9, .62, .215, .069, .03), Lb, lambda u, v: pick(BR_, .012), .005, .016, .004, .7, rough=.003)
 paint.box(V(-1.72, 4.69, -1.05), V(.14, 0, 0), V(0, .04, 0), V(0, 0, 3.97), hexc("cdbfae"), .012)
 
 # ---- 돌계단: 길에서 왼쪽으로 오름 ----
+Bag.quiet = .65
 for i in range(13):
     x1 = -.40-.27*i; y = .165*(i+1)
     x = x1; seg = np.linspace(2.92, 4.10, rng.integers(2, 4)+1)
@@ -76,19 +79,20 @@ def Sw(u, v):
     y = v-1.6; k = .11*(y-.3); return np.stack([BX(d)-nx*k, y, d-nd*k], -1), np.stack([nx*.99, 0*nx+.11, nd*.99], -1)
 def scol(u, v): return pick(H("a59687", "93877f", "b3a48f", "8d838a", "9c9294", "b8a893") if rng.random() < .75 else BROWN, .02)*.42+hexc("aa9c8a")*.58
 aS = lambda u, v: float(np.interp(v-1.6-gy(np.interp(u, su, dd)), [0, .6], [.6, 1]))
-back(Sw, 0, 20, 0, 3.7, hexc("ab9d8a"), (80, 14), (.7, .9))
-A, B = cells(7, 3.7, .30, .40), cells(13, 3.7, .48, .52)
+back(Sw, 0, 20, 0, 3.7, hexc("6d6763"), (80, 14), (.7, .9))
+A, B = slabs(7, 3.7, .34, .30), slabs(13, 3.7, .52, .40)
 from shapely.affinity import translate
 lay(paint, A+[translate(g, 7) for g in B], Sw, scol, .010, .042, .03, .9, aS)
 def Fw(u, v):
     u = np.asarray(u, float); v = np.asarray(v, float); return np.stack([-4+u, v, 4.10+.05*v], -1), np.broadcast_to(unit([0, .05, -1]), (*np.shape(u), 3))
-back(Fw, 0, 3.1, 0, 2.1, hexc("958c88"), (12, 8), (.6, .8))
+back(Fw, 0, 3.1, 0, 2.1, hexc("5f5c60"), (12, 8), (.6, .8))
 lay(paint, bricks(3.12, 2.1, .52, .35, .12), Fw, lambda u, v: pick(H("8f8a8e", "979090", "88848b", "9b928c"), .015), .006, .022, .012, 1, lambda u, v: np.interp(v, [.3, 1.3], [.55, .95]))
 # 모서리 돌
 for i in range(6): paint.box(V(-.90-.011*(i*.35)-.1, .175+.35*i, 4.18), V(.13, 0, 0), V(0, .174, 0), V(.03, 0, .13), pick(H("a69a90", "9a918f", "b0a392"), .02), .016)
 
+Bag.quiet = 0.
 # ---- 집 ----
-CREAM = H("ebdcba", "e5d5b0", "efe2c4", "e0cfa8"); DARK = hexc("6a6470"); TRIM = hexc("f3e6c4")
+CREAM = H("e6d8b8", "dfd0ae", "eadfc3", "d9c9a5"); DARK = hexc("55615f"); TRIM = hexc("efe4c8")
 def boards(p0, p1, y0, y1, cols, bh=.185, n=None, out=.014):
     """겹쳐 댄 판자벽. p0→p1 은 (x,d), 바깥은 오른쪽/앞"""
     p0, p1 = np.array(p0, float), np.array(p1, float); t = unit(p1-p0); L = np.linalg.norm(p1-p0); nn = np.array([t[1], -t[0]]); k = round((y1-y0)/bh); bh = (y1-y0)/k
@@ -130,15 +134,16 @@ for y in (3.62, 4.05): p, q = at(3.15, .22), at(5.05, .22); paint.tube([V(p[0], 
 
 def tiled(P0, U, W, nu, nw, tw, tl, cols, w=.8):
     """기와면. P0 처마 끝, U 처마 방향, W 위로 오르는 방향(단위벡터), 물결 한 장 tw × 단 tl"""
-    U, W = unit(U), unit(W); N = unit(np.cross(U, W)); N = N*np.sign(N[1]); s = np.linspace(0, 1, 8)
-    prof = .036*np.where(s < .62, -np.sin(np.pi*s/.62)*.55, np.sin(np.pi*(s-.62)/.38)*1.0)
+    U, W = unit(U), unit(W); N = unit(np.cross(U, W)); N = N*np.sign(N[1]); s = np.array([0, .10, .42, .60, .66, .78, .90, 1.0])
+    prof = .036*np.array([0, -.6, -.6, -.1, .75, 1.0, .75, 0])
     for j in range(nw):
         for i in range(nu):
             c = lin(pick(cols, .025)); l = rng.normal(0, .003)
             rows = np.array([(0, -.030), (0, .012), (.10, .020), (1.08, -.012)]); G = np.array([[P0+U*tw*(i+a)+W*tl*(j+f)+N*(h+p*(1 if k else .8)+l) for a, p in zip(s, prof)] for k, (f, h) in enumerate(rows)])
-            Ns = np.tile(N, (4, 8, 1)); sl = np.gradient(prof, s*tw); Ns = unit(Ns-U*sl[None, :, None]*.9); Ns[0] = unit(-W+N*.1); Ns[1] = unit(N*.8-W*.6)
+            Ns = np.tile(N, (4, 8, 1)); sl = np.repeat(np.diff(prof)/np.diff(s*tw), 1); sl = np.r_[sl, sl[-1]]; Ns = unit(Ns-U*sl[None, :, None]*.9); Ns[0] = unit(-W+N*.1); Ns[1] = unit(N*.8-W*.6)
             ao = np.array([.45, 1, 1, .72])[:, None]*np.interp(prof, [-.02, .01], [.72, 1])[None]; e = np.array([0, .8, .3, 0])[:, None]*np.interp(prof, [-.02, .02], [.3, 1])[None]
-            paint.grid(G[:2], c, ao[:2], (w, 0), N=Ns[:2], edge=e[:2], hint=(U, .1, .008)); paint.grid(G[1:], c, ao[1:], (w, 0), N=Ns[1:], edge=e[1:], hint=(W, tl*1.1, tw*.55))
+            paint.grid(G[:2], c, ao[:2], (w, 0), N=Ns[:2], edge=e[:2], hint=(U, .1, .008)); paint.grid(G[1:], c, ao[1:], (w, 0), N=Ns[1:], edge=e[1:], hint=(W, 1, 1))
+            if rng.random() < .55: ink([P0+U*tw*(i+a)+W*tl*j+N*(p+.014) for a, p in zip(s, prof)], rng.uniform(.9, 1.8))
 def ridge(a, b, r, col, step=.26):
     a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = int(L/step); t = (b-a)/L
     for i in range(n): paint.tube([a+t*step*i, a+t*step*(i+.93)], [r*1.06, r*.96], pick(col, .03), 10, (.7, 0))
@@ -192,6 +197,8 @@ window([4.9, 17.02], [5.9, 17.24], -.1, .9, seed=.9); window([7.3, 17.54], [8.4,
 wall([4.4, 25.6], [13, 27.4], -2, 4.2, hexc("efeae0")); wall([2.4, 31], [4.4, 25.6], -2, 4.2, hexc("dcd9d8")); paint.box(V(8.2, 4.28, 28.6), V(4.7, 0, 1.), V(0, .1, 0), V(-.6, 0, 2.6), hexc("b9bfca"), .03)
 window([6.2, 25.98], [7.6, 26.27], 2.5, 3.6, frame=hexc("9aa4b0"), seed=.6)
 
+for q in ([pt(cL, EY), pt(c0, EY)], [pt(c0, EY), pt(c1, EY)], [pt(c0, EY+.09), pt(c1, EY+.09)], [V(-1.05, 2.1, 3.98), V(-1.05, 5.6, 3.98)], [pt(AX, 2.1), pt(at(HL), 2.1)], [V(-4, 2.1, 3.96), V(-1.05, 2.1, 3.96)], [V(-1.05, 3.66, 3.96), pt(at(HL), 3.66)]): ink(q, 3.0, over=.05)
+for o_ in (0, 1.05, 1.27): ink([V(rx(d)+o_, gy(d)+(.0 if o_ == 0 else .012 if o_ < 1.1 else .11), d) for d in np.linspace(1.2, 11, 30)], 2.0)
 # ---- 배관·계량기·잡동사니 ----
 PIPE = hexc("b9c4cc")
 paint.box(V(-1.68, 2.55, 3.88), V(.10, 0, 0), V(0, .12, 0), V(0, 0, .07), hexc("d4d8d3"), .015); paint.box(V(-1.68, 2.58, 3.80), V(.055, 0, 0), V(0, .035, 0), V(0, 0, .01), hexc("5e6b78"), .004)
@@ -207,7 +214,7 @@ paint.tube([V(-1.42, 4.15, 3.86), V(-1.02, 3.52, 3.72)], .05, hexc("cfd2d0"), 8)
 def pot(x, d, r, h, col, t=.6, big=.24):
     y = gy(d)+.02; T = np.linspace(0, 1, 5); th = np.linspace(0, 2*np.pi, 17); R = r*np.array([.72, .85, .95, 1.06, 1.06]); Y = np.array([0, .4, .8, .82, 1])*h
     G = np.array([[V(x+a*np.cos(q), y+b, d+a*np.sin(q)) for q in th] for a, b in zip(R, Y)]); N = np.array([[V(np.cos(q), -.1, np.sin(q)) for q in th] for _ in R]); paint.grid(G, lin(hexc(col)), np.array([.6, .85, 1, 1, 1])[:, None], (.6, 0), N=N, edge=np.array([0, 0, 0, .3, 1])[:, None])
-    clump(leaf, V(x, y+h+big*.7, d), big, 170, .085, t, sway=.6)
+    tuft(leaf, V(x, y+h*.9, d), big*2.6, 46, r*.8, t, wide=.020); tuft(leaf, V(x, y+h*.9, d), big*1.7, 30, r, t-.15, wide=.024)
 pot(-.30, 4.62, .11, .19, "c0714f"); pot(-.24, 4.98, .09, .16, "6d8794", .7, .17); pot(-.10, 5.95, .12, .2, "b86a4c", .5, .26); pot(.14, 7.0, .1, .17, "d8d3c8", .65, .2)
 
 # ---- 녹슨 기둥과 전선 ----
@@ -239,33 +246,37 @@ for p in tw: wire(p, V(p[0]+48, p[1]+9, -10), 6, .02, 40, "6a7792")
 wire(tw[0], V(-60, 26, 190), 6, .02, 30, "8a97b0"); wire(tw[2], V(-64, 30, 190), 6, .02, 30, "8a97b0")
 
 # ---- 오른쪽 함석 울타리 ----
+keep_, paint = paint, trim      # 골진 그림자가 톱니처럼 보여, 그늘은 곧은 판이 대신 드리움
 FD = np.array([-5, -1, 1.1, 2.5, 5, 7, 9.5, 11, 12.2]); FX = Pc(FD, [.90, 1.0, 1.10, 1.32, 1.52, 1.80, 2.26, 2.75, 3.35]); top = lambda d: 1.74-.150*d if d > -1 else 1.89-.05*(d+1)
+for p_, q_ in zip(np.linspace(-5, 12, 40)[:-1], np.linspace(-5, 12, 40)[1:]): cast.quad(V(FX(p_), gy(p_), p_), V(FX(q_), gy(q_), q_), V(FX(q_), top(q_), q_), V(FX(p_), top(p_), p_), [1, 0, 0], hexc("000000"))
 seams = np.r_[np.arange(-5, 11.5, .82), 12.2]
 for a, c in zip(seams[:-1], seams[1:]):
-    col = lin(pick(H("8ea3b4", "9aafbd", "8397ab", "a3b4bd"), .015)); dl = np.arange(a, c+.05, .0095); lift = rng.normal(0, .016); off = rng.uniform(0, .008)
-    ph = np.sin(dl/.105*2*np.pi); vs = np.array([0, .1, .35, .7, .985, 1.0]); G = []; Cc = []
+    col = lin(pick(H("87a09f", "93aaa6", "7c9596", "9db0a9"), .02)); dl = np.arange(a, c+.05, .0095); lift = rng.normal(0, .016); off = rng.uniform(0, .008)
+    ph = 2*np.abs(((dl/.105) % 1)*2-1)-1; vs = np.array([0, .1, .35, .7, .985, 1.0]); G = []; Cc = []
     for v in vs: G.append([V(FX(min(d, 12.2))+.016*p+off, (gy(d)+.10)*(1-v)+(top(d)+lift+.0*p)*v, d) for d, p in zip(dl, ph)]); Cc.append(col*(1-.0) if v > .1 else col*.55+lin(hexc("a5694c"))*.45*rng.uniform(.6, 1.1, (len(dl), 1)))
-    G = np.array(G); C = np.array([np.broadcast_to(x, (len(dl), 3)) for x in Cc]); N = unit(np.stack([-np.ones_like(dl), 0*dl, np.cos(dl/.105*2*np.pi)*.75], 1)); N = np.tile(N, (len(vs), 1, 1))
-    paint.grid(G, C, np.array([.5, .8, 1, 1, 1, 1])[:, None]*np.interp(ph, [-1, 1], [1, .60])[None], (2.4, 0), N=N, edge=np.array([0, 0, 0, 0, .5, 1])[:, None], hint=((0, 1, 0), .55, .055))
+    G = np.array(G); C = np.array([np.broadcast_to(x, (len(dl), 3)) for x in Cc]); N = unit(np.stack([-np.ones_like(dl), 0*dl, np.where((dl/.105) % 1 < .5, -.75, .75)], 1)); N = np.tile(N, (len(vs), 1, 1))
+    paint.grid(G, C, np.array([.5, .8, 1, 1, 1, 1])[:, None]*np.interp(ph, [-1, 1], [1, .60])[None], (2.4, 0), N=N, edge=np.array([0, 0, 0, 0, .5, 1])[:, None], hint=((0, 1, 0), 1, 1)); ink([V(FX(min(x, 12.2)), top(x)+lift, x) for x in np.linspace(a, c, 6)], 2.2); ink([V(FX(min(c, 12.2))-.018, gy(c)+.12, c), V(FX(min(c, 12.2))-.018, top(c)+lift, c)], 1.8)
     p = V(FX(c if c < 12 else 12)+.045, 0, c); paint.box(V(p[0], (top(c)+gy(c))/2-.03, c), V(.022, 0, 0), V(0, (top(c)-gy(c))/2, 0), V(0, 0, .03), hexc("8a7b76"), .006)
     for v in (.22, .8):
         for dd_ in np.arange(a+.06, c, .228): paint.box(V(FX(min(dd_, 12))-.013, gy(dd_)*(1-v)+top(dd_)*v, dd_), V(.005, 0, 0), V(0, .009, 0), V(0, 0, .009), hexc("6b6670"), .003, hi=0) if v > .5 and dd_ > 3 else None
+paint = keep_
 # 위 테두리 각목
 for v in (.86,): paint.grid(np.array([[V(FX(d)+.07, top(d)*v+gy(d)*(1-v)+k, d) for k in (0, .07)] for d in np.linspace(-5, 12.2, 40)]), lin(hexc("8d7a6c")), N=np.tile([1., 0, 0], (40, 2, 1)))
 
 # ---- 오른쪽 흙벽집 ----
-EARTH = hexc("b08a68")
+EARTH = hexc("a98a68")
 wall([2.42, -4], [2.42, 5.4][:2], -1.2, 2.5, EARTH, (.8, .62), (1.6, 0)); P = V
 # wall() 의 바깥은 오른쪽이라 길 쪽을 보게 다시 세움
 def earth():
     a, b_ = np.linspace(-4, 5.4, 40), np.linspace(-1.2, 2.5, 14); G = np.array([[V(2.40+.01*np.sin(i*3+j*2), j, i) for j in b_] for i in a]); paint.grid(G, lin(EARTH)*rng.uniform(.94, 1.05, (40, 14, 1)), np.interp(b_, [-1, 0, 1.9, 2.5], [.7, .95, .95, .55])[None], (1.6, 0), N=np.tile([-1., 0, 0], (40, 14, 1)))
-earth(); wall([2.40, 5.4], [9, 5.4], -1.2, 2.5, EARTH)
+Bag.quiet = .62; Bag.hint = ((0, 1, .45), 1, 1); earth(); Bag.quiet = 0.; Bag.hint = None; wall([2.40, 5.4], [9, 5.4], -1.2, 2.5, EARTH)
 for d in (5.38, 1.2): paint.box(V(2.38, .65, d), V(.05, 0, 0), V(0, 1.85, 0), V(0, 0, .06), hexc("6d5148"), .01)
 paint.box(V(2.38, 2.28, .7), V(.04, 0, 0), V(0, .07, 0), V(0, 0, 4.75), hexc("6d5148"), .01)
 glass.quad(V(2.365, 1.0, 2.76), V(2.365, 1.0, 3.37), V(2.365, 1.88, 3.37), V(2.365, 1.88, 2.76), [-1, 0, 0], hexc("3e4a5e"), None, (0, .4))
 for y in (.97, 1.91): paint.box(V(2.345, y, 3.065), V(.05, 0, 0), V(0, .03, 0), V(0, 0, .38), hexc("8a6450"), .008)
 for d in np.linspace(2.74, 3.39, 6): paint.box(V(2.345, 1.44, d), V(.009, 0, 0), V(0, .45, 0), V(0, 0, .017), hexc("946d56"), .006)
-KW2 = H("8f93a1", "979aa7", "898d9c", "9f9fa9"); e0 = V(1.88, 2.34, -4); Wr = unit(V(1, .36, 0))
+KW2 = H("8f93a1", "979aa7", "898d9c", "9f9fa9"); ink([V(1.88, 2.36, -1), V(1.88, 2.36, 5.92)], 3.2); ink([V(2.40, -1, 5.42), V(2.40, 2.4, 5.42)], 3.0); e0 = V(1.88, 2.34, -4); Wr = unit(V(1, .36, 0))
+keep_, paint = paint, trim
 tiled(e0+V(0, .05, 0), V(0, 0, 1), Wr, 37, 15, .268, .262, KW2, .7)
 far = 5.92; tp = e0+Wr*3.95; tp[2] = far; lo = V(1.88, 2.40, far)
 ridge(lo, tp+V(0, .08, 0), .085, KW2); ridge(V(tp[0], tp[1]+.12, -4), tp+V(0, .12, 0), .12, KW2)
@@ -274,6 +285,7 @@ paint.quad(V(1.90, 2.30, -4), V(1.90, 2.30, far), V(2.42, 2.48, far), V(2.42, 2.
 for d in np.arange(-3.8, 5.9, .4): paint.box(V(2.16, 2.36, d), V(.24, .085, 0), V(0, .035, 0), V(0, 0, .025), hexc("866a5e"), .005, (.7, .8))
 for i in range(37): p = e0+V(-.012, .078, .268*(i+.81)); paint.box(p, V(.012, 0, 0), V(0, .036, 0), V(0, 0, .036), pick(KW2, .02), .011)
 
+paint = keep_
 # ---- 풀과 나무 ----
 # 벽돌담 위에서 넘어온 덩굴
 for i in range(34):
@@ -298,8 +310,10 @@ for d in rng.uniform(7, 16, 60): tuft(leaf, V(float(FX(min(d, 12)))+rng.uniform(
 def tree(c, r, n, s, t=.45, k=7):
     for i in range(k): o = rng.normal(0, .5, 3)*[1, .55, 1]*r; clump(leaf, np.array(c, float)+o, r*rng.uniform(.42, .68), n//k, s, t+.18*o[1]/r)
 tree([2.3, 3.4, 21], 2.0, 900, .7); tree([4.3, 3.9, 33], 2.6, 900, 1.0, .4); tree([-1.6, 6.6, 15], 1.9, 900, .6, .42); tree([13.5, 1.8, 30], 2.8, 900, 1.0, .5); tree([3.0, .2, 9.2], .55, 420, .22, .6); tree([3.5, .7, 7.6], .7, 520, .24, .55); tree([18, 1, 40], 4, 1100, 1.5, .45); tree([9, 1.5, 44], 4, 1100, 1.5, .38); tree([31, 2, 60], 6, 1200, 2.2, .45); tree([48, 2, 78], 7, 1200, 2.8, .4)
-# 카메라 뒤 나무: 길과 담에 그늘만 드리움
-for c, r in ((V(2.7, 7.0, -4.3), 1.7), (V(1.0, 6.4, -4.9), 1.5), (V(3.9, 7.8, -3.0), 1.25), (V(2.0, 5.6, -4.0), 1.2), (V(1.5, 6.0, -2.3), 1.15), (V(.6, 5.2, -2.9), 1.0)): tree(c, r, 1100, .5)
+# 카메라 뒤의 박공집과 전봇대: 담과 길에 곧은 사선 그늘을 드리움
+zz = -2.75
+for a, b_, c_ in (((-6, 0), (9, 0), (9, 5.7)), ((-6, 0), (9, 5.7), (-.4, 10.8)), ((-6, 0), (-.4, 10.8), (-6, 7.4))): cast.tris([V(*a, zz), V(*b_, zz), V(*c_, zz)], [0, 0, 1], [0, 0, 0])
+for o, X, Y in ((V(2.35, 8, zz), V(.10, 0, 0), V(0, 4.6, 0)), (V(2.35, 11.6, zz), V(.75, 0, 0), V(0, .06, 0)), (V(2.35, 10.9, zz), V(.5, 0, 0), V(0, .05, 0))): cast.quad(o-X-Y, o+X-Y, o+X+Y, o-X+Y, [0, 0, 1], hexc("000000"))
 # 먼 산과 언덕 마을
 def hill(d, xs, ys, col, w):
     x = np.linspace(xs[0], xs[-1], 160); y = np.interp(x, xs, ys)+(np.convolve(rng.normal(0, 1, 160+8), np.ones(9)/9, "valid"))*d*.006

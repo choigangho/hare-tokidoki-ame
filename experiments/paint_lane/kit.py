@@ -16,10 +16,31 @@ def hexc(h): return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)]) / 255.0
 def unit(v):
     v = np.asarray(v, float); return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
+INK = []
+def ink(P, w=2.0, col="2b2a38", over=.0):
+    """날렵한 선 하나: 양끝이 뾰족하고 가운데가 굵음. over = 모서리를 살짝 지나침"""
+    P = np.asarray(P, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    if s[-1] < .03: return
+    n = int(np.clip(s[-1]/.12, 6, 26)); u = np.linspace(-over, s[-1]+over, n); Q = np.stack([np.interp(u, s, P[:, i]) for i in range(3)], 1)
+    Q[0] -= unit(P[1]-P[0])*over; Q[-1] += unit(P[-1]-P[-2])*over; INK.append((Q, w, lin(hexc(col))))
+
+def boxink(o, A, L):
+    q = np.argsort(L); a, b, c = A[q[2]], A[q[1]], A[q[0]]; big = min(1.25, .7+.25*max(L))
+    for x in (-1, 1):
+        for y in (-1, 1):
+            if rng.random() < .62:
+                e0, e1 = (0, 1) if rng.random() < .5 else sorted(rng.uniform(0, 1, 2)) if L[q[2]] > .8 else (0, 1)
+                if e1-e0 > .15: ink([o+b*x+c*y+a*(2*e0-1), o+b*x+c*y+a*(2*e1-1)], rng.uniform(1.2, 2.4)*big, over=.012)
+    if L[q[1]] > .10:
+        for x in (-1, 1):
+            for y in (-1, 1):
+                if rng.random() < .6: ink([o+a*x+c*y-b, o+a*x+c*y+b], rng.uniform(1.2, 2.2)*big, over=.01)
+
 class Bag:
     """한 재질의 삼각형 묶음. 색 a = 그늘(AO), uv2 = (붓 크기, 모서리 밝기)"""
     all = {}
     def __init__(s, name): s.h = []; s.p, s.n, s.c, s.u, s.w = [], [], [], [], []; s.name = name; Bag.all[name] = s
+    quiet = 0.0     # 붓결을 얼마나 줄일지(0 그대로 ~ 1 없음)
     hint = None     # (붓 방향, 길이 한도, 폭 한도): 붓자국을 얹을 때 씀
     def tris(s, p, n, c, uv=None, w=(1, 0), hint=None):
         p = np.asarray(p, float).reshape(-1, 3); k = len(p); g = hint or Bag.hint or ((0, 0, 0), 9., 9.)
@@ -28,7 +49,7 @@ class Bag:
         c = np.asarray(c, float)
         if c.shape[-1] == 3: c = np.concatenate([np.broadcast_to(c, (k, 3)), np.ones((k, 1))], 1)
         c = np.broadcast_to(c, (k, 4))
-        uv = np.zeros((k, 2)) if uv is None else np.asarray(uv, float).reshape(-1, 2)
+        uv = np.full((k, 2), Bag.quiet) if uv is None else np.asarray(uv, float).reshape(-1, 2)
         s.p.append(p); s.n.append(n); s.c.append(c); s.u.append(uv)
         s.w.append(np.broadcast_to(np.asarray(w, float), (k, 2)))
     def quad(s, a, b, c, d, n, col, ao=None, w=(1, 0), uv=None):
@@ -54,7 +75,8 @@ class Bag:
         """o 가운데, X,Y,Z 반쪽 축. ch 모서리 깎기, ao=(아래,위)"""
         o, A = np.asarray(o, float), [np.asarray(v, float) for v in (X, Y, Z)]
         L = [np.linalg.norm(v) for v in A]; U = [v / max(l, 1e-9) for v, l in zip(A, L)]
-        ch = min(ch, *(l * .6 for l in L)); col = lin(col)
+        ch = min(ch*.35, *(l * .3 for l in L)); col = lin(col)
+        if max(L) > .16 and s.name in ('paint', 'trim'): boxink(o, A, L)
         def V(k, sg):  # 면 k 쪽으로만 끝까지 나온 꼭짓점
             return o + sum(U[m] * sg[m] * (L[m] if m == k else L[m] - ch) for m in range(3))
         def put(P, n, e, fh=((0, 1, 0), .1, .008)):
@@ -77,13 +99,22 @@ class Bag:
     def tube(s, path, r, col, n=8, w=(1, 0), ao=1.0, cap=False):
         path = np.asarray(path, float); r = np.broadcast_to(r, (len(path),))
         T = unit(np.gradient(path, axis=0)); up = np.array([0, 1., 0]) if abs(T[0, 1]) < .9 else np.array([1., 0, 0])
-        A = unit(np.cross(T, up)); B = np.cross(T, A); t = np.linspace(0, 2*np.pi, n+1)
+        A = unit(np.cross(T, up)); B = np.cross(T, A); n = 6 if n > 6 else 5; t = np.linspace(0, 2*np.pi, n+1)+.35
         N = A[:, None]*np.cos(t)[None, :, None] + B[:, None]*np.sin(t)[None, :, None]
         G = path[:, None] + N*r[:, None, None]
-        for i in range(len(path)-1): s.grid(G[i:i+2], lin(col), ao, w, N=N[i:i+2], hint=(unit(path[i+1]-path[i]), float(np.linalg.norm(path[i+1]-path[i]))*1.0, float(np.mean(r))*2.1))
+        F = unit(N[:, :-1]+N[:, 1:])
+        for i in range(len(path)-1):
+            hh = (unit(path[i+1]-path[i]), 1., 1.)
+            for q in range(n): s.grid(G[i:i+2, q:q+2], lin(col)*(1+.05*np.sin(q*2.3)), ao, w, N=np.repeat(F[i:i+2, q:q+1], 2, 1), hint=hh)
+        if s.name in ("paint", "trim") and np.mean(r) > .018:
+            v = unit(np.cross(T, path.mean(0)-[0, 2.2, 0])); 
+            for sg in (-1, 1): ink([p+v[i]*sg*r[i] for i, p in enumerate(path)], 1.7)
     def save(s):
         soften(s)
         a = [np.concatenate(v).astype("<f4") for v in (s.p, s.n, s.c, s.u, s.w)]
+        if s.name in ("paint", "wire", "trim"):
+            t = np.repeat(np.concatenate(s.h)[:, :3], 3, 0); nn = np.concatenate(s.n); no = np.linalg.norm(t, axis=1) < .1; t[no] = np.where(np.abs(nn[no][:, 1:2]) > .75, [[.15, 0, 1.]], np.cross(nn[no], [0, 1, 0])); t = unit(t-nn*(t*nn).sum(1, keepdims=True)+1e-7); t[:, 2] *= -1
+            a.append(np.concatenate([t, np.ones((len(t), 1))], 1).astype("<f4"))
         for k in (0, 1): a[k] = a[k].copy(); a[k][:, 2] *= -1
         with open(f"{OUT}/{s.name}.bin", "wb") as f:
             for v in a: f.write(v.tobytes())
@@ -91,7 +122,7 @@ class Bag:
 
 def wobble(p):
     """반듯한 선을 손으로 그은 듯 천천히 흔듦(같은 자리는 같은 만큼 움직여 틈이 안 생김)"""
-    d = np.linalg.norm(p-[0, 2, 1], axis=1, keepdims=True); a = np.clip(d*.0032, .006, .05)
+    d = np.linalg.norm(p-[0, 2, 1], axis=1, keepdims=True); a = np.clip(d*.0010, .003, .008)
     f = lambda s, k: np.sin(p@np.array(s)+k)
     return p+a*np.stack([f((2.1, 3.3, 1.7), .3)+.6*f((5.3, -4.1, 4.7), 1.), f((3.1, 1.3, 2.9), 2.)+.6*f((-4.9, 3.7, 5.9), .5), .6*f((2.7, 3.9, 1.1), 4.)], 1)
 
@@ -107,39 +138,21 @@ def soften(s, limit=.4):
     if s.name not in ("leaf", "wire"): X[:, :3] = wobble(X[:, :3])
     X[:, 3:6] = unit(X[:, 3:6]); s.p, s.n, s.c, s.u, s.w, s.h = [X[:, :3]], [X[:, 3:6]], [X[:, 6:10]], [X[:, 10:12]], [X[:, 12:14]], [h]
 
-CAMS = np.array([[.42, 1.78, -2.6], [.46, 1.76, -1.2], [0, 2.5, 0], [.3, 2.05, -.2], [.5, 1.75, .8], [.56, 1.74, 2.], [.62, 1.72, 3.3]])
-FOCUS = [((-1.3, 2.7, 4.0), 1.0), ((-.8, .5, 3.6), .8), ((-.9, 4.0, 5.0), .9), ((1.9, .3, 11.4), 1.3), ((2.3, 1.45, 3.1), .7)]
-def strokes(s):
-    """면마다 붓자국을 뿌림. 붓자국 하나는 한 점의 색과 빛만 가짐. 넓은 면은 큰 붓, 볼 곳만 잔붓"""
-    P = np.concatenate(s.p).reshape(-1, 3, 3); N = np.concatenate(s.n).reshape(-1, 3, 3); C = np.concatenate(s.c).reshape(-1, 3, 4); W = np.concatenate(s.w).reshape(-1, 3, 2); H = np.concatenate(s.h)
-    m = P.mean(1); n = unit(N.mean(1)); area = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1)/2
-    see = np.zeros(len(P), bool); dist = np.full(len(P), 1e9)
-    for q in CAMS:
-        v = m-q; d = np.linalg.norm(v, axis=1); ok = ((v*n).sum(1) < .05*d) & (v[:, 2] > .15*d) & (d > .25); see |= ok; dist = np.where(ok, np.minimum(dist, d), dist)
-    out = []
-    foc = np.max([np.clip(1.6-np.linalg.norm(m-np.array(c), axis=1)/r_, 0, 1) for c, r_ in FOCUS], 0)
-    for name, size, asp, cover, lift in (("big", .125, .34, 2.1, .008), ("mid", .070, .32, 1.0, .015), ("fine", .040, .30, 1.0, .021)):
-        z = np.clip(dist, 1.1, 400); L = np.minimum(size*z, H[:, 3]); B = np.minimum(size*asp*z, H[:, 4]); L = np.maximum(L, B*1.2)
-        thin = H[:, 4]/(size*asp*z); cv = cover*(foc if name == "fine" else 1); num = np.where(see & (thin > .42), cv*area/(L*B*.62), 0); num = np.floor(num+rng.random(len(num))).astype(int); i = np.repeat(np.arange(len(P)), num); k = len(i)
-        r1, r2 = np.sqrt(rng.random((k, 1))), rng.random((k, 1)); b = np.concatenate([1-r1, r1*(1-r2), r1*r2], 1)[..., None]
-        p = (P[i]*b).sum(1); nn = unit((N[i]*b).sum(1)); c = (C[i]*b).sum(1); e = (W[i]*b).sum(1)[:, 1]
-        t = H[i, :3]; none = np.linalg.norm(t, axis=1) < .1; f = np.where(np.abs(nn[:, 1:2]) > .75, [[.15, 0, 1.]], np.cross(nn, [0, 1, 0])+[0, .0, 0]); t = np.where(none[:, None], f, t)
-        t = unit(t-nn*(t*nn).sum(1, keepdims=True)+1e-6); tight = np.clip(thin[i], .1, 1)[:, None]; a = rng.normal(0, .16, (k, 1))*np.where(tight < .99, tight*.35, 1); t = unit(t*np.cos(a)+np.cross(nn, t)*np.sin(a)); t *= rng.choice([-1, 1], (k, 1))
-        l, w = np.minimum(L[i]*rng.uniform(.7, 1.3, k), H[i, 3]*.95), B[i]*rng.uniform(.75, 1.2, k)
-        c = c.copy(); v = rng.normal(0, .045, (k, 1)); hue = rng.normal(0, .035, (k, 1)); c[:, :3] = c[:, :3]*(1+v)*(1+hue*[[1, .1, -1]]); hi = (e > .55) & (rng.random(k) < .5); c[hi, :3] = c[hi, :3]*1.22+.02
-        out.append((p+nn*(lift*np.clip(dist[i], 1, 60)[:, None]*.17*rng.uniform(.6, 1.4, (k, 1))), nn, c, t, l, w)); print(name, k)
-    p, nn, c, t, l, w = [np.concatenate(v) for v in zip(*out)]; k = len(p); var = rng.integers(0, 16, k)
-    q = np.array([(0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)], float); R = lambda v: np.repeat(v, 6, 0)
-    uv = np.tile(q, (k, 1)); uv[:, 0] += 2*R(var); sz = np.stack([R(l), R(w)], 1); tt = np.concatenate([R(t), np.ones((k*6, 1))], 1); pp, n3 = R(p), R(nn)
-    for a_ in (pp, n3, tt): a_[:, 2] *= -1
-    with open(f"{OUT}/stroke.bin", "wb") as f:
-        for v in (pp, n3, R(c), uv, sz, tt): f.write(v.astype("<f4").tobytes())
-    return k*6
+def save_ink():
+    """선마다 띠 하나. VERTEX 선 위의 점, TANGENT 방향, UV = (옆 -1/1, 길이 0~1), UV2 = (굵기 px, 0)"""
+    V_, T_, C_, U_, W_ = [], [], [], [], []
+    for Q, w, c in INK:
+        Q = wobble(Q); T = unit(np.gradient(Q, axis=0)); n = len(Q); s = np.linspace(0, 1, n); i = np.arange(n-1); I = np.stack([i, i+1, i+1, i, i+1, i], 1).ravel(); S = np.tile([-1, -1, 1, -1, 1, 1], n-1)
+        V_.append(Q[I]); T_.append(T[I]); C_.append(np.tile(np.r_[c, 1], (len(I), 1))); U_.append(np.stack([S, s[I]], 1)); W_.append(np.tile([w, rng.random()], (len(I), 1)))
+    v, t, c, u, w = [np.concatenate(x).astype("<f4") for x in (V_, T_, C_, U_, W_)]; v[:, 2] *= -1; t[:, 2] *= -1; t = np.concatenate([t, np.ones((len(t), 1), "<f4")], 1)
+    with open(f"{OUT}/ink.bin", "wb") as f:
+        for a in (v, v*0+[0, 1, 0], c, u, w, t): f.write(a.astype("<f4").tobytes())
+    return len(v)
 
 def save_all():
     os.makedirs(OUT, exist_ok=True)
     m = {k: b.save() for k, b in Bag.all.items() if b.p}
-    m["stroke"] = strokes(Bag.all["paint"]); json.dump(m, open(f"{OUT}/mesh.json", "w")); print(m, sum(m.values())//3, "삼각형")
+    m["ink"] = save_ink(); json.dump(m, open(f"{OUT}/mesh.json", "w")); print(m, sum(m.values())//3, "삼각형")
 
 # ---- 돌 쌓기 ----
 def cells(w, h, sx, sy, jitter=.42, relax=1):
@@ -164,6 +177,20 @@ def cells(w, h, sx, sy, jitter=.42, relax=1):
         if r < relax: pts = np.array([[g.centroid.x*.5 + p[0]*.5, g.centroid.y*.5 + p[1]*.5] for g, p in zip(out, pts[:len(out)])])
     return out
 
+def slabs(w, h, sx, sy, skew=.16):
+    """자르듯 나눈 막돌: 네모를 비스듬한 직선으로 거듭 쪼갬. 크기가 고르지 않고 모서리가 날카로움"""
+    todo, out = [sbox(0, 0, w, h)], []
+    while todo:
+        g = todo.pop(); x0, y0, x1, y1 = g.bounds; a, b = (x1-x0)/sx, (y1-y0)/sy
+        if a*b < rng.uniform(1.0, 2.6) and max(a, b) < 2.0: out.append(g); continue
+        t = rng.uniform(.34, .66); s = rng.normal(0, skew); far = 50
+        if a*rng.uniform(.8, 1.25) > b: c = x0+(x1-x0)*t; ym = (y0+y1)/2; L = Polygon([(c-far*s, ym-far), (c+far*s, ym+far), (-far*3, ym+far), (-far*3, ym-far)])
+        else: c = y0+(y1-y0)*t; xm = (x0+x1)/2; s *= .8; L = Polygon([(xm-far, c-far*s), (xm+far, c+far*s), (xm+far, -far*3), (xm-far, -far*3)])
+        p, q = g.intersection(L), g.difference(L); ok = [v for v in (p, q) if v.geom_type == "Polygon" and v.area > .12*g.area]
+        if len(ok) == 2: todo += ok
+        else: out.append(g)
+    return out
+
 def bricks(w, h, bw, bh, jit=.0):
     out = []; ny = round(h/bh); bh = h/ny
     for j in range(ny):
@@ -174,36 +201,33 @@ def bricks(w, h, bw, bh, jit=.0):
     return out
 
 def lay(bag, polys, M, colf, gap=.012, depth=.045, roundness=.03, w=1.0, aof=lambda u, v: 1.0, rough=.012):
-    """M(u,v)->(점, 법선). 돌마다 가장자리를 깎아 도톰하게"""
+    """M(u,v)->(점, 법선). 끌로 친 돌: 곧은 모서리, 두세 장의 평평한 면, 어두운 틈"""
+    old, Bag.quiet = Bag.quiet, .55
     for g in polys:
-        q = g.buffer(-gap - roundness, join_style=1).buffer(roundness, quad_segs=2)
+        q = g.simplify(min(.05, np.sqrt(g.area)*.10)).buffer(-gap*.75, join_style=2)
         if q.is_empty or q.geom_type != "Polygon": continue
         c = np.array(q.exterior.coords)[:-1]
         if not q.exterior.is_ccw: c = c[::-1]
-        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[c, c[:1]], axis=0), axis=1))]; n = int(np.clip(L[-1]/.05, 10, 34))
-        t = np.linspace(0, L[-1], n, endpoint=False); cc = np.r_[c, c[:1]]
-        ring = np.stack([np.interp(t, L, cc[:, 0]), np.interp(t, L, cc[:, 1])], 1)
-        ring += rng.normal(0, rough*.35, ring.shape)
-        cen = ring.mean(0); size = np.sqrt(q.area); dep = depth*rng.uniform(.65, 1.25)
-        tilt = rng.normal(0, .10, 2); b = min(.045, size*.13)
-        rr = [(1.0, 0.0), (1 - b*.35/size*2, .62), (1 - b*1.25/size*2, .95), (.45, 1.06)]
-        rows = []
-        for k, (f, h) in enumerate(rr):
-            uv = cen + (ring-cen)*f
-            H = dep*h + (uv-cen) @ tilt*.35*min(h*1.3, 1) + (rng.normal(0, rough*.45, n) if k == 3 else 0)
-            P, N = M(uv[:, 0], uv[:, 1]); rows.append(P + N*H[:, None])
-        P, N = M(cen[:1], cen[1:]); top = (P + N*(dep*1.05))[0]; N0 = N[0]
-        R = np.array(rows); R = np.concatenate([R, R[:, :1]], 1)
-        a, m = R.shape[:2]; col = lin(colf(cen[0], cen[1])); ao = float(aof(cen[0], cen[1]))
-        out = unit(R - (R[0].mean(0)))
-        Ns = np.stack([unit(out[0]*1.0 + N0*.35), unit(out[1]*.75 + N0*.8), unit(out[2]*.22 + N0), unit(out[3]*.05 + N0 + rng.normal(0, .05, 3))])
-        sd = rng.normal(0, .5); P2, _ = M(cen[:1]+np.cos(sd)*.05, cen[1:]+np.sin(sd)*.05); hs = (unit(P2[0]-P[0]), size*.85, size*.40)
-        A = np.array([.62, .92, 1, 1])[:, None]*ao; E = np.array([0, .9, .35, 0])[:, None]
-        A, E = np.broadcast_to(A, (a, m)), np.broadcast_to(E, (a, m))
-        bag.grid(R[:3], col, A[:3], (w, 0), N=Ns[:3], edge=E[:3], hint=((0, 1, 0), .1, .01)); bag.grid(R[2:], col, A[2:], (w, 0), N=Ns[2:], edge=E[2:], hint=hs)
-        k = np.arange(m-1); T = np.stack([R[-1][k], R[-1][k+1], np.tile(top, (m-1, 1))], 1).reshape(-1, 3)
-        TN = np.stack([Ns[-1][k], Ns[-1][k+1], np.tile(N0, (m-1, 1))], 1).reshape(-1, 3)
-        bag.tris(T, TN, np.r_[col, ao], None, (w, 0), hs)
+        n = len(c); cen = c.mean(0); size = np.sqrt(q.area); dep = depth*rng.uniform(.45, .85)
+        if n < 3: continue
+        b = min(.022, size*.07); inn = cen+(c-cen)*(1-b*2.2/size*rng.uniform(.6, 1.5, (n, 1))); h = dep*rng.uniform(.8, 1.15, n)
+        def at(uv, H): P, N = M(uv[:, 0], uv[:, 1]); return P+N*np.reshape(H, (-1, 1)), N
+        O, N = at(c, np.zeros(n)); I, _ = at(inn, h); N0 = unit(N.mean(0)); base = lin(colf(cen[0], cen[1])); ao = float(aof(cen[0], cen[1]))
+        P2, _ = at(cen[None]+[[.03, -.05]], [0]); P1, _ = at(cen[None], [0]); a_ = rng.normal(.25, .30); hd = unit(P2[0]-P1[0]); hs = (unit(hd*np.cos(a_)+np.cross(N0, hd)*np.sin(a_)), 1., 1.)
+        for e in range(n):                     # 깎인 테두리
+            f = (e+1) % n; nn = unit(np.cross(O[f]-O[e], I[e]-O[e])); nn = nn*np.sign(nn@N0+1e-9); nn = unit(nn+N0*.25); ed = unit(O[f]-O[e])
+            bag.tris([O[e], O[f], I[f], O[e], I[f], I[e]], nn, np.r_[base*1.02, ao*.9], None, (w, .7), (ed, 1., 1.))
+        ap, _ = at((cen+rng.normal(0, .16, 2)*size)[None], [dep*rng.uniform(1.2, 1.5)]); ap = ap[0]
+        cut = np.sort(rng.choice(n, min(n, int(rng.integers(2, 4))), replace=False)); grp = np.searchsorted(cut, np.arange(n), side="right") % len(cut)
+        for gi in range(len(cut)):
+            ids = np.where(grp == gi)[0]; fn = unit(sum(np.cross(I[e]-ap, I[(e+1) % n]-ap) for e in ids)+1e-9); fn = fn*np.sign(fn@N0+1e-9); fn = unit(N0+(fn-N0*(fn@N0))*1.35); cc = base*(1+rng.normal(0, .045))
+            for e in ids: bag.tris([ap, I[e], I[(e+1) % n]], fn, np.r_[cc, ao], None, (w, 0), hs)
+        for e in range(n):                     # 아래와 옆 틈의 선. 굵기가 다름
+            f = (e+1) % n; low = -(np.cross(unit(O[f]-O[e]), N0)@[0, -1, 0]); L = np.linalg.norm(O[f]-O[e])
+            if L > .07 and rng.random() < (.8 if low < -.2 else .30): ink([O[e]+N0*.012, O[f]+N0*.012], np.clip(size*6, .8, 3.4)*rng.uniform(.6, 1.2)*(1.25 if low < -.2 else .7), over=.01)
+        if size > .22 and rng.random() < .30:  # 금
+            p = inn[rng.integers(n)]; m = cen+rng.normal(0, .12, 2)*size; mid = (p+m)/2+rng.normal(0, .06, 2)*size; Q, _ = at(np.array([p, mid, m]), [dep*1.1, dep*1.35, dep*1.5]); ink(Q, 1.3)
+    Bag.quiet = old
 
 # ---- 풀과 잎 ----
 def leaves(bag, pos, nor, size, col, up=.0, tilt=.7, sway=1.0):
@@ -227,9 +251,9 @@ def green(t):
     i = np.minimum(t.astype(int), 3); f = (t-i)[..., None]; o = np.array(o); return o[i]*(1-f) + o[i+1]*f
 
 def clump(bag, c, r, n, size, t=.5, flat=(1, 1, 1), spread=.25, **k):
-    d = unit(rng.normal(0, 1, (n, 3))); rad = rng.uniform(.55, 1.05, (n, 1))
+    d = unit(rng.normal(0, 1, (n, 3))); ax = unit(rng.normal(0, 1, (7, 3))*[1, .7, 1]+[0, .35, 0]); rad = rng.uniform(.55, 1.05, (n, 1))
     p = np.asarray(c) + d*rad*r*np.asarray(flat)
-    leaves(bag, p, d + [0, .25, 0], size, green(t + spread*d[:, 1] + rng.normal(0, .07, n) - (1-rad[:, 0])*.5), **k)
+    fl = ax[np.argmax(d@ax.T, 1)]; leaves(bag, p, fl*1.6 + d*.4 + [0, .15, 0], size, green(t + spread*d[:, 1] + rng.normal(0, .07, n) - (1-rad[:, 0])*.5), **k)
 
 def tuft(bag, c, h, n, r=.08, t=.55, lean=(0, 0), wide=.012):
     """풀포기: 끝이 가는 날. 뿌리는 어둡고 끝이 밝음"""

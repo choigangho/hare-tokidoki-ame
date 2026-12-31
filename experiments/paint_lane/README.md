@@ -5,14 +5,17 @@
 
 - `python3 paint.py && python3 build.py` 로 `made/` 를 만든다(numpy, scipy, shapely, opencv 필요). 1분쯤.
 - 처음 한 번 `godot --headless --path . --import`.
-- `./shot.sh 이름.png 0,2.5,0,0,0,90 1080x1080 --brush 2` : 원본 사진과 같은 시점. 카메라는 x,y,z,방위,위아래,화각.
+- `./shot.sh 이름.png 0,2.5,0,0,0,90 1080x1080` : 원본 사진과 같은 시점. 카메라는 x,y,z,방위,위아래,화각.
 - `./film.sh 폴더 192` : 걷는 영상 장면.
 
 | 파일 | 하는 일 |
 |---|---|
-| `paint.py` | 붓질 무늬, 잎 붓자국, 구름과 하늘 |
-| `kit.py`, `build.py` | 돌담, 집, 기와, 풀을 삼각형으로 |
-| `kit.py` 의 `strokes()`, `stroke.gdshader` | 표면마다 붓자국 카드를 얹음. 카드 하나는 붓을 댄 한 점의 색·빛·그림자만 써서(LIGHT_VERTEX) 그림자 경계가 붓자국이 됨. 넓은 면은 큰 붓, `FOCUS` 자리만 잔붓. `CAMS` 에서 보이는 면에만 뿌리므로 카메라 길을 바꾸면 고칠 것. `--nostroke 1` 로 끔 |
-| `paint.gdshader` | 붓자국 밑의 조용한 밑칠 |
-| `leaf.gdshader`, `glass.gdshader` | 덩어리로 빛을 받는 잎과 풀, 비침을 그린 유리 |
-| `post.gdshader` | 마지막 붓 거르개. `--raw 1` 로 끔 |
+| `paint.py` | 면 안의 긴 붓결(`streak`), 뾰족한 잎, 모난 구름과 하늘 |
+| `kit.py`, `build.py` | 모난 돌(`slabs`, `lay`), 집, 기와, 풀을 삼각형으로. `Bag.hint` 는 붓 방향, `Bag.quiet` 는 붓결 줄이기 |
+| `paint.gdshader` | 윤곽은 그대로 두고 면 안에서만 형태를 따라 길게 붓질 |
+| `ink.gdshader`, `kit.ink()` | 양끝이 뾰족하고 굵기가 변하는 선. `--noink 1` 로 끔 |
+| `light.gdshaderinc` | 면마다 끊기는 세 단계 빛, 푸른 그늘, 그림자 경계의 가는 붉은 띠 |
+| `leaf.gdshader`, `glass.gdshader` | 모난 덩어리로 빛을 받는 잎, 비침을 그린 유리 |
+| `post.gdshader` | 앞 판의 붓 거르개. 윤곽이 뭉개져 지금은 끔(`--brush 2` 로 켬) |
+
+판 기록: 첫 판은 재질에 붓 무늬, 둘째 판은 표면마다 붓자국 카드(윤곽이 뜯겨 사용자가 아니라고 함), 셋째 판이 지금 것.

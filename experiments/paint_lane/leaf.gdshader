@@ -25,15 +25,15 @@ void fragment() {
 		ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 		c *= 0.62 + 0.72 * t.r;
 	}
-	vec3 b = normalize(n + (vec3(big.r, big.g, big.b) - 0.5) * 0.45);
+	vec3 b = normalize(n + (vec3(big.r, big.g, big.b) - 0.5) * 0.12);
 	NORMAL = normalize((VIEW_MATRIX * vec4(b, 0.0)).xyz);
 	LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * vec4(n * 0.10 + (big.rgb - 0.5) * 0.1, 0.0)).xyz;
 	ALBEDO = c; ROUGHNESS = 1.0;
-	EMISSION = c * shade(b, vc.a) * vec3(0.86, 1.10, 1.02);
+	EMISSION = c * shade(b, vc.a) * vec3(0.86, 1.02, 0.92);
 }
 void light() {
 	float l = dot(NORMAL, LIGHT);
 	float a = smoothstep(0.25, 0.65, ATTENUATION);
-	float lit = mix(smoothstep(-0.12, 0.10, l) * 0.55, 1.0, smoothstep(0.38, 0.62, l)) * a;
+	float lit = mix(step(0.0, l) * 0.50, 1.0, step(0.45, l)) * a;
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * mix(vec3(0.92, 1.0, 0.62), vec3(1.05, 1.02, 0.86), lit);
 }
