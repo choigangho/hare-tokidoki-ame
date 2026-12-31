@@ -144,7 +144,13 @@ func dress(town: Control,cut: Dictionary) -> void:
 	actors = []
 	set_ = Node3D.new()
 	town.stage.add_child(set_)
+	for f in guests: town.passers.drop(f[0])
+	guests = []
 	for k: Dictionary in cut.get("cast",[]):
+		var as_: Array = GUESTS.get(k.clips[0][1],[])
+		if as_ and town.passers:      # 장마철 옷의 새 행인(Passers.gd)이 같은 길을 걷는다
+			guests.append([town.passers.place(as_[0],as_[1],as_[2],as_[3].duplicate(),Vector2.ZERO,0.),k])
+			continue
 		var node: MeshInstance3D = town.actor(k.clips[0][1],Vector3(k.path[0][1],0,k.path[0][2]),0.)
 		var brolly: Array = Brolly.make(town,k.tint,1.+k.lit*5.) if k.has("shade") else []
 		if brolly: set_.add_child(brolly[0])
@@ -159,7 +165,9 @@ func dress(town: Control,cut: Dictionary) -> void:
 		set_.add_child(l)
 	if town.passers:
 		town.passers.off = cut.has("cast")
-		town.passers.visible = not cut.has("cast")
+		if cut.has("cast"):
+			for f in town.passers.folk.duplicate():
+				if not guests.any(func(g: Array) -> bool: return g[0]==f): town.passers.drop(f)
 		if squall: town.set_meta("wind",squall)
 	if cut.has("cast"):
 		for w: Node3D in town.walkers:
@@ -248,7 +256,22 @@ func tread() -> MeshInstance3D:
 const Brolly := preload("res://pixel/Brolly.gd")
 var grips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/brolly.json"))
 
+# 옛 행인의 길을 걷는 새 행인 [몸, 머리, 옷, 든 것]
+const GUESTS := {"coat_walk":["office","ym_side",0,["brief",0]],"aunt_walk":["dress","yf_long",0,["tote",-1]],"student_walk":["student","ym_mess",0,["pack",-1]]}
+var guests: Array = []
+func stroll(town: Control,t: float) -> void:
+	for g: Array in guests:
+		var f: RefCounted = g[0]
+		var a: Array = g[1].path[0]
+		var b: Array = g[1].path[-1]
+		var way := Vector2(b[1]-a[1],b[2]-a[2])
+		f.at = Vector2(a[1],a[2])+way*((t-a[0])/(b[0]-a[0]))      # 길의 끝을 지나서도 같은 걸음으로 간다
+		f.vel = way/(b[0]-a[0])
+		f.heading = atan2(way.x,way.y)
+		f.phase = f.vel.length()*(t-a[0])/(float(town.passers.book.bodies[f.body].step)*f.size_)+f.rank
+
 func walk(town: Control,t: float) -> void:
+	stroll(town,t)
 	for a: Array in actors:
 		var k: Dictionary = a[1]
 		var p: Array = k.path
@@ -314,10 +337,6 @@ func sparks(at: Vector3) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_.add_child(node)
 
-func quiet(town: Control) -> void:
-	for shop in town.shops:
-		if "folk" in shop and shop.folk and shop.folk.hint: shop.folk.hint.hide()
-
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
@@ -342,11 +361,9 @@ func play(town: Control,args: PackedStringArray) -> void:
 			aim(town,cut,maxf(i,0)/RATE)
 			walk(town,i/RATE)
 			fall(town,i/RATE)
-			quiet(town)
 			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
 			if draw: await RenderingServer.frame_post_draw
 			else: await town.get_tree().process_frame
-			quiet(town)
 			if i>=first and (i-first)%hop==0: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])
