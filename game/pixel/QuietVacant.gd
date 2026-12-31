@@ -34,6 +34,10 @@ func spread(title: String,u0: float,u1: float,d0: float,d1: float,y: float) -> v
 
 func garden() -> void:
 	spread("wv_soil",-.02,8.15,-.30,FACE,LAND)
+	# 가정집 쪽 끝: 흙이 떠 보이지 않게 밑까지 막은 담과 낮은 윗돌
+	kit.box("kh_stone",8.0,8.17,17.9,LAND+.02,-.30,FACE+1.6)
+	kit.box("kh_stone",WIDE_V,8.17,17.9,LAND+.02,FACE,FACE+.14)
+	kit.box("mw_cope",7.96,8.21,LAND+.01,LAND+.09,-.32,FACE+1.62)
 	for i in 3: kit.box("mw_cope",1.80,3.12,18.6,LAND-.165*(i+1),-.34-.25*(i+1),-.34-.25*i)      # 길에서 오르는 세 단
 	kit.box("mw_cope",1.80,3.12,18.8,LAND+.01,-.34,-.05)
 	for k: Array in [[2.35,.45],[2.0,1.0],[1.55,1.50]]:      # 현관으로 놓인 디딤돌
