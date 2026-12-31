@@ -31,7 +31,7 @@ def shell():
     c = Canvas(64, 32, "k3", 9119); f = noise(c, .3, .3, 5); ink(c, f > .62, "s1"); ink(c, f < .3, "k2"); [c.rect(0, y, 64, .34, "k1") for y in (0, 16)]; [c.rect(x + o, y, .34, 16, "k1") for y, o in ((0, 0), (16, 11)) for x in range(0, 64, 22)]; c.save("cf_slate", .5)
     # 벽에 건 작은 그림: 접은 종이 같은 세모 산과 해
     c = Canvas(11, 12, "w1", 9127); c.rect(1, 1, 9, 10, PAPER); y, x = grid(c); ink(c, (np.abs(x - 4.6) < (y - 4) * .62) & (y < 9.4) & (y > 4), "b2"); ink(c, (np.abs(x - 7) < (y - 6) * .6) & (y < 9.4) & (y > 6), "r2"); c.ring(7.6, 3.6, .9, "o4", "o4"); c.save("cf_art", .2)
-    c = Canvas(28, 10, None, 9128); [c.text("三角窓", 14, 4.7 + e, 8.4, "k1", None, "min", bold=1) for e in (0, .34, .68)]; c.save("cf_brush", .2)
+    c = Canvas(28, 10, None, 9128); [c.text("三角窓", 14, 4.5 + e, 8.2, "k1", None, "min", bold=2) for e in (0, .34, .68, 1.)]; c.save("cf_brush", .2)
     c = Canvas(32, 8, "w4", 9113); c.rect(0, 0, 32, 1, "o4"); c.rect(0, 1, 32, .5, "o5"); c.rect(0, 5, 32, 3, "w2"); c.specks(0, 0, 32, 8, 20); c.save("cf_brass", .5)
     c = Canvas(16, 16, "k2", 9114); c.specks(0, 0, 16, 16, 30, 1); c.save("cf_iron", .5)
     # 세모 등 간판: 젖빛 유리에 커피잔
