@@ -11,7 +11,7 @@ const WAYS := [
 	["목욕탕 앞마당", true, [-74.,-71.],[-74.,-69.2],[-72.5,-69.2],[-71.2,-69.3],[-70.4,-70.]],
 	["목욕탕 현관과 마루", true, [-72.3,-70.6],[-72.3,-69.2],[-72.3,-67.2],[-72.2,-66.5],[-70.9,-65.3],[-69.8,-64.2]],
 	["불 때는 마당", true, [-87.,-71.6],[-87.,-70.],[-87.,-67.2],[-87.2,-66.2],[-87.45,-65.2],[-87.5,-64.2],[-87.4,-62.4]],
-	["두부 가게 앞마당", true, [-68.5,-70.6],[-67.6,-68.7],[-66.2,-68.7],[-64.2,-68.35],[-63.,-68.1]],
+	["두부 가게 앞마당", true, [-68.4,-70.5],[-67.2,-70.4],[-66.5,-70.],[-65.9,-69.4],[-65.2,-69.1],[-64.4,-69.06],[-63.8,-68.94],[-63.,-68.1]],
 	["두부 가게 동쪽 디딤돌", true, [-62.,-69.2],[-62.1,-68.3],[-62.3,-67.75]],
 	["돌담 속으로", false, [-84.,-71.8],[-84.,-74.]],
 	["난간 너머로", false, [-81.,-71.5],[-81.,-68.5]],
@@ -34,8 +34,10 @@ func key(down: bool) -> void:
 # 못 가고 멈추면 false. 한 장에 30 cm 넘게 오르거나 60 cm 넘게 꺼지면 적는다
 func go(town: Control,to: Vector2,said: Array) -> bool:
 	var stuck := 0
+	var left := 60+roundi((to-Vector2(town.eye.position.x,town.eye.position.z)).length()*110.)      # 벽을 비비며 끝없이 맴도는 것도 멈춘 것으로 센다
 	key(true)
-	while stuck<40:
+	while stuck<40 and left>0:
+		left -= 1
 		var d := to-Vector2(town.eye.position.x,town.eye.position.z)
 		if d.length()<.12: break
 		town.turn = Vector2(atan2(-d.x,-d.y),0.)
@@ -45,7 +47,7 @@ func go(town: Control,to: Vector2,said: Array) -> bool:
 		if absf(now.y-was.y)>.30: said.append("턱 %.2f m (%.2f, %.2f)"%[now.y-was.y,now.x,now.z])
 		stuck = stuck+1 if Vector2(now.x-was.x,now.z-was.z).length()<.006 else 0
 	key(false)
-	return stuck<40
+	return stuck<40 and left>0
 
 func _init() -> void:
 	var t0 := Time.get_ticks_msec()
