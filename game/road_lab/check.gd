@@ -604,6 +604,33 @@ func run() -> void:
 			fails += 1
 			print("F355 RECESS BLOCK ",direction)
 		door355.reverse()
+	# Follow each narrow sidewalk across the reversed joint, then
+	# cross at the garage aprons and at the full-height kerbs.
+	var avenue_paths := [PackedVector3Array(),PackedVector3Array()]
+	var transverse := [322.0,326.0,332.0,338.0,346.0,350.0,354.0]
+	var target73 := 0
+	for key in ["road73","road73:rail"]:
+		var avenue: Dictionary = by_id[key]
+		var rear: bool = key == "road73:rail"
+		var route := range(avenue.rows.size()-2,0,-1) if rear else range(1,avenue.rows.size())
+		for i in route:
+			for flank in 2:
+				var t := .049 if flank == 0 else .88
+				avenue_paths[flank].append(tread_point(avenue,i,1.0-t if rear else t))
+			if target73 < transverse.size() and avenue.rows[i][0] >= transverse[target73]:
+				var cross73 := PackedVector3Array()
+				for t in [.049,.29,.65,.88]:
+					cross73.append(tread_point(avenue,i,1.0-t if rear else t))
+				avenue_paths.append(cross73)
+				target73 += 1
+	assert(avenue_paths.size() == 9)
+	for route73 in avenue_paths:
+		for direction in 2:
+			turns += 1
+			if not walk_path(route73):
+				fails += 1
+				print("RAIL AVENUE BLOCK ",route73[0]," ",direction)
+			route73.reverse()
 	# F353 to F338. Start inside the south paving, cross both drain
 	# covers and climb both lips, including the short eastern tread.
 	for side in [.18,.50,.82]:
@@ -2133,10 +2160,10 @@ func run() -> void:
 					for j in range(rows.size()-1,0,-1):
 						if j == rows.size()-1 and not straight.is_empty():
 							continue
-						straight.append(across(rows[j],1.0-side))
+						straight.append(tread_point(by_id[corridor[index]],j,1.0-side))
 				else:
-					for row in rows.slice(1):
-						straight.append(across(row,side))
+					for j in range(1,rows.size()):
+						straight.append(tread_point(by_id[corridor[index]],j,side))
 			for direction in 2:
 				turns += 1
 				if not walk_path(straight):

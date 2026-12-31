@@ -696,6 +696,8 @@ class Graph:
         cross339.fit(self.edges,nodes)
         import pot255
         pot255.fit(self.edges,nodes)
+        import avenue73
+        avenue73.fit(by)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

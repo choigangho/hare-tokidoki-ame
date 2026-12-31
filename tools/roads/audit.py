@@ -59,6 +59,82 @@ def nose_rows(edge):
     return r
 
 
+def view_rays(camera,xy):
+    camera=np.asarray(camera)
+    a,b,c=np.radians(camera[3:])
+    right=np.array([np.cos(a),-np.sin(a),0])
+    forward=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
+    up=np.cross(right,forward)
+    x,y=(np.atleast_2d(xy).T-320)/320
+    d=forward+np.outer(x*np.cos(c)+y*np.sin(c),right)+np.outer(x*np.sin(c)-y*np.cos(c),up)
+    return camera[:3],d/np.linalg.norm(d,axis=1)[:,None]
+
+
+def avenue73_banks(by):
+    names=['grass','drain','north_back','north_top','north','south','south_top','threshold']
+    points={k:[] for k in names}
+    for name in ['road73','road73:rail']:
+        e=by[name]
+        indices=range(1,len(e['rows'])) if name=='road73' else range(len(e['rows'])-2,0,-1)
+        for i in indices:
+            r=e['rows'][i]
+            a,b=np.array(r[3:7]).reshape(2,2)
+            xx=np.r_[0,e['bank_cuts'][i],1]
+            z=[e['side_heights'][i][0],*e['bank_levels'][i],e['side_heights'][i][1]]
+            p=np.c_[a+xx[:,None]*(b-a),z]
+            if name=='road73:rail':p=p[::-1]
+            for k,v in zip(names,p,strict=True):points[k].append(v)
+    return {k:np.array(v) for k,v in points.items()}
+
+
+def check_avenue73(by,campus):
+    import csv
+    from avenue73 import local,FRAME
+    lines=avenue73_banks(by)
+    check_banks('avenue73_banks.csv','avenue73',lines,campus,773,2)
+    west,east=by['road73'],by['road73:rail']
+    assert west['side_heights'][-1]==east['side_heights'][-1][::-1]
+    assert west['bank_levels'][-1]==east['bank_levels'][-1][::-1]
+    assert np.allclose(west['bank_cuts'][-1],1-np.array(east['bank_cuts'][-1][::-1]))
+    for e in west,east:
+        assert np.all(np.diff(e['bank_cuts'][1:],axis=1)>0)
+        assert np.allclose(e['side_heights'][1],e['rows'][1][2])
+        assert np.allclose(e['bank_levels'][1],e['rows'][1][2])
+    width=local(lines['north'])[:,1]-local(lines['south'])[:,1]
+    assert 8.6<min(width)<8.85 and 9.1<max(width)<9.3
+    for k in ['north','south']:
+        dh=lines[k+'_top'][:,2]-lines[k][:,2]
+        assert min(dh)>=0 and max(dh)<.24
+    # Check the lowered aprons at the shutter, parking cut and garage.
+    dh=lines['south_top'][:,2]-lines['south'][:,2]
+    s=local(lines['south'])[:,0]
+    assert np.array_equal(np.interp([11.,16.,20.,32.,37.,44.,47.],s,dh)<.06,
+                          [False,True,False,True,False,True,False])
+    # Recover metric estimates from the two picked y values independently of the kerb.
+    path=np.array(west['rows'][1:]+east['rows'][-2:0:-1])
+    stations=local(path)[:,0]
+    assert min(np.diff(stations))>0
+    with Path(__file__).with_name('avenue73_relief.csv').open(encoding='utf8') as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==57
+    for obs in rows:
+        x,t,b=[int(obs[k]) for k in ('x_px','top_y_px','bottom_y_px')]
+        assert 0<=x<640 and 0<t<b<640
+        eye,(u,v)=view_rays(campus['avenue73',obs['view']],[[x,t],[x,b]])
+        h=np.interp(local(eye)[0],stations,path[:,2])
+        for _ in range(9):
+            foot=eye+v*((h-eye[2])/v[2])
+            along,offset=local(foot)
+            h=np.interp(along,stations,path[:,2])
+        # Intersect the upper sight line with a vertical plane tangent to the rail.
+        depth=(offset-local(eye)[1])/(u[:2]@FRAME[1])
+        rise=eye[2]+u[2]*depth-foot[2]
+        assert depth>0 and abs(h-foot[2])<1e-5
+        assert (offset>0)==(obs['side']=='north')
+        assert np.allclose([along,offset,rise],
+            [float(obs[k]) for k in ('along_m','offset_m','estimated_rise_m')],atol=.00055,rtol=0)
+
+
 def check_locked_alley(by,campus):
     """Reproduce photo discrepancies without fitting or moving the protected road."""
     import csv
@@ -85,14 +161,7 @@ def check_locked_alley(by,campus):
         return data
 
     def sight(view,xy,region='locked1'):
-        camera=np.array(campus[region,view])
-        a,b,c=np.radians(camera[3:])
-        right=np.array([np.cos(a),-np.sin(a),0])
-        forward=np.array([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b),np.sin(b)])
-        up=np.cross(right,forward)
-        x,y=(np.atleast_2d(xy).T-320)/320
-        d=forward+np.outer(x*np.cos(c)+y*np.sin(c),right)+np.outer(x*np.sin(c)-y*np.cos(c),up)
-        return camera[:3],d/np.linalg.norm(d,axis=1)[:,None]
+        return view_rays(campus[region,view],xy)
 
     def check(row,**values):
         for key,value in values.items():
@@ -2864,6 +2933,7 @@ def check_photo_steps(by,houses):
         campus={(row['region'],row['view']):[float(row[k]) for k in
                 ('x','y','z','bearing','pitch','roll')] for row in csv.DictReader(f)}
     check_locked_alley(by,campus)
+    check_avenue73(by,campus)
     check_school_banks(by,campus)
     check_banks('park_entry.csv','park5',park_entry(by),campus,148,5)
     check_banks('park_banks.csv','park4',park_banks(by),campus,155,4)
