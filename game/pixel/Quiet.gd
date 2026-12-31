@@ -286,6 +286,7 @@ func green() -> void:
 		var z: float = midway.along(line,x)+(-.30-dice.randf()*.12 if above else .05+dice.randf()*.10)
 		grass[int(dice.randf()<.35)].append(up_card("qt_grass0",Vector3(x,y,z),dice.randf()*3.,dice.randf_range(.5,1.05)))
 	var moss := [[],[]]
+	var calm := [[],[]]
 	for i in 420:
 		var spot := sin(i*.37)*20.-90.
 		var x := spot+dice.randfn()*.7
@@ -293,8 +294,12 @@ func green() -> void:
 		if line.is_empty(): continue
 		var under := i%3==0
 		var y: float = midway.road(x)+.02+dice.randf()*.08 if under else midway.along(line,x,2)-.02-dice.randf()*.04
-		moss[i%2].append(Transform3D(Basis(Vector3.RIGHT,-.35)*dice.randf_range(.6,1.25),Vector3(x,y,midway.along(line,x)+.075+dice.randf()*.02)))
-	for k in 2: scatter("qt_moss%d"%k,moss[k])
+		var tuft := Transform3D(Basis(Vector3.RIGHT,-.35)*dice.randf_range(.6,1.25),Vector3(x,y,midway.along(line,x)+.075+dice.randf()*.02))
+		if x>-93.2: moss[i%2].append(tuft)
+		else: calm[i%2].append(tuft)      # 가정집 서쪽의 두 집 앞. 눈높이라 점을 흩지 않은 이끼를 쓴다
+	for k in 2:
+		scatter("qt_moss%d"%k,moss[k])
+		scatter("wv_moss%d"%k,calm[k])
 	# 두부 가게 건너편으로 이은 담도 같은 손으로. 두 담의 이음매는 늘어진 담쟁이가 덮는다
 	ivy = [[],[],[]]
 	for g: Array in [[-67.75,.75,2.1],[-65.2,1.0,1.0],[-62.0,.9,.6]]: vine(g,ivy)

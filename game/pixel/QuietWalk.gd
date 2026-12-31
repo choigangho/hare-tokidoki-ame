@@ -11,6 +11,8 @@ const Tofu := preload("res://pixel/QuietTofu.gd")
 const Clinic := preload("res://pixel/QuietClinic.gd")
 const Koshi := preload("res://pixel/QuietKoshi.gd")
 const Corner := preload("res://pixel/QuietCorner.gd")
+const Vacant := preload("res://pixel/QuietVacant.gd")
+const Boat := preload("res://pixel/QuietBoat.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -56,7 +58,8 @@ func floor_(x: float,z: float) -> float:
 	var inn := clinic_(x,z)
 	if not is_nan(inn): return inn
 	if z>-60.76: return koshi_(x,z)
-	if x<-92. or x>midway.E: return NAN
+	if x<-92.: return west_(x,z)
+	if x>midway.E: return NAN
 	var road: float = midway.road(x)
 	var hill: float = midway.hill(x)
 	var sea: float = midway.sea(x)
@@ -167,3 +170,13 @@ func solid(node: MeshInstance3D,base: PackedFloat32Array,hit: PackedByteArray) -
 			var k := clampi(ceili(long/.11),1,120)
 			for b in k+1:
 				for c in k+1-b: mark(p+(q-p)*(float(b)/k)+(r-p)*(float(c)/k),base,hit)
+
+# 가정집 서쪽: 빈집의 마당, 두 집 사이의 돌계단, 배 목수의 일터
+func west_(x: float,z: float) -> float:
+	if z>midway.hill(x)+.26: return NAN
+	var v := Vacant.local(x,z)
+	if v.x>.0 and v.x<8.4 and v.y>-1.4 and v.y<7.: return Vacant.land_(v.x,v.y)
+	if x>-102.12 and x<-100.62: return Boat.climb(z) if x>-102.02 and x<-100.72 and z>-77.6 else -INF if z>-77.8 and not (z<-74.36 and z>-75.4 and x<-101.9) else Boat.YARD-.06 if z>-77.8 else NAN
+	var b := Boat.local(x,z)
+	if b.x>-.2 and b.x<10.1 and b.y>-.5 and b.y<9.: return Boat.deck_(b.x,b.y)
+	return NAN
