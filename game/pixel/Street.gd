@@ -132,6 +132,12 @@ func _ready() -> void:
 	if gloomy: soak()
 	load("res://pixel/Plaza.gd").new().build(self)      # 어귀 바깥의 쉼터와 동상
 	pack()
+	for a: String in OS.get_cmdline_user_args():      # 새 돌담을 거리에 세워 견준다: --stone=x,z,도
+		if a.begins_with("--stone="):
+			var w := a.get_slice("=",1).split_floats(",")
+			var wall: Node3D = load("res://pixel/stone/Stone.gd").stand("st_wall",stage)
+			wall.position = Vector3(w[0],0,w[1])
+			wall.rotation.y = deg_to_rad(w[2])
 	if "--clear" in OS.get_cmdline_user_args():      # 하늘에서 내려다보는 그림
 		for mat: ShaderMaterial in skins.values()+threads+extra:
 			mat.set_shader_parameter("reach",1300.)
