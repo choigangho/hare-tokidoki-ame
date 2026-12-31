@@ -29,9 +29,6 @@ var chef: MeshInstance3D
 var slips: Array[Node3D] = []
 var front_: Node3D
 var big_lamp: Node3D
-var welcome: MeshInstance3D
-var order: MeshInstance3D
-var aye: MeshInstance3D
 var folk: RefCounted      # 사람들의 반응과 말(Folk.gd)
 
 var up_: Node3D           # 2층
@@ -439,9 +436,6 @@ func kitchen() -> void:
 	bench()
 	racks()
 	chef = person("chef_toss",Vector3(-2.1,.0,-1.2),0.,0.)
-	welcome = voice("welcome",Vector3(-1.05,1.62,-3.4))
-	order = voice("order",Vector3(-1.05,1.62,-3.4))
-	aye = voice("aye",Vector3(-1.12,1.60,-1.5))
 	greeter = person("mate_note",Vector3(-1.74,0,-3.5),PI*.5,0.)
 	box("rm_fridge","rm_ticket_side",Vector3(-2.68,0,BACK+.34),.6,0.,.0)
 	# 주문표를 거는 줄과 양 끝의 받침
@@ -962,7 +956,7 @@ func bay() -> void:
 
 # ---- 움직임
 func live(_delta: float,_at: Vector3) -> void:
-	if folk==null and cast_ready() and not "--reel" in OS.get_cmdline_user_args():      # 홍보 컷에서는 말풍선도, 나를 돌아보는 일도 없이 먹던 대로
+	if folk==null and cast_ready() and town.voices().allowed():      # 홍보 컷에서는(--say 가 없으면) 말풍선도, 나를 돌아보는 일도 없이 먹던 대로
 		gather()
 	if folk:
 		folk.tick(_delta,to_local(_at),spread>.6 and to_local(_at).z<.3 and to_local(_at).y<2.7)
@@ -1006,10 +1000,10 @@ func orders() -> void:
 	else:
 		town.play(greeter,"mate_wipe")
 	# 점원이 밀어 보내며 주문을 부르고, 주방장이 떼어 보며 받는다. 손님을 맞는 동안에는 부르지 않는다.
-	utter(welcome,since-.3 if said>=0. else -1.,2.)
-	utter(order,t-3.1 if not met and (said<0. or since>3.2) else -1.,2.)
+	shout("어서 오세요.",greeter,1.45,"mate",since-.3 if said>=0. else -1.)
+	shout("쇼유 하나요.",greeter,1.45,"mate",t-3.1 if not met and (said<0. or since>3.2) else -1.)
 	var cook := t-6.2
-	utter(aye,cook-1.2 if not met else -1.,1.3)
+	shout("네, 쇼유 하나.",chef,1.57,"chef",cook-1.2 if not met else -1.)
 	var busy := cook>-.3 and cook<2.45
 	town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
 	chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)

@@ -158,6 +158,10 @@ func _ready() -> void:
 		parade = true
 		await load("res://pixel/Reel.gd").new().play(self,args)
 		OS.kill(OS.get_process_id())
+	elif "--talk" in args:      # 말풍선만 보는 짧은 컷
+		parade = true
+		await load("res://pixel/Talk.gd").new().play(self,args)
+		OS.kill(OS.get_process_id())
 	elif "--shots" in args or "--film" in args:
 		parade = true
 		record(args)
@@ -703,7 +707,7 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 
 # 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
 # 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
-var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel")
+var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel") or OS.get_cmdline_user_args().has("--talk")
 var brought := {}
 var fetching := {}      # 동작 이름과 읽는 일의 번호
 var parcel := {}        # 뒤쪽 실이 두고 간 그림
@@ -922,6 +926,16 @@ func _process(delta: float) -> void:
 		shop.tick(delta,eye.position)
 	rest()
 	refresh()
+	if speech: speech.tick(delta,clock)
+
+# 말풍선(Speech.gd)은 거리에 하나만 두고 가게와 행인이 함께 쓴다
+var speech: Node3D
+func voices() -> Node3D:
+	if not speech:
+		speech = load("res://pixel/Speech.gd").new()
+		speech.eye = eye
+		street.add_child(speech)
+	return speech
 
 # 가게 안에 들어와 있으면, 벽 너머라 보일 수 없는 다른 가게의 방은 그리지 않는다(같은 줄의 모든 가게와, 건너편에서 아홉 걸음 넘게 비낀 가게).
 var host: Node3D = null      # 지금 들어와 있는 가게

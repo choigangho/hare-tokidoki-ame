@@ -1,0 +1,12 @@
+{
+"default":{"cut":1,"weave":0,"paper":"f6f0e6","line":"17101a","edge":"6b1a1f","ink":"17101a","warm":"a8201c"},
+"suit":{"cut":2,"weave":5,"paper":"d6dcc2","line":"1c2636","edge":"33456b","ink":"1c2636","warm":"a8382c"},
+"girl":{"cut":7,"weave":3,"paper":"8a3529","line":"32110f","edge":"5c211d","ink":"fbeacb","warm":"ffc860"},
+"grandpa":{"cut":5,"weave":1,"paper":"5b412c","line":"1a100b","edge":"2e1e14","ink":"f3dfb2","warm":"ffb950"},
+"worker":{"cut":0,"weave":4,"paper":"c08f2e","line":"1b1612","edge":"5d4417","ink":"1b1612","warm":"8c2a12","font":"PretendardJP-Medium","size":20},
+"mate":{"cut":3,"weave":6,"paper":"96302a","line":"2a0c0d","edge":"541716","ink":"fbecd0","warm":"ffc66a"},
+"chef":{"cut":8,"weave":9,"paper":"f3ecda","line":"17141a","edge":"27406b","ink":"17141a","warm":"b02a20"},
+"wokker":{"cut":6,"weave":7,"paper":"2b2729","line":"0d0a0b","edge":"c4531d","ink":"ffd29a","warm":"ff7a2a"},
+"student":{"cut":4,"weave":2,"paper":"eef0e8","line":"223049","edge":"3a6a7c","ink":"24397a","warm":"c04038","font":"NanumPenScript-Regular","size":30},
+"aunt":{"cut":0,"weave":8,"paper":"6b4356","line":"24111c","edge":"3d2233","ink":"f6e2dc","warm":"ffb48c","round":13}
+}

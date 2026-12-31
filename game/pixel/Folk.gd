@@ -23,10 +23,11 @@ class One:
 	var gaze := Vector3.INF   # 나 말고 다른 사람을 볼 때 그 자리
 	var until := -1.          # 이때까지 나를 본다
 	var saying := -1.         # 말하기 시작한 때
-	var stop_ := -1.          # 말이 끝나는 때
+	var stop_ := -1.          # 말이 끝나는 때(글자가 다 나온 때)
+	var shut := -1.           # 말풍선이 닫히는 때
 	var seen := -99.          # 마지막으로 힐끗 본 때
 	var stood := 0.           # 내가 곁에 머문 시간
-	var queue: Array = []     # [그림 이름, 글자 수, 시작할 때]
+	var queue: Array = []     # 이어서 할 말
 var shop: Node3D
 var town: Control
 var all: Dictionary = {}
@@ -34,7 +35,6 @@ var chats: Array = []
 var chat := -1
 var step := 0
 var pause := 9.               # 다음 이야기까지
-var said: Dictionary = {}     # 떠 있는 말: 마디 → [시작, 머묾, 사람]
 var held := false
 var aimed: One
 var hint: Label
@@ -62,60 +62,21 @@ func add(name: String,node: MeshInstance3D,ways: Array,rest: Array,more := {}) -
 	all[name] = one
 	return one
 
-# ---- 말
-func bubble(line: String,one: One,now: float,near_: bool) -> float:
-	for node: MeshInstance3D in said.keys():
-		if said[node][2]==one:
-			drop(node)
-	var letters: float = town.note("say")[line][2]
-	var stay := .9+letters*.13
-	var at := place(one)
-	var node: MeshInstance3D = shop.voice(line,at)
-	var quad: QuadMesh = node.mesh
-	# 가까울수록 작게 띄우고, 화면 밖으로 잘리지 않게 옆으로 민다
-	var seen: Vector3 = town.eye.global_transform.affine_inverse()*node.global_position
-	var far := maxf(-seen.z,.5)
-	quad.size *= clampf(far/3.,.36,1.)
-	var shift := quad.size.x*(.22 if near_ else .5)-.03
-	quad.center_offset = Vector3(shift,quad.size.y*.5,0)
-	node.sorting_offset = 2.
-	said[node] = [now,stay,one,shift]
-	hold(node)
-	one.saying = now
-	one.stop_ = now+stay-.5
-	return stay+.25
-
-# 떠 있는 동안 고개를 돌리거나 다가서도 끝이 화면 밖으로 잘리지 않게 붙잡는다
-func hold(node: MeshInstance3D) -> void:
-	var quad: QuadMesh = node.mesh
-	var p: Vector3 = town.eye.global_transform.affine_inverse()*node.global_position
-	var flat := Vector2(p.x,p.z)
-	if p.z>-.3:
-		return
-	var k: float = tan(deg_to_rad(town.eye.fov*.5))*town.size.x/town.size.y*.95
-	var r := Vector2(-flat.y,flat.x)/flat.length()      # 말풍선이 누운 쪽. 화면 가장자리에서는 끝이 내게 더 가깝다
-	var w := quad.size.x*.5
-	var shift: float = said[node][3]
-	if r.x+r.y*k>.05:
-		shift = minf(shift,(-p.z*k-p.x)/(r.x+r.y*k)-w)
-	if r.x-r.y*k>.05:
-		shift = maxf(shift,(p.z*k-p.x)/(r.x-r.y*k)+w)
-	quad.center_offset.x = shift
+# ---- 말. 말풍선은 거리에 하나뿐인 Speech.gd 가 띄운다
+func bubble(words: String,one: One,now: float) -> float:
+	var b: RefCounted = town.voices().say(words,one.node,{"mouth":Vector3(0,one.tall-.21,0),"head":.21,"look":one.name},now)
+	one.saying = now+.2
+	one.stop_ = now+b.talk
+	one.shut = now+b.stay
+	return b.stay+.15
 
 func place(one: One) -> Vector3: return shop.to_local(one.node.global_position)+Vector3(0,one.tall,0)
-
-func drop(node: MeshInstance3D) -> void:
-	said.erase(node)
-	town.boards.erase(node)
-	node.queue_free()
 
 func speak(one: One,now: float) -> void:
 	var i := mini(one.next,one.lines.size()-1)
 	one.next = (one.next+1)%one.lines.size()
 	one.queue.clear()
-	var parts: PackedStringArray = one.lines[i].split("|")
-	for j in parts.size():
-		one.queue.append("t_%s_%d_%d"%[one.name,i,j])
+	one.queue.append_array(Array(one.lines[i].split("|")))
 	one.until = now+60.
 	busy_until = now+60.
 	hush(one)
@@ -137,13 +98,6 @@ func side_to(one: One,to: Vector3) -> float:
 # ---- 늘 하는 일. at 은 가게 기준의 내 눈
 func tick(delta: float,at: Vector3,inside: bool) -> void:
 	var now: float = town.clock
-	for node: MeshInstance3D in said.keys():
-		var t: float = now-said[node][0]
-		if t>said[node][1]+.5 or t<0.:
-			drop(node)
-		else:
-			hold(node)
-			shop.utter(node,t,said[node][1])
 	notice(delta,at,inside,now)
 	aim(at,inside,now)
 	gossip(delta,at,inside,now)
@@ -190,7 +144,7 @@ func aim(at: Vector3,inside: bool,now: float) -> void:
 		if town.filming:
 			key(false)
 	var press := Input.is_physical_key_pressed(KEY_E)
-	if press and not held and aimed and not aimed.queue and now>aimed.stop_+.2:
+	if press and not held and aimed and not aimed.queue and now>aimed.shut:
 		speak(aimed,now)
 	held = press
 	if not hint:
@@ -208,7 +162,7 @@ func aim(at: Vector3,inside: bool,now: float) -> void:
 		hint.modulate.a = 0.
 		town.add_child(hint)
 	hint.add_theme_font_size_override("font_size",int(town.size.y*.036))
-	var show := aimed!=null and not aimed.queue and now>aimed.stop_+.5
+	var show := aimed!=null and not aimed.queue and now>aimed.shut
 	hint.modulate.a = move_toward(hint.modulate.a,.9 if show else 0.,1./12.)
 
 # 손님끼리 주고받는 말. 내가 아무와도 말하지 않을 때만 이어진다
@@ -236,13 +190,13 @@ func gossip(delta: float,_at: Vector3,inside: bool,now: float) -> void:
 		one.gaze = shop.to_local(other.node.global_position)
 		one.side = side_to(one,one.gaze)
 		one.until = now+2.4
-	pause = bubble("c_%d_%d"%[chat,step],one,now,false)+.35
+	pause = bubble(row[step][1],one,now)+.35
 	step += 1
 
 func act(one: One,delta: float,at: Vector3,now: float) -> void:
 	# 쌓인 말을 차례로. 돌아보는 사람은 다 돌아본 다음에 입을 연다
-	if one.queue and now>one.stop_+.55 and (not one.ways or one.turn>=1.):
-		var wait := bubble(one.queue.pop_front(),one,now,true)
+	if one.queue and now>one.shut+.05 and (not one.ways or one.turn>=1.):
+		var wait := bubble(one.queue.pop_front(),one,now)
 		if not one.queue:
 			one.until = now+wait+.6
 			busy_until = now+wait+1.5
@@ -269,6 +223,7 @@ func act(one: One,delta: float,at: Vector3,now: float) -> void:
 			town.get_meta("ears").ring(shop,one.bowl.position,"bowl",-3.)
 		one.bowl.visible = down
 	if one.turn<=0.:
+		one.node.remove_meta("face")
 		if was>0.:
 			one.gaze = Vector3.INF
 			var c: Array = town.people.clips[one.base]
@@ -279,13 +234,15 @@ func act(one: One,delta: float,at: Vector3,now: float) -> void:
 	var title: String = one.ways[0] if one.side>0. or one.ways.size()<2 else one.ways[1]
 	var k := int(one.turn*5.99)
 	if one.turn>=1.:
-		if now<one.stop_ and now>=one.saying+.2:
+		if now<one.stop_ and now>=one.saying:
 			k = 6+int((now-one.saying)*FPS)%8
 		else:
 			k = 15 if fposmod(now+one.home,3.1)<.13 else 14
 	var fps: float = town.people.clips[title][2]
 	town.play(one.node,title,(k+.5)/fps)
 	var ease_ := smoothstep(0.,1.,one.turn)
+	var seen: Vector3 = (shop.to_global(one.gaze) if one.gaze!=Vector3.INF else town.eye.global_position)-one.node.global_position
+	one.node.set_meta("face",lerp_angle(one.home+shop.global_rotation.y,atan2(seen.x,seen.z),ease_))      # 말풍선이 기우는 쪽
 	var goal := one.home+one.side*one.toward
 	if one.swing<0.:      # 서 있는 사람은 내 쪽으로 몸을 돌린다
 		var way := at-shop.to_local(one.node.global_position)

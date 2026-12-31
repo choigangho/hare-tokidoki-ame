@@ -138,10 +138,4 @@ CLIPS["mt_aunt_meet"] = ("aunt", functools.partial(meet, people.sit_talk, .7, 1,
 CLIPS["mt_mate_meet"] = ("mate", functools.partial(meet, people.note, 0., 1, .0, .0), 16, 10, 16)
 
 
-def words():
-    """shops/ramen_talk.json 의 대사를 한 줄씩 그린다. 이름은 t_사람_번째_토막, c_이야기_번째"""
-    book = json.loads((ROOT / "game/pixel/shops/ramen_talk.json").read_text()); rows = [(f"t_{who}_{i}_{j}", part) for who, all_ in book["talk"].items() for i, line in enumerate(all_) for j, part in enumerate(line.split("|"))]
-    lines(rows + [(f"c_{i}_{j}", k[1]) for i, chat in enumerate(book["chats"]) for j, k in enumerate(chat)], True)
-
-
-def draw(): wall(); metal(); wares(); words()
+def draw(): wall(); metal(); wares()
