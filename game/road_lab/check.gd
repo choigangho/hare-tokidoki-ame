@@ -2324,6 +2324,24 @@ func run() -> void:
 					fails += 1
 					print("EDGE BLOCK ",corridor[0]," ",side," ",direction)
 				straight.reverse()
+	# N009. From the front walk around both margins of the drain
+	# junction and take each arm before turning back.
+	for side009 in [.19,.48,.81]:
+		for leg009 in ["LN106","LN139:toe"]:
+			var path009 := PackedVector3Array()
+			var walk009: Dictionary = by_id["LN065:west"]
+			var fork009: Dictionary = by_id[leg009]
+			for j009 in range(walk009.rows.size()-2,0,-1):
+				path009.append(tread_point(walk009,j009,side009))
+			path009.append(lab.point(fork009.rows[0]))
+			for j009 in range(1,fork009.rows.size()-1):
+				path009.append(tread_point(fork009,j009,side009))
+			for dir009 in 2:
+				turns += 1
+				if not walk_path(path009):
+					fails += 1
+					print("ROW 009 BLOCK ",leg009," ",side009," ",dir009)
+				path009.reverse()
 	# N022. Cross the red cover from either side of the two short
 	# lips. Include the drain-side curve in both walking directions.
 	for edge022 in ["LN106:rise","N022:return"]:

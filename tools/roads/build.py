@@ -712,6 +712,8 @@ class Graph:
         court330.fit(by,houses)
         import turn022
         turn022.fit(by,nodes)
+        import path009
+        path009.fit(by,nodes)
         import pass012
         pass012.fit(by,houses)
         import lobby316
