@@ -15,7 +15,7 @@ if __name__ == "__main__":
         c, a = LIST[i][:2]; f = round((t - START[i] + a) * 30); j = min(have[c], key=lambda v: abs(v - f)); far[c] = max(far.get(c, 0), abs(j - f)); return Image.open(f"{d}/{have[c][j]}").convert("RGB")
     for n in range(int(LONG * 15 + 1e-6)):
         t = n / 15; i = max(j for j in range(len(LIST)) if START[j] <= t + 1e-6); im = shot(i, t); o = LIST[i][3]
-        if i and t - START[i] < o: u = (t - START[i]) / o; im = Image.blend(shot(i - 1, t), im, u * u * (3 - 2 * u))
+        if i and o and t - START[i] < o: u = (t - START[i]) / o; im = Image.blend(shot(i - 1, t), im, u * u * (3 - 2 * u))
         if LONG - t < .3: im = Image.blend(im, shot(0, 0.), min(1., (.3 - LONG + t) / .22))      # 처음 장과 가장자리 밝기까지 맞춰 되돌아간다
         q.stdin.write(im.resize((960, 540), Image.NEAREST).tobytes())
     q.stdin.close(); print("ffmpeg", q.wait(), "%.2f초" % LONG, "어긋난 장", {c: v for c, v in far.items() if v > 1})

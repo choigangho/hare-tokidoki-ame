@@ -53,7 +53,7 @@ def pack(src, cut, out):
 def chain():
     """겹치는 만큼 풀며 넘기는 식"""
     names = list(LONG); at = LONG[names[0]]; out = []; last = "0:v"
-    for i, c in enumerate(names[1:], 1): at -= LAP[c]; out.append(f"[{last}][{i}:v]xfade=transition=fade:duration={LAP[c] / 30:.5f}:offset={at / 30:.5f}[x{i}]"); last = f"x{i}"; at += LONG[c]
+    for i, c in enumerate(names[1:], 1): at -= LAP[c]; out.append(f"[{last}][{i}:v]xfade=transition=fade:duration={LAP[c] / 30:.5f}:offset={at / 30:.5f}[x{i}]" if LAP[c] else f"[{last}][{i}:v]concat=n=2:v=1,settb=1/30,setpts=N[x{i}]"); last = f"x{i}"; at += LONG[c]
     return ";".join(out) + f";[{last}]null[y];[0:v]trim=end_frame=1,loop=loop=20:size=1,setpts=N/30/TB[z];[y][z]xfade=transition=fade:duration=0.22:offset={at / 30 - .3:.5f}[v]"      # 끝은 첫 장으로 되돌아간다
 
 
