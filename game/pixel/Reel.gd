@@ -85,6 +85,10 @@ func dress(town: Control,cut: Dictionary) -> void:
 		l.omni_range = k[3]
 		l.light_volumetric_fog_energy = .8
 		set_.add_child(l)
+	if town.passers:
+		town.passers.off = cut.has("cast")
+		town.passers.visible = not cut.has("cast")
+		if squall: town.set_meta("wind",squall)
 	if cut.has("cast"):
 		for w: Node3D in town.walkers:
 			w.set_meta("lane",80.)
