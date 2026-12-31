@@ -53,7 +53,8 @@ func build(town: Control) -> void:
 	for mat: Material in town.skins.values()+town.extra:
 		if mat is ShaderMaterial and mat.shader.resource_path.get_file() in ["dot.gdshader","wet.gdshader"] and mat.get_shader_parameter("reach")==null: mat.set_shader_parameter("reach",REACH)
 		if mat is ShaderMaterial and mat.shader.resource_path.get_file()=="land.gdshader": mat.set_shader_parameter("cut_from",ROW_END+1.)
-	for k: Array in STAND: town.actor(k[0],Vector3(k[1],.24,k[2]),k[3],absf(k[1])*.17)
+	if not town.passers:
+		for k: Array in STAND: town.actor(k[0],Vector3(k[1],.24,k[2]),k[3],absf(k[1])*.17)
 
 # 가게 한 채를 다시 세우고 이름판과 색을 바꾼다. from 은 땅의 서쪽 끝. 땅의 너비를 돌려준다
 func again(town: Control,k: Array,from: Vector3) -> float:

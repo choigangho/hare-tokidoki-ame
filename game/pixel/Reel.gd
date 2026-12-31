@@ -76,7 +76,9 @@ func dress(town: Control,cut: Dictionary) -> void:
 	town.stage.add_child(set_)
 	for k: Dictionary in cut.get("cast",[]):
 		var node: MeshInstance3D = town.actor(k.clips[0][1],Vector3(k.path[0][1],0,k.path[0][2]),0.)
-		actors.append([node,k,shade_(town,k) if k.has("shade") else []])
+		var brolly: Array = Brolly.make(town,k.tint,1.+k.lit*5.) if k.has("shade") else []
+		if brolly: set_.add_child(brolly[0])
+		actors.append([node,k,brolly])
 	for k: Array in cut.get("lamps",[]):
 		var l := OmniLight3D.new()
 		l.position = k[0]
@@ -85,6 +87,10 @@ func dress(town: Control,cut: Dictionary) -> void:
 		l.omni_range = k[3]
 		l.light_volumetric_fog_energy = .8
 		set_.add_child(l)
+	if town.passers:
+		town.passers.off = cut.has("cast")
+		town.passers.visible = not cut.has("cast")
+		if squall: town.set_meta("wind",squall)
 	if cut.has("cast"):
 		for w: Node3D in town.walkers:
 			w.set_meta("lane",80.)
@@ -136,69 +142,7 @@ func fall(town: Control,t: float) -> void:
 		if mat.shader.resource_path.ends_with("wet.gdshader"): mat.set_shader_parameter("now",t+20.)
 	if squall: squall.tick(t+20.,actors.filter(func(a: Array) -> bool: return not a[2].is_empty() and a[2][0].visible).map(func(a: Array) -> Vector3: return a[2][0].global_transform*Vector3(0,.74,0)))
 
-# 우산 천 한 벌. 살 여덟 사이의 천은 접힐수록 안으로 꺼지고, 반쯤 접히면 튤립처럼 배가 부르고, 다 접히면 살에 감겨 홀쭉해진다
-func canopy(tool: SurfaceTool,shut: float,inner: bool) -> void:
-	var spot := func(i: int,s: float) -> Vector3:
-		var a := TAU*i/32.+shut*shut*s*.9      # 감긴 천은 조금 비틀린다
-		var sag := pow(absf(sin(TAU*i/8.)),.7) if i%4!=0 else 0.      # 살과 살 한가운데가 1
-		var wide := lerpf(.62*s,.012+.050*sin(PI*pow(s,.75)*.86),shut)+.15*sin(PI*shut)*sin(PI*s*.80)*(1.-shut*.5)
-		var down := lerpf(.27*pow(s,1.7),.80*s,smoothstep(0.,1.,shut))-.025*sag*s*(1.-shut)
-		wide *= 1.-sag*s*lerpf(.04,.42,shut)
-		return Vector3(cos(a)*wide,.88-down-(.004 if inner else 0.),sin(a)*wide)
-	for i in 32: for j in 7:
-		var q := [spot.call(i,j/7.),spot.call(i+1,j/7.),spot.call(i+1,(j+1)/7.),spot.call(i,(j+1)/7.)]
-		var n: Vector3 = (q[2]-q[0]).cross(q[3]-q[1])
-		n = n.normalized() if n.length()>.0000001 else Vector3.UP
-		var mid: Vector3 = (q[0]+q[2])*.5
-		if n.dot(Vector3(mid.x,.12,mid.z))<0.: n = -n
-		if inner: n = -n
-		var order := [0,1,2,0,2,3] if (q[2]-q[0]).cross(q[1]-q[0]).dot(n)>0. or (q[2]-q[0]).cross(q[3]-q[0]).dot(n)<0. else [0,2,1,0,3,2]
-		for k: int in order:
-			tool.set_normal(n)
-			tool.set_tangent(Plane(Vector3(-mid.z,0,mid.x).normalized(),1.))
-			tool.set_uv(Vector2((1. if inner else -1.)*(i+[0,1,1,0][k])/32.,(j+[0,0,1,1][k])/7.))
-			tool.add_vertex(q[k])
-
-# 손에 쥔 천우산. 튀지 않는 짙은 남색(사용자 2026-12-31). 펴진 것부터 접힌 것까지 열여섯 벌을 만들어 두고 하나만 보인다
-func shade_(town: Control,k: Dictionary) -> Array:
-	var all := Node3D.new()
-	set_.add_child(all)
-	var steps := []
-	var mats := []
-	for inner: bool in [false,true]:
-		var mat: ShaderMaterial = town.skin("re_umi" if inner else "re_um").duplicate()
-		var c := Color(k.tint).srgb_to_linear()
-		mat.set_shader_parameter("shine",0.)
-		mat.set_shader_parameter("tint",Vector3(c.r,c.g,c.b)*(1.5 if inner else 1.9))
-		mat.set_shader_parameter("open_sky",1.+k.lit*5.)
-		mats.append(mat)
-	for n in FOLDS:
-		var shut := n/(FOLDS-1.)
-		var one := Node3D.new()
-		all.add_child(one)
-		steps.append(one)
-		for inner: bool in [false,true]:
-			var tool := SurfaceTool.new()
-			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-			canopy(tool,shut,inner)
-			var node := MeshInstance3D.new()
-			node.mesh = tool.commit()
-			node.material_override = mats[int(inner)]
-			one.add_child(node)
-	var wood: ShaderMaterial = town.skin("wg_dark").duplicate()      # 대와 손잡이는 밝은 나무라 어두운 옷 앞에서도 보인다
-	wood.set_shader_parameter("tint",Vector3(2.6,1.9,1.35))
-	# 대, 쥐는 자리의 굵은 나무, 구부러진 손잡이 [가운데, 크기]
-	for part: Array in [[Vector3(0,.36,0),Vector3(.022,1.10,.022)],[Vector3(0,-.07,0),Vector3(.034,.24,.034)],[Vector3(0,-.20,-.016),Vector3(.034,.034,.064)],[Vector3(0,-.215,-.045),Vector3(.034,.034,.050)],[Vector3(0,-.175,-.074),Vector3(.034,.075,.032)]]:
-		var bit := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = part[1]
-		bit.mesh = box
-		bit.position = part[0]
-		bit.material_override = wood
-		all.add_child(bit)
-	return [all,steps]
-
-const FOLDS := 16
+const Brolly := preload("res://pixel/Brolly.gd")
 var grips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/brolly.json"))
 
 func walk(town: Control,t: float) -> void:
@@ -225,15 +169,7 @@ func walk(town: Control,t: float) -> void:
 			if rows.is_empty(): continue
 			var beat: float = (t-clip[0] if k.get("own",false) else town.clock)*30.
 			var g: Array = rows[posmod(int(beat+.001),rows.size())]
-			for n in FOLDS: a[2][1][n].visible = n==roundi(g[6]*(FOLDS-1.))
-			var turn := Basis(Vector3.UP,heading)
-			var up := Vector3(g[3],g[4],g[5]).normalized()
-			var held: float = smoothstep(.75,1.,up.y)*(1.-g[6])      # 머리 위로 든 동안에만 바람을 마주한다
-			var axis := Vector3.UP.cross(up)
-			var lean := Basis(axis.normalized(),Vector3.UP.angle_to(up)) if axis.length()>.001 else Basis()
-			var tip: Basis = squall.lean(t+20.,held) if squall else Basis()
-			var pose := tip*turn*lean*Basis.from_scale(Vector3(g[8],g[7],g[8]))
-			a[2][0].transform = Transform3D(pose,a[0].position+turn*Vector3(g[0],g[1],g[2])-pose*Vector3(0,g[9],0))
+			Brolly.stand(a[2],a[0].position,heading,Vector3(g[0],g[1],g[2]),Vector3(g[3],g[4],g[5]),g.slice(6),(func(held: float) -> Basis: return squall.lean(t+20.,held)) if squall else Callable())
 
 var soaked := false
 func puddles(town: Control) -> void:
