@@ -61,6 +61,9 @@ class Folk extends RefCounted:
 	var nearest := INF
 	var tries := 0
 	var plan_ := Vector2.ZERO # 고른 걸음의 쪽과 빠르기
+	var speed := 0.           # 지금 빠르기. 언제나 몸이 보는 쪽으로 나아간다(stride)
+	var spin := 0.            # 몸이 도는 빠르기
+	var slack := 0.           # 딴 데를 보느라 느려진 동안
 	var think := 0.           # 다음에 다시 고를 때까지
 	var held_up := 0.         # 길이 막혀 기다린 시간
 	var rank := 0.            # 서로 막히면 작은 쪽이 양보한다
@@ -112,6 +115,8 @@ var busy := {}            # 누가 서 있는 자리
 var doors := {}
 var clock := 0.
 var warm := false
+var blind := false        # 참이면 카메라를 모른다. 비켜 주지도 돌아보지도 않는다(영상). 게임에서는 거짓
+var aisle: Array = []     # 비워 둘 길 [x 부터, x 까지, z 부터, z 까지]. 카메라가 지날 길을 적으면 처음부터 그 양옆으로 다닌다
 var off := false          # 홍보 컷이 자기 사람만 세울 때
 var rain_from := -29.4    # 여기보다 서쪽은 지붕이 없다
 var wet := false
@@ -147,9 +152,11 @@ func build(town_in: Control) -> void:
 	if "--folk-list" in OS.get_cmdline_user_args():
 		for f in folk: print("행인 %s %s %d (%.1f, %.1f) 속도 %.2f 나이 %.0f"%[f.body,f.head,f.coat,f.at.x,f.at.y,f.vel.length(),f.age])
 	if "--folk-line" in OS.get_cmdline_user_args(): line()
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--folk-log="): measure(a.trim_prefix("--folk-log="))
 
 # 영상 컷의 사람들을 처음부터 다시 채운다. 같은 값이면 언제 찍어도 같은 사람이 같은 자리에서 걷는다(나눠 찍어도 이어진다).
 # how: {"seed":수, "n":거리 전체 사람 수, "eye":Vector3 눈, "to":Vector3 보는 자리, "fov":세로 화각,
+#       "aisle":[[x 부터, 까지, z 부터, 까지]…] 카메라가 지나갈 자리(사람들이 처음부터 그 양옆으로 다닌다),
 #       "want":[8m 안, 8~16m, 16~30m 에 보일 사람 수], "umbrella":보여야 할 우산 든 사람 수, "skip":초}
 # 미리 걸려 보며 1초마다 화면을 헤아려, want 에 가장 가깝고 몰리거나 눈앞을 가리지 않는 순간을 골라 컷의 처음(-1.5초)으로 삼는다. skip 을 주면 고르지 않고 그 순간을 쓴다.
 # at 은 컷의 몇 초부터 찍는지. 고른 순간은 출력에 적힌다
@@ -179,6 +186,22 @@ func crowd(how: Dictionary,at := 0.) -> void:
 		step(1./30.)
 	print("행인 crowd: 보이는 사람 [8m 안, 16m 안, 30m 안, 우산, 겹침, 눈앞] %s"%[seen_by(how)])
 
+# 그리지 않고 45초를 걸려 자리만 적고 끝낸다. 카메라는 큰길을 초속 1.5m 로 지나간다. tools/pixel/gait.py 가 뒷걸음, 미끄러짐, 겹침, 카메라를 알아채는지를 잰다
+func measure(path: String) -> void:
+	var notes := []
+	blind = true
+	for i in 1350:
+		town.eye.position = Vector3(-26.+i*.05,1.6,.4)
+		clock += 1./30.
+		step(1./30.)
+		notes.append([i/30.,town.eye.position.x,1.6,.4,jot()])
+	FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify(notes))
+	OS.kill(OS.get_process_id())
+
+# 재 보려고 적는 것 [번호, 몸, x, z, 바라보는 쪽, 화면의 속도, 앞장서는지, 짝, 동작, 가게 안, 까닭, 영상이 움직이는 사람]
+func jot() -> Array:
+	return folk.map(func(f: Folk) -> Array: return [f.get_instance_id()%1000003,f.body,snappedf(f.at.x,.001),snappedf(f.at.y,.001),snappedf(f.heading,.001),snappedf(f.vel.length(),.01),int(f.lead),f.mate.get_instance_id()%1000003 if f.mate else 0,f.act,int(f.way.size()>0 and f.way[0].has("in")),f.errand,int(f.puppet)])
+
 func restart(how: Dictionary) -> void:
 	for f in folk.duplicate(): if not f.puppet: drop(f)
 	for shop: Node3D in doors: shop.hold = -1.
@@ -190,6 +213,8 @@ func restart(how: Dictionary) -> void:
 	drops.clear()
 	damp.clear()
 	sure.clear()
+	blind = true
+	aisle = how.get("aisle",[])
 	dice.seed = int(how.get("seed",11))
 	many = int(how.get("n",many))
 	clock = 0.
@@ -386,7 +411,7 @@ func make(b: String,h: String,c: int,g: Array,errand := "") -> Folk:
 	f.head = h
 	f.coat = c
 	f.size_ = dice.randf_range(.965,1.04)
-	f.pace = PACE.get(b,1.18)*float(ERRANDS.KINDS.get(errand,{}).get("pace",1.))*dice.randf_range(.90,1.12)
+	f.pace = PACE.get(b,1.18)*float(ERRANDS.KINDS.get(errand,{}).get("pace",1.))*dice.randf_range(.85,1.17)
 	f.phase = dice.randf()
 	f.rank = dice.randf()
 	f.next_look = dice.randf()*4.
@@ -839,24 +864,26 @@ func move(f: Folk,dt: float) -> void:
 	var inside := false
 	var acting := f.act!="" and f.act!="talk_walk"
 	var m := f.mate
+	var beside := false      # 걷는 짝의 옆자리를 지키는 중
 	if not f.lead and m:      # 짝은 앞사람 옆에서 걷는다
 		if m.leaving: f.leaving = true
 		var k: Dictionary = m.way[0] if m.way else {}
 		if k.get("act","")=="photo" and k.get("here",false):      # 사진 찍고 찍히기
 			goal = k.q if k.turn%2==0 else k.p
 			f.face = 0. if k.turn%2==0 else PI
-			stop = goal.distance_to(f.at)<.16
+			stop = goal.distance_to(f.at)<(.40 if f.vel==Vector2.ZERO else .22)
 		elif m.vel.length()<.1 and m.face<INF:
 			goal = m.at+Vector2(cos(m.face),-sin(m.face))*f.side*float(f.tie.get("gap",.62))
 			f.face = m.face
-			stop = goal.distance_to(f.at)<.14
+			stop = goal.distance_to(f.at)<(.40 if f.vel==Vector2.ZERO else .24) and m.at.distance_to(f.at)>.46
 		else:
 			f.face = INF
 			var ahead := Vector2(sin(m.heading),cos(m.heading))
 			var room := m.at+Vector2(ahead.y,-ahead.x)*f.side*float(f.tie.get("gap",.62))-ahead*float(f.tie.get("lag",0.))
 			if absf(m.at.y)<3.2 and (room.y<-2.2 or room.y>3.) or not clear_(room) or absf(m.at.y)>4. or m.held_up>.3: room = m.at-ahead*.8      # 좁으면 뒤로 선다
-			goal = room+ahead*.6
-			if m.vel.length()<.1 and goal.distance_to(f.at)<.75: stop = true
+			goal = room
+			beside = m.vel.length()>.25 and room.distance_to(f.at)<1.5
+			if m.vel.length()<.1 and goal.distance_to(f.at)<.75 and m.at.distance_to(f.at)>.42: stop = true
 	else:
 		if f.way.is_empty():
 			f.leaving = true
@@ -866,11 +893,11 @@ func move(f: Folk,dt: float) -> void:
 		inside = k.has("in")
 		if k.get("act","")=="photo" and m:
 			if k.turn%2==1: goal = k.q
-			if k.get("here",false) or goal.distance_to(f.at)<.2:
+			if k.get("here",false) or goal.distance_to(f.at)<.24:
 				k.here = true
 				f.face = PI if k.turn%2==0 else 0.
-				stop = goal.distance_to(f.at)<.16
-				if stop and m.at.distance_to(k.q if k.turn%2==0 else k.p)<.2:
+				stop = goal.distance_to(f.at)<(.40 if f.vel==Vector2.ZERO else .22)
+				if stop and m.at.distance_to(k.q if k.turn%2==0 else k.p)<.42:
 					var shot: Folk = f if k.turn%2==0 else m
 					var star: Folk = m if k.turn%2==0 else f
 					if k.time==0.:
@@ -887,7 +914,7 @@ func move(f: Folk,dt: float) -> void:
 							busy.erase("statue")
 		elif k.get("act","")=="meet": stop = talking(f,k,dt)
 		else:
-			var close: bool = goal.distance_to(f.at)<(.4 if k.get("act","")=="arrive" else .16 if k.has("act") or inside else .5) or k.get("loose",false) and absf(goal.x-f.at.x)<.6
+			var close: bool = goal.distance_to(f.at)<(.4 if k.get("act","")=="arrive" else .22 if k.has("act") or inside else .6) or k.get("loose",false) and absf(goal.x-f.at.x)<.6
 			if close and not k.get("here",false):
 				if k.get("act","")=="look":
 					k.here = true
@@ -939,22 +966,29 @@ func move(f: Folk,dt: float) -> void:
 		var way_ := Vector3(sin(f.heading),0,cos(f.heading))
 		spray(46,Vector3(f.at.x,f.y+.95,f.at.y)+way_*.75,way_*2.3+Vector3(0,.7,0),.75)
 		puddle(Vector3(f.at.x,f.y,f.at.y)+way_*1.75)
-	var want := goal-f.at
-	var far := want.length()
-	var dir := want/maxf(far,.001)
-	var pace := f.pace*(.85 if out else 1.)
-	if not f.lead and m: pace = clampf(m.vel.length()+(far-.6)*1.2,.35,f.pace*1.35) if far>.12 else 0.
+	var far := goal.distance_to(f.at)
+	var want := (goal if inside or beside else route(f,goal))-f.at
+	var dir := want.normalized()
+	var pace := f.pace*(.85 if out else 1.)*(1.+.05*sin(f.age*(.4+f.rank*.5)+f.rank*40.))      # 걸음은 늘 조금씩 빨라졌다 느려진다
+	f.slack -= dt
+	if f.slack>0. and f.lead: pace *= .62
+	if beside:      # 앞선 짝과 같은 쪽을 보고 걸으며, 앞뒤는 빠르기로 옆은 비스듬한 걸음으로 맞춘다
+		var ahead := Vector2(sin(m.heading),cos(m.heading))
+		dir = ahead.rotated(clampf(ahead.cross(want)*.9,-.45,.45))
+		pace = clampf(m.vel.length()+ahead.dot(want)*.9,0.,f.pace*1.4)
+	elif not f.lead and m: pace = clampf(m.vel.length()+(far-.6)*1.2,.45,f.pace*1.35)
 	elif m and m.at.distance_to(f.at)>1.7: pace *= .55      # 뒤처진 짝을 기다린다
-	if inside or f.lead and far<.7 and f.way and f.way[0].has("act"): pace = minf(pace,maxf(.35,far*1.7))
-	if stop: f.plan_ = Vector2.ZERO
+	if inside or f.lead and far<.9 and f.way and f.way[0].has("act"): pace = minf(pace,maxf(.35,far*1.5))
+	if stop:
+		f.plan_ = Vector2.ZERO
+		f.think = 0.
 	elif inside: f.plan_ = dir*pace
 	else:
 		f.think -= dt
 		if f.think<=0.:
-			f.think = .2 if warm else dice.randf_range(.10,.16) if f.at.distance_to(Vector2(town.eye.position.x,town.eye.position.z))<30. else .3
+			f.think = .2 if warm else dice.randf_range(.10,.16) if blind or f.at.distance_to(Vector2(town.eye.position.x,town.eye.position.z))<30. else .3
 			f.plan_ = choose(f,dir*pace)
-	f.vel = f.vel.lerp(f.plan_,1.-exp(-dt*5.))
-	if f.plan_==Vector2.ZERO and f.vel.length()<.12: f.vel = Vector2.ZERO
+	stride(f,dt,stop)
 	var to := f.at+f.vel*dt
 	if not inside and not clear_(to) and clear_(f.at):      # 기둥에 닿으면 미끄러진다
 		if clear_(Vector2(to.x,f.at.y)): to.y = f.at.y
@@ -980,32 +1014,68 @@ func move(f: Folk,dt: float) -> void:
 		elif f.way.size()>1: f.way.pop_front()
 	var step_ := to.distance_to(f.at)
 	f.at = to
-	var turn: float = f.face if stop and f.face<INF else atan2(f.vel.x,f.vel.y) if f.vel.length()>.22 else f.heading
-	f.heading = rotate_toward(f.heading,turn,dt*3.2)
 	f.phase += step_/(float(book.bodies[f.body].step)*f.size_)
-	if f.lead and not m and not stop and not inside and not warm and not out: greet(f)
+	if f.lead and not m and not stop and not inside and not warm and not out:
+		greet(f)
+		if f.slack<-9. and dice.randf()<dt*.05:      # 가게를 보며 늦추거나, 길가면 서서 전화를 본다
+			if (f.at.y<-1. or f.at.y>1.7) and free_hand(f)>=0 and dice.randf()<.5: perform(f,[["phone",dice.randf_range(3.,6.)]])
+			else:
+				f.aim = dice.randf_range(.7,1.1)*(1. if cos(f.heading+.9)*signf(f.at.y-.4)>0. else -1.)
+				f.next_look = dice.randf_range(1.6,3.2)
+				f.slack = f.next_look
 	look(f,dt,stop)
 	if not warm: f.y = ground(f)
 
-# 갈 수 있는 걸음 열다섯 가지를 견주어 하나를 고른다. 2초 남짓 앞을 내다보아 부딪칠 걸음은 비싸고, 멈춰 기다리는 것도 한 가지 걸음이다
+# 몸이 나아가는 법. 사람은 보는 쪽으로만 걷는다. 다른 쪽으로 가려면 고개가 먼저, 몸이 다음으로 돌고, 많이 돌 때는 걸음을 늦춰 작은 호를 그린다.
+# 옆으로 비킬 때만 어깨너비 안에서 비스듬히 걷는다. 그래서 뒷걸음이 나올 수 없다
+func stride(f: Folk,dt: float,stop: bool) -> void:
+	var fast := f.plan_.length()
+	var going := not stop and fast>.05
+	var to := atan2(f.plan_.x,f.plan_.y) if going else f.face if stop and f.face<INF else f.heading
+	var err := wrapf(to-f.heading,-PI,PI)
+	f.spin = lerpf(f.spin,clampf(err*3.4,-2.7,2.7),1.-exp(-dt*10.))
+	f.heading = wrapf(f.heading+clampf(f.spin*dt,-absf(err),absf(err)),-PI,PI)
+	if going and absf(err)>.5:
+		f.aim = clampf(err,-1.,1.)
+		f.next_look = maxf(f.next_look,.3)
+	err = wrapf(to-f.heading,-PI,PI)
+	var aim_ := fast*clampf(cos(err),.16,1.) if going else 0.
+	f.speed = move_toward(f.speed,aim_,dt*(1.5 if aim_>f.speed else 2.8))
+	if f.speed<.03 and not going: f.speed = 0.
+	var way_ := f.heading+clampf(err,-.32,.32) if going else f.heading
+	f.vel = Vector2(sin(way_),cos(way_))*f.speed
+
+# 큰길에서는 먼 갈 곳을 똑바로 겨누지 않고 자기 줄을 따라 걷는다. 비워 둘 길(aisle)이 있으면 가까운 옆으로 미리 옮긴다
+func route(f: Folk,goal: Vector2) -> Vector2:
+	var dx := goal.x-f.at.x
+	if absf(dx)<2.4 or absf(f.at.y)>3.6: return goal
+	var x := f.at.x+signf(dx)*2.4
+	var z := lerpf(f.at.y,goal.y,clampf(4./absf(dx),.25,1.))
+	for a: Array in aisle:
+		if x<a[0]-2. or x>a[1]+2. or z<a[2] or z>a[3]: continue
+		z = a[2]-.1 if a[2]>-2.2 and (f.at.y<(a[2]+a[3])*.5 or a[3]>2.8) else a[3]+.1
+	return Vector2(x,z)
+
+# 갈 수 있는 걸음 서른 남짓을 견주어 하나를 고른다. 4초 남짓 앞을 내다보아 부딪칠 걸음은 비싸고, 멈춰 기다리는 것도 한 가지 걸음이다
+const TURNS := [0.,.14,-.14,.30,-.30,.50,-.50,.80,-.80,1.2,-1.2]
 func choose(f: Folk,want: Vector2) -> Vector2:
 	var pace := want.length()
 	if pace<.05: return Vector2.ZERO
 	var near_: Array = []      # [떨어진 만큼, 속도, 지킬 거리, 무게]
 	for o in folk:
-		if o==f or o.leaving or absf(o.at.x-f.at.x)>3.6 or absf(o.at.y-f.at.y)>3.6: continue
+		if o==f or o.leaving or absf(o.at.x-f.at.x)>7. or absf(o.at.y-f.at.y)>3.6 or absf(o.at.x-f.at.x)>3.6 and o.vel.dot(want)>0.: continue
 		if o==f.mate or o==f.peer or o==f.last and o.at.distance_to(f.at)<1.: near_.append([o.at-f.at,o.vel,.40,.5])
 		else: near_.append([o.at-f.at,o.vel,.62 if o.vel==Vector2.ZERO else .56,1.35 if o.rank>f.rank else .8])
-	if not warm and absf(town.eye.position.y-1.6-f.y)<1.2:
+	if not warm and not blind and absf(town.eye.position.y-1.6-f.y)<1.2:
 		var r := Vector2(town.eye.position.x,town.eye.position.z)-f.at
 		if r.length()<3.6: near_.append([r,Vector2.ZERO,.85,1.6])
 	var best := Vector2.ZERO
 	var least := INF
-	for i in 16:
+	for i in 34:
 		var v := Vector2.ZERO
-		if i<15: v = want.rotated([0.,-.35,.35,-.75,.75,-1.25,1.25,0.][i%8])*(1. if i<8 else .5) if i!=7 else want*.75
-		var cost := (v-want).length()/pace+(v-f.plan_).length()/pace*.35
-		if i<15:
+		if i<33: v = want.rotated(TURNS[i%11])*[1.,.7,.4][i/11]
+		var cost := (v-want).length()/pace+(v-f.plan_).length()/pace*.35+(.07 if i<33 and TURNS[i%11]<0. else 0.)      # 마주 오면 둘 다 자기 오른쪽으로 비킨다
+		if i<33:
 			for t: float in [.3,.75,1.2]:
 				if not clear_(f.at+v*t): 
 					cost += 1.6/(t+.3)
@@ -1026,10 +1096,11 @@ func choose(f: Folk,want: Vector2) -> Vector2:
 			var h: float = b*b-a*(gap*gap-n[2]*n[2])
 			if h<0.: continue
 			var t: float = (b-sqrt(h))/a
-			if t<2.4: cost += n[3]*1.5*(1.-t/2.4)/(t+.35)
+			if t<4.2: cost += n[3]*1.5*(1.-t/4.2)/(t+.35)
 		if cost<least:
 			least = cost
 			best = v
+		if i==0 and cost<.08: break      # 앞이 트였으면 더 견줄 것이 없다
 	return best
 
 # 길이 끝내 안 열리면 온 쪽으로 돌아선다
@@ -1102,7 +1173,7 @@ func talking(f: Folk,k: Dictionary,dt: float) -> bool:
 		if there: part(o,talk)
 		return false
 	if not k.get("here",false):
-		k.here = f.at.distance_to(k.p)<.14
+		k.here = f.at.distance_to(k.p)<.22
 		return false
 	f.at = f.at.move_toward(k.p,dt*.2)
 	f.face = k.face
@@ -1198,8 +1269,8 @@ func brolly(f: Folk,dt: float) -> void:
 		f.fold = 23.*(unfurl(t) if f.opening else minf(t,1.))
 		if t>=1.:
 			f.turn_from = INF
-			if not f.opening and not warm and f.rank<.8:
-				f.face = -PI*.5
+			if not f.opening and not warm and f.rank<.45:      # 사람이 없는 길가 쪽으로 반쯤 돌아 턴다
+				f.face = f.heading+(1.2 if cos(f.heading+1.2)*signf(f.at.y-.4)>0. else -1.2)
 				perform(f,[["turn",.8],["shake",1.6]])
 
 func unfurl(t: float) -> float:      # own/reel.py 의 unfurl
@@ -1229,7 +1300,7 @@ func look(f: Folk,dt: float,stop: bool) -> void:
 		var to := f.peer.at-f.at
 		f.aim = clampf(wrapf(atan2(to.x,to.y)-f.heading,-PI,PI),-1.2,1.2)+(dice.randf_range(-.7,.7) if dice.randf()<.2 else 0.)
 		f.next_look = dice.randf_range(.5,1.6)
-	if not warm and not f.peer:      # 내가 빤히 보면 눈을 마주치고, 서 있던 사람은 꾸벅한다
+	if not warm and not blind and not f.peer:      # 내가 빤히 보면 눈을 마주치고, 서 있던 사람은 꾸벅한다
 		var me: Vector3 = town.eye.position-Vector3(f.at.x,f.y+1.45*f.size_,f.at.y)
 		var gap := me.length()
 		if gap<3.2 and town.eye.global_basis.z.dot(me/gap)>.985:
