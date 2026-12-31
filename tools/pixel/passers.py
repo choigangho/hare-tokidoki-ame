@@ -32,7 +32,7 @@ def gait(step=.30, lift=.045, lean=.055, twist=.13, wide=.075, splay=.05, hip=.9
 def shell(c, X, o, low, thick=.005, gap=(0, 0), m="over", tag="coat", amp=.006, freq=8, hem=0., drop=.05):
     """몸통을 감싸는 겉옷 한 벌. o 만큼 뜨고 엉덩이에서 low 만큼 내려온다"""
     w, d, b, k = X.w, X.d, X.belly, X.k; lo = X.hip + V(0, -low, 0) + X.swing * min(.9, low * 1.6); H_ = .46 * k + .045 + low; q = lambda y: (y + low) / H_; sp = X.spread * min(1, low / .3)
-    c.part(tag); c.loft(lo, X.topy, [(0, w * 1.05 + o + hem, d * 1.12 + o + hem + sp + b * .8), (q(.03), w * 1.04 + o + hem * .6, d * 1.10 + o + hem * .6 + b + sp * .5), (q(.15 * k), w * X.wa * 1.08 + o, d * .97 + o + b), (q(.30 * k), w * 1.06 + o, d * 1.13 + o + b * .35), (q(.41 * k), w * 1.10 + o, d * 1.02 + o), (q((.46 - X.slope * .5) * k), X.sw * .84, d * .88), (1, X.sw * .44, .058)], X.fore, m, up=V(0, 1, 0) if low > .2 else X.spine, thick=thick, gap=gap, amp=amp, freq=freq, seed=X.seed)
+    c.part(tag); c.loft(lo, X.topy, [(0, w * 1.05 + o + hem, d * 1.12 + o + hem + sp + b * .8), (q(.03), w * 1.04 + o + hem * .6, d * 1.10 + o + hem * .6 + b + sp * .5), (q(.15 * k), w * X.wa * 1.08 + o, d * .97 + o + b), (q(.30 * k), w * 1.06 + o, d * 1.13 + o + b * .35), (q(.41 * k), w * (1.10 - .10 * X.who.get("soft", 0)) + o, d * 1.02 + o), (q((.46 - X.slope * .5) * k), X.sw * .84, d * .88), (1, X.sw * .44, .058)], X.fore, m, up=V(0, 1, 0) if low > .2 else X.spine, thick=thick, gap=gap, amp=amp, freq=freq, seed=X.seed)
     for sx in (-1, 1): c.rod(X.neck + V(0, -.050, -.018), X.chest + X.out(sx * X.sw * .84, -.010 - X.slope, 0), .040, .050 if not X.fem else .041, m, .03)
     if X.fem:
         for sx in (-1, 1): a = X.hip + X.spine * .285 * k + X.out(sx * .052, 0, d * .74 + o * .5); c.rod(a, a + X.spine * .02, .046, .042, m, .04)
@@ -95,7 +95,7 @@ def ribbon(c, X):
     a = X.neck + X.out(0, -.050, .058); c.part("tie"); c.rod(a, a + X.fore * .004, .009, .009, "tie")
     for sx in (-1, 1): c.part("tie"); c.cord([a, a + X.out(sx * .034, .006, .004)], [.005, .013], "tie", flat=(X.fore, .5)); c.cord([a, a + X.out(sx * .014, -.055, .010)], [.005, .009], "tie", flat=(X.fore, .5))
 def longskirt(c, X, end=.13, wide=.175, pleat=1.0):
-    low = X.hip[1] - end; c.part("skirt"); c.loft(X.hip + V(0, -low, 0) + X.swing * 1.15, X.hip + V(0, .06, 0), [(0, wide, wide * .84 + X.spread * 1.75), (.35, wide * .95, wide * .78 + X.spread * 1.15), (.7, .154 + .02 * (X.fat - 1), .132 + X.spread * .45), (.88, X.w * 1.08 + .010, X.d * 1.20 + .012 + X.belly * .6), (1, X.w * .98 + .004, X.d * 1.04 + .006 + X.belly)], X.fore, "low", up=V(0, 1, 0), amp=.009, freq=13, seed=X.seed, pleat=pleat)
+    low = X.hip[1] - end; c.part("skirt"); c.loft(X.hip + V(0, -low, 0) + X.swing * 1.15, X.hip + V(0, .06, 0), [(0, wide, wide * .84 + X.spread * 1.75), (.35, wide * .95, wide * .78 + X.spread * 1.15), (.7, .154 + .02 * (X.fat - 1), .132 + X.spread * .45), (.88, X.w * 1.08 + .010, X.d * 1.20 + .012 + X.belly * .6), (1, X.w * .98 + .004, X.d * 1.04 + .006 + X.belly)], X.fore, "low", up=V(0, 1, 0), amp=.004, freq=9, seed=X.seed, pleat=pleat)
 def boots(c, X, h=.24, m="shoe", r=.050):
     for kn, ft in zip(X.knees, X.feet): u = unit(kn - ft); c.part("boot"); c.rod(ft + V(0, -.01, -.002), ft + u * h, r * .92, r, m); c.part("boot"); c.rod(ft + u * (h - .012), ft + u * h, r + .003, r + .003, m)
 def belly_apron(c, X):      # 허리 아래로 두른 앞치마
@@ -113,9 +113,9 @@ def shorts(c, X, end=.10):
     c.part("shorts"); c.loft(X.hip + V(0, -.10, 0), X.hip + V(0, .04, 0), [(0, X.w * .98, X.d * 1.10), (1, X.w * 1.02, X.d * 1.08 + X.belly)], X.fore, "low")
 def vest(c, X): shell(c, X, .010, .05, gap=(.020, .080), thick=.0055); buttons(c, X, (.0, .07, .14), .019, "trim", .020); bag_pockets(c, X, .014, .03)
 def raincoat(c, X):      # 품이 넓고 아래로 퍼지는 비옷
-    shell(c, X, .026, .50, thick=0, hem=.050, amp=.012, freq=5); collar(c, X, .074, .052, gap=(.02, .05)); d = X.d; c.part("zip"); c.cord([X.hip + V(0, -.46, 0) + X.swing * .85 + X.fore * (d * 1.12 + .072 + X.spread), X.hip + X.fore * (d * 1.12 + .030 + X.belly), X.hip + X.spine * .3 * X.k + X.fore * (d * 1.13 + .028), X.hip + X.spine * .41 * X.k + X.fore * (d * 1.02 + .028)], [.0042] * 4, "over2")
+    shell(c, X, .026, .50, thick=0, hem=.036, amp=.004, freq=3); collar(c, X, .074, .052, gap=(.02, .05)); d = X.d; c.part("zip"); c.cord([X.hip + V(0, -.46, 0) + X.swing * .85 + X.fore * (d * 1.12 + .072 + X.spread), X.hip + X.fore * (d * 1.12 + .030 + X.belly), X.hip + X.spine * .3 * X.k + X.fore * (d * 1.13 + .028), X.hip + X.spine * .41 * X.k + X.fore * (d * 1.02 + .028)], [.0042] * 4, "over2")
 def smock(c, X):      # 소매 달린 흰 앞치마
-    shell(c, X, .022, .30, thick=0, hem=.030, amp=.010, freq=7); c.rod(X.hip + V(-.06, -.05, -.025), X.hip + V(.06, -.05, -.025), .098, .098, "over", .08); c.part("lace"); a = X.hip + X.spine * .13 - X.fore * (X.d + .030); [c.cord([a, a + X.out(s * .040, .012, -.012), a + X.out(s * .046, -.024, -.008), a], [.006, .010, .009, .006], "over2", .004) for s in (-1, 1)]; [c.cord([a, a + X.out(s * .022, -.13, -.010)], [.007, .009], "over2") for s in (-1, 1)]; ring(c, X, .115, .140, .018, "over2", tag="belt")
+    shell(c, X, .022, .30, thick=0, hem=.022, amp=.004, freq=4); c.rod(X.hip + V(-.06, -.05, -.025), X.hip + V(.06, -.05, -.025), .098, .098, "over", .08); c.part("lace"); a = X.hip + X.spine * .13 - X.fore * (X.d + .030); [c.cord([a, a + X.out(s * .040, .012, -.012), a + X.out(s * .046, -.024, -.008), a], [.006, .010, .009, .006], "over2", .004) for s in (-1, 1)]; [c.cord([a, a + X.out(s * .022, -.13, -.010)], [.007, .009], "over2") for s in (-1, 1)]; ring(c, X, .115, .140, .018, "over2", tag="belt")
 def hooded(c, X):      # 등 뒤로 젖힌 얇은 모자
     n = X.neck + V(0, -.018, -.010); c.part("hood"); c.cord([n + X.out(math.sin(q) * .076, -.036 + .034 * (1 - math.cos(q)) / 2, math.cos(q) * .072) for q in np.linspace(.18, math.tau - .18, 13)], [.010 + .011 * math.sin(i / 12 * math.pi) for i in range(13)], "over", .01); c.rod(n + X.out(0, -.02, -.080), n + X.out(0, -.095, -.098), .046, .022, "over", .035, flat=(X.fore, .55))
 def sash(c, X): ring(c, X, .125, .150, .004 - X.w * .16, "belt", tag="belt")
@@ -155,7 +155,7 @@ def prints(kind_over="", kind_top="", kind_low=""):
 
 
 C0 = dict(skin="d9a27e", hair="2a2228", top="8a8f9a", low="33384e", shoe="3a2a2c")
-def who(**k): return dict(colors=dict(C0), **{**dict(top="tee", low="pants", hair="short", over=None), **k})
+def who(**k): return dict(colors=dict(C0), **{**dict(soft=1, crease=.3, top="tee", low="pants", hair="short", over=None), **k})
 M, F_ = dict(tall=1.), dict(tall=.94, fem=True)
 W_ = wear
 # 겨울 묶음. 지금 시장은 장마철이라 찍지 않고 둔다: passers.py --winter
@@ -177,21 +177,21 @@ WINTER = {
 }
 # 장마철의 몸. 어깨 너비(shoulder)와 처진 정도(slope), 목(neck), 앞으로 뺀 고개(poke), 배(belly), 등(걸음의 lean)이 저마다 다르다
 BODIES = {
-    "office": (who(tall=1., seed=1, top="shirt", sleeve="short", shoulder=.92, slope=.016, neck=-.014, fat=1.04, belly=.012, wear=W_(tucked, necktie), print=prints("", "pin")), gait(.29, lean=.04, twist=.10), "short"),
-    "tee": (who(tall=1.02, seed=2, top="tee", sleeve="short", shoulder=.86, slope=.022, neck=-.010, fat=.94, baggy=1.25, flare=1.25, poke=.014, wear=W_(loose(.10, .018, .010)), print=prints("", "band")), gait(.27, lean=.09, twist=.17, wide=.090, splay=.16, sway=.024), "short"),
-    "camp": (who(tall=.98, seed=3, top="camp", low="bare", sleeve="short", shoulder=.95, slope=.012, neck=-.018, fat=1.02, wear=W_(shorts), print=prints("", "leaf")), gait(.27, lean=.0, twist=.14, wide=.095, splay=.20, sway=.026), "short"),
-    "belly": (who(tall=.96, seed=4, top="shirt", sleeve="short", shoulder=.88, slope=.026, neck=-.030, fat=1.30, belly=.080, wear=W_(loose(.05, .008, .0), towel), print=prints("", "stripe")), gait(.23, lean=-.04, twist=.09, wide=.115, splay=.30, sway=.034, bob=.018), "shortb"),
-    "student": (who(tall=.97, seed=5, top="shirt", sleeve="short", shoulder=.84, slope=.018, neck=-.006, fat=.86, wear=W_(tucked), print=prints()), gait(.30, .05, lean=.02, twist=.15, sway=.018), "short"),
-    "elder": (who(tall=.93, seed=6, top="shirt", sleeve="short", shoulder=.86, slope=.034, neck=-.022, poke=.030, fat=.98, belly=.022, wear=W_(loose(.03, .003, .0), vest), print=prints("lines")), gait(.19, .022, lean=.26, twist=.06, wide=.085, splay=.22, hip=.872, bob=.014), "short"),
-    "keeper": (who(tall=1., seed=7, top="tee", sleeve="short", shoulder=1.04, slope=.004, neck=-.026, fat=1.12, belly=.030, wear=W_(belly_apron), print=prints("", "stripe")), gait(.28, lean=.05, twist=.12, wide=.09, splay=.15), "shortb"),
-    "parka": (who(tall=1.03, seed=8, shoulder=.90, slope=.020, neck=-.016, fat=.98, wear=W_(blouson, hooded), sleeves=1, print=prints("yoke")), gait(.31, lean=.07, twist=.12, wide=.08, splay=.10), "coat"),
-    "raincoat": (who(tall=.92, fem=True, seed=9, shoulder=.86, slope=.028, neck=-.014, low="bare", wear=W_(raincoat, boots), sleeves=1, print=prints()), gait(.24, .05, lean=.05, twist=.10, wide=.062, sway=.016), "coatf"),
-    "dress": (who(tall=.94, fem=True, seed=10, top="tee", low="bare", sleeve="short", shoulder=.92, slope=.014, neck=-.006, fat=.95, wear=W_(lambda c, X: longskirt(c, X, .34, .190, .9), bust, sash), print=prints("", "dots", "dots")), gait(.26, lean=.02, twist=.13, wide=.052, bob=.028, sway=.018), "shortf"),
-    "blouse": (who(tall=.97, fem=True, seed=11, top="shirt", sleeve="short", shoulder=.88, slope=.018, neck=-.010, fat=.98, baggy=1.45, flare=1.75, wear=W_(bust, tucked), print=prints("", "stripe")), gait(.29, lean=.03, twist=.12, wide=.060, sway=.018), "shortf"),
-    "schoolf": (who(tall=.91, fem=True, seed=12, top="shirt", low="bare", sleeve="short", shoulder=.90, slope=.016, neck=-.008, fat=.94, wear=W_(ribbon, lambda c, X: longskirt(c, X, .455, .176, 1.0), lambda c, X: boots(c, X, .30, "sock2", .043)), print=prints("", "", "lines")), gait(.27, .05, lean=.02, twist=.17, wide=.055, bob=.032, sway=.018), "shortf"),
-    "skirt": (who(tall=.93, fem=True, seed=13, top="tee", low="bare", sleeve="short", shoulder=.94, slope=.024, neck=-.016, fat=1.08, belly=.012, wear=W_(longskirt, bust, loose(.10, .024, .010)), print=prints("", "stripe", "lines")), gait(.25, lean=.05, twist=.11, wide=.055, sway=.020), "shortf"),
-    "mama": (who(tall=.92, fem=True, seed=14, top="tee", sleeve="short", shoulder=.90, slope=.032, neck=-.028, fat=1.28, belly=.050, baggy=.95, flare=.92, wear=W_(loose(.17, .012, .022), bust), print=prints("", "leaf")), gait(.22, lean=.02, twist=.11, wide=.085, splay=.16, sway=.030), "shortfb"),
-    "granny": (who(tall=.86, fem=True, seed=15, shoulder=.86, slope=.036, neck=-.024, poke=.030, fat=1.10, belly=.020, baggy=1.2, flare=.85, wear=W_(smock), sleeves=1, print=prints()), gait(.15, .016, lean=.46, twist=.04, wide=.075, splay=.18, hip=.880, bob=.010), "coatf"),
+    "office": (who(tall=1., seed=1, top="shirt", sleeve="short", shoulder=.92, slope=.029, neck=-.014, fat=1.04, belly=.012, wear=W_(tucked, necktie), print=prints("", "pin")), gait(.29, lean=.04, twist=.10), "short"),
+    "tee": (who(tall=1.02, seed=2, top="tee", sleeve="short", shoulder=.86, slope=.032, neck=-.010, fat=.94, baggy=1.25, flare=1.25, poke=.014, wear=W_(loose(.10, .018, .010)), print=prints("", "band")), gait(.27, lean=.09, twist=.17, wide=.090, splay=.16, sway=.024), "short"),
+    "camp": (who(tall=.98, seed=3, top="camp", low="bare", sleeve="short", shoulder=.95, slope=.027, neck=-.018, fat=1.02, wear=W_(shorts), print=prints("", "leaf")), gait(.27, lean=.0, twist=.14, wide=.095, splay=.20, sway=.026), "short"),
+    "belly": (who(tall=.96, seed=4, top="shirt", sleeve="short", shoulder=.88, slope=.034, neck=-.030, fat=1.30, belly=.080, wear=W_(loose(.05, .008, .0), towel), print=prints("", "stripe")), gait(.23, lean=-.04, twist=.09, wide=.115, splay=.30, sway=.034, bob=.018), "shortb"),
+    "student": (who(tall=.97, seed=5, top="shirt", sleeve="short", shoulder=.84, slope=.030, neck=-.006, fat=.86, wear=W_(tucked), print=prints()), gait(.30, .05, lean=.02, twist=.15, sway=.018), "short"),
+    "elder": (who(tall=.93, seed=6, top="shirt", sleeve="short", shoulder=.86, slope=.037, neck=-.022, poke=.030, fat=.98, belly=.022, wear=W_(loose(.03, .003, .0), vest), print=prints("lines")), gait(.19, .022, lean=.26, twist=.06, wide=.085, splay=.22, hip=.872, bob=.014), "short"),
+    "keeper": (who(tall=1., seed=7, top="tee", sleeve="short", shoulder=1.04, slope=.024, neck=-.026, fat=1.12, belly=.030, wear=W_(belly_apron), print=prints("", "stripe")), gait(.28, lean=.05, twist=.12, wide=.09, splay=.15), "shortb"),
+    "parka": (who(tall=1.03, seed=8, shoulder=.90, slope=.031, neck=-.016, fat=.98, wear=W_(blouson, hooded), sleeves=1, print=prints("yoke")), gait(.31, lean=.07, twist=.12, wide=.08, splay=.10), "coat"),
+    "raincoat": (who(tall=.92, fem=True, seed=9, shoulder=.86, slope=.035, neck=-.014, low="bare", wear=W_(raincoat, boots), sleeves=1, print=prints()), gait(.24, .05, lean=.05, twist=.10, wide=.062, sway=.016), "coatf"),
+    "dress": (who(tall=.94, fem=True, seed=10, top="tee", low="bare", sleeve="short", shoulder=.92, slope=.028, neck=-.006, fat=.95, wear=W_(lambda c, X: longskirt(c, X, .34, .190, .9), bust, sash), print=prints("", "dots", "dots")), gait(.26, lean=.02, twist=.13, wide=.052, bob=.028, sway=.018), "shortf"),
+    "blouse": (who(tall=.97, fem=True, seed=11, top="shirt", sleeve="short", shoulder=.88, slope=.030, neck=-.010, fat=.98, baggy=1.45, flare=1.75, wear=W_(bust, tucked), print=prints("", "stripe")), gait(.29, lean=.03, twist=.12, wide=.060, sway=.018), "shortf"),
+    "schoolf": (who(tall=.91, fem=True, seed=12, top="shirt", low="bare", sleeve="short", shoulder=.90, slope=.029, neck=-.008, fat=.94, wear=W_(ribbon, lambda c, X: longskirt(c, X, .455, .176, 1.0), lambda c, X: boots(c, X, .30, "sock2", .043)), print=prints("", "", "lines")), gait(.27, .05, lean=.02, twist=.17, wide=.055, bob=.032, sway=.018), "shortf"),
+    "skirt": (who(tall=.93, fem=True, seed=13, top="tee", low="bare", sleeve="short", shoulder=.94, slope=.033, neck=-.016, fat=1.08, belly=.012, wear=W_(longskirt, bust, loose(.10, .024, .010)), print=prints("", "stripe", "lines")), gait(.25, lean=.05, twist=.11, wide=.055, sway=.020), "shortf"),
+    "mama": (who(tall=.92, fem=True, seed=14, top="tee", sleeve="short", shoulder=.90, slope=.036, neck=-.028, fat=1.28, belly=.050, baggy=.95, flare=.92, wear=W_(loose(.17, .012, .022), bust), print=prints("", "leaf")), gait(.22, lean=.02, twist=.11, wide=.085, splay=.16, sway=.030), "shortfb"),
+    "granny": (who(tall=.86, fem=True, seed=15, shoulder=.86, slope=.038, neck=-.024, poke=.030, fat=1.10, belly=.020, baggy=1.2, flare=.85, wear=W_(smock), sleeves=1, print=prints()), gait(.15, .016, lean=.46, twist=.04, wide=.075, splay=.18, hip=.880, bob=.010), "coatf"),
 }
 
 
@@ -327,7 +327,7 @@ HEAD_POSE = lambda i: dict(hip=(0, .90, 0), lean=.05, nod=(.03, .03, .36, .03)[i
 # ---- 팔. +x 쪽 하나만 찍고 반대쪽은 뒤집는다. (어깨 각, 팔꿈치 굽힘, 벌림)
 HANG, UP = (.05, .15, .10), (.42, 1.95, .02)
 mixed = lambda a, b, t: tuple(x + (y - x) * people.ease(t) for x, y in zip(a, b))
-STILL = [HANG, *(mixed(HANG, UP, i / 5) for i in range(1, 6)), (.10, 1.62, .05), (.42, 1.72, -.14), (.06, 2.42, .10), (.95, .55, .02), (.30, .62, .03), (.30, 2.02, .02), (.44, 1.88, .02)]      # 11·12 부채질, 0 늘어뜨림, 1~5 우산 들기, 6 팔에 가방 걸기, 7 전화, 8 어깨끈 잡기, 9 손 뻗기, 10 수레 밀기
+STILL = [HANG, *(mixed(HANG, UP, i / 5) for i in range(1, 6)), (.10, 1.62, .05), (.42, 1.72, -.14), (.06, 2.42, .10), (.95, .55, .02), (.30, .62, .03), (.30, 2.02, .02), (.44, 1.88, .02), (1.02, 1.62, -.24), (.55, 2.25, .34), (.55, 2.05, .62), (.62, .20, -.10), (-.25, .95, .16)]      # 11·12 부채질, 13 사진 찍기, 14·15 손 흔들기, 16 앞으로 늘어뜨림(신발 끈), 17 허리에 손, 0 늘어뜨림, 1~5 우산 들기, 6 팔에 가방 걸기, 7 전화, 8 어깨끈 잡기, 9 손 뻗기, 10 수레 밀기
 ARMS = {"short": who(tall=.98, top="shirt", sleeve="short", fat=.92, slope=.02, shoulder=.9, seed=2), "shortb": who(tall=.98, top="tee", sleeve="short", fat=1.30, seed=3), "shortf": who(tall=.93, fem=True, top="tee", sleeve="short", fat=.98, seed=4), "shortfb": who(tall=.91, fem=True, top="tee", sleeve="short", fat=1.40, seed=5), "coat": who(tall=1.02, sleeves=1, arm=1.20, seed=6), "coatf": who(tall=.90, fem=True, sleeves=1, arm=1.32, seed=7)}
 def swing(t): s = S_(t, 1, .25); late = S_(t, 1, .20); return .05 + .33 * s, .24 + .16 * late, .105
 
@@ -396,10 +396,18 @@ def ready(): people.W, people.H, people.FOOT, people.PPM, people.SUN = W, H, FOO
 def bare(who_, layer, **k): return {**who_, "layer": layer, **k}
 
 
+STOOP = 5
+def stoop(p, i):
+    """0~2 꾸벅 숙이기, 3·4 한쪽 무릎을 세우고 쪼그려 앉기"""
+    if i < 3: a = (.28, .56, .84)[i]; h = p["hip"]; return {**p, "hip": (h[0], h[1] - .012 * i, -.05 * (i + 1)), "lean": max(p["lean"] + .12, a)}
+    low = (.60, .41)[i - 3]; return {**p, "hip": (0, low, -.10), "lean": .50 + .12 * (i - 3), "feet": ((-.10, .075, .17), (.11, .150, -.25)), "toe": (0, -.05)}
+
+
 def piece(job):
     """그림 하나의 한 칸: (이름, 줄, 칸)"""
     ready(); name, d, i, n = job; kind, key = name.split("_", 1); yaw = math.tau * d / DIRS
     if kind in "bs": who_, go, _ = BODIES[key]; pose = go if kind == "b" else go.stand; f, a = figure.body(yaw, i / n, bare(who_, "body", tall=who_["tall"]), pose); return coded(f), a
+    if kind == "x": who_, go, _ = BODIES[key]; f, a = figure.body(yaw, 0., bare(who_, "body", tall=who_["tall"]), lambda t: stoop(go.stand(0.), i)); return coded(f), a
     if kind == "h":
         h = HEADS[key]; base = who(top="tee", tall=.94 if h["fem"] else 1.); base["colors"] = {**C0}; f, a = figure.body(yaw, 0., {**bare(base, "head"), **{k: v for k, v in h.items() if k != "glasses"}, **({"glasses": "30303c"} if h.get("glasses") else {})}, lambda t: HEAD_POSE(i)); return coded(f), a
     if kind == "u": arm, layer, pose, mark = folding(key, i); f, a = figure.body(yaw, 0., bare(ARMS[arm], layer), lambda t: pose); return coded(f), mark(a)
@@ -413,10 +421,10 @@ def piece(job):
 
 def shape(name):
     """한 그림의 (장수, 방향 줄 수)"""
-    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16), "u": (FOLDING, 16)}[k]
+    k = name[0]; return {"b": (12, 9), "s": (4, 9), "h": (4, 16), "w": (12, 16), "a": (len(STILL), 16), "p": (1, 16), "u": (FOLDING, 16), "x": (STOOP, 9)}[k]
 
 
-def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t] + [f"u_{n}_{s}" for n in ARMS for s in "lr"]
+def names(): return [f"{k}_{n}" for k, t in (("b", BODIES), ("s", BODIES), ("x", BODIES), ("h", HEADS), ("w", ARMS), ("a", ARMS), ("p", PROPS)) for n in t] + [f"u_{n}_{s}" for n in ARMS for s in "lr"]
 
 
 def main(want):
@@ -427,7 +435,8 @@ def main(want):
             n, rows = shape(name); got = pool.map(piece, [(name, d, i, n) for d in range(rows) for i in range(n)], max(1, n * rows // 32)); on = np.any([g[0][..., 0] > 0 for g in got], 0); ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
             x0, y0 = max(0, xs[0] - 1), max(0, ys[0] - 1); w = min(-(-(xs[-1] + 2 - x0) // 8) * 8, W); h = -(-(ys[-1] + 2 - y0) // 8) * 8; x0 = min(x0, W - w); y0 = min(y0, H - h) if h <= H else 0; h = min(h, H); A = np.zeros((rows * h, n * w, 4), np.uint8)
             for q, (im, _) in enumerate(got): d, i = divmod(q, n); A[d * h:d * h + h, i * w:i * w + w] = im[y0:y0 + h, x0:x0 + w]
-            Image.fromarray(A).save(ART / f"w_{name}.png"); spots = [{k: [round(float(e), 4) for e in v] for k, v in got[i][1].items()} for i in range(n)]
+            Image.fromarray(A).save(ART / f"w_{name}.png"); Image.fromarray(A[1::2, 1::2]).save(ART / f"w_{name}.half.png")      # 멀리 있는 사람은 절반 그림만 읽는다
+            spots = [{k: [round(float(e), 4) for e in v] for k, v in got[i][1].items()} for i in range(n)]
             note["sheets"][name] = dict(n=n, rows=rows, cell=[int(x0), int(y0), int(w), int(h)], at=spots); print(name, A.shape, flush=True)
     note.update(canvas=[W, H], foot=FOOT, ppm=PPM, deep=DEEP, mats=MATS, bodies={k: dict(arm=b[2], step=round(b[1].step, 3), fem=bool(b[0].get("fem"))) for k, b in BODIES.items()}, heads=list(HEADS), props=list(PROPS), worn=WORN, closet=CLOSET, hair=HAIR, skin=SKIN, gear=GEAR); path.write_text(json.dumps(note))
 

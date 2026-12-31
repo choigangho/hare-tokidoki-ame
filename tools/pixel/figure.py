@@ -159,17 +159,17 @@ def body(yaw, t, who, pose):
     face = lambda x, y, z: chin + (crown - chin) * y + (right * x + fwd * z) * big
     seed = who.get("seed", 1); belly = who.get("belly", 0.); stride = 0.
     # 다리
-    knees, feet = [], []
+    knees, feet = [], []; puff_ = who.get("crease", 1)      # 주름의 부푼 정도
     for i, sx in enumerate((-1, 1)):
         hj = hip + V(sx * .080 * fat, -.02, 0); ft = V(*p["feet"][i]) if "feet" in p else V(sx * .085, .075, 0); kn, ft = bend(hj, ft, .43 * k, .42 * k, V(sx * .10, .1, 1.)); knees.append(kn); feet.append(ft)
         rr = (.080 if not fem else .070) * (.4 + .6 * fat); bare = low in ("skirt", "bare"); m = "sock" if bare else "low"; c.part("leg")
         front = V(sx * .1, .3, 1)
         if bare: c.rod(hj, kn, rr, rr * .70, m); c.rod(kn, ft + V(0, .02, 0), rr * .66, rr * .40, m, .03); c.rod(kn + (ft - kn) * .22 + V(0, 0, -.016), kn + (ft - kn) * .42 + V(0, 0, -.012), rr * .56, rr * .5, m, .04)
         else:
-            c.rod(hj, kn, rr * 1.02, rr * .80, m, amp=.0045, freq=16, seed=seed + i); c.rod(kn, ft + V(0, .035, 0), rr * .80 * who.get("baggy", 1), rr * .74 * who.get("flare", 1), m, .03, amp=.006, freq=22, seed=seed + 5 + i)
+            c.rod(hj, kn, rr * 1.02, rr * .80, m, amp=.0045 * puff_, freq=16, seed=seed + i); c.rod(kn, ft + V(0, .035, 0), rr * .80 * who.get("baggy", 1), rr * .74 * who.get("flare", 1), m, .03, amp=.006 * puff_, freq=22, seed=seed + 5 + i)
             c.rod(kn + (ft - kn) * .1 + V(0, 0, .02), ft + V(0, .06, .024), .030, .030, m, .035)      # 앞주름
             for q, y_ in ((-.035, 0.), (.0, .03), (.035, -.02)): e = kn + V(0, q, 0) - V(0, 0, rr * .74); c.rod(e + V(-.035, y_ * .4, .012), e + V(.035, -y_ * .4, .012), .0075, .0065, m, .012)      # 오금에 접힌 주름
-            for q in (.055, .085, .12): e = ft + V(0, q, 0) + V(0, 0, rr * .50); c.rod(e + V(-.032 * sx, .010, -.004), e + V(.026 * sx, -.006, .004), .009, .007, m, .014)      # 신발 위에 고인 바짓단
+            for q in (.055, .085, .12) if puff_ == 1 else (): e = ft + V(0, q, 0) + V(0, 0, rr * .50); c.rod(e + V(-.032 * sx, .010, -.004), e + V(.026 * sx, -.006, .004), .009, .007, m, .014)      # 신발 위에 고인 바짓단
             c.part("leg"); e = unit(ft - kn); a = ft + V(0, .018, 0); c.loft(a, a - e * .034, [(0, rr * .80 * who.get("flare", 1), rr * .84 * who.get("flare", 1)), (1, rr * .79 * who.get("flare", 1), rr * .83 * who.get("flare", 1))], V(0, .1, 1), m, up=V(0, 1, 0))
         toe = p.get("toe", (0, 0))[i]; tw = p.get("splay", .12) * sx; tip = ft + V(tw * .15, -.044 + toe, .112); c.part()
         c.rod(ft + V(0, .0, -.008), ft + V(0, .055 if fem else .02, -.006), .040 if fem and not bare else .037, .038 if fem and not bare else .035, "shoe")
@@ -198,7 +198,7 @@ def body(yaw, t, who, pose):
     base = hip + V(0, -.05, 0); topy = chest + spine * .045; at = lambda y: (y + .05) / (.46 * k + .095)
     def trunk(o, m, **q):
         b = belly
-        c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * 1.10 + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
+        c.loft(base, topy, [(0, w * 1.02 + o, d * 1.06 + o), (at(.02), w * 1.03 + o, d * 1.08 + o + b * .7, b * .4), (at(.15 * k), w * wa + o, d * .88 + o + b, b * .6), (at(.30 * k), w * 1.05 + o, d * (1.05 if not fem else 1.10) + o + b * .3, .006), (at(.40 * k), w * (1.10 - .10 * who.get("soft", 0)) + o, d * .98 + o), (at((.455 - slope * .5) * k), sw * .78, d * .78), (1, sw * .40, .050)], fore, m, up=spine, amp=.0045, freq=7, seed=seed, **q)
     if who["top"] == "camp":
         lo = hip + V(0, -.075, 0); q = lambda y: (y + .075) / (.46 * k + .12)
         c.loft(lo, topy, [(0, w * 1.12 + .014, d * 1.22 + .016 + spread * .3), (q(.05), w * 1.10 + .010, d * 1.18 + .012), (q(.16 * k), w * 1.04 + .008, d * 1.06 + .008), (q(.30 * k), w * 1.10 + .008, d * 1.12 + .008), (q(.40 * k), w * 1.14 + .006, d * 1.04 + .006), (q(.455 * k), sw * .82, d * .82), (1, sw * .42, .052)], fore, "top", up=spine, amp=.007, freq=6, seed=seed)

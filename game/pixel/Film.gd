@@ -6,6 +6,8 @@ const TAKES := {
 	"x_walk":[[0.0,Vector3(-37.9,1.6,0.8),Vector3(-25,3.5,0.75)],[3.0,Vector3(-34.6,1.6,0.6),Vector3(-21,3.1,0.5)],[6.0,Vector3(-31.4,1.6,0.4),Vector3(-17.5,2.8,0.4)],[9.0,Vector3(-27.1,1.6,0.4),Vector3(-13,2.5,0.4)],[13.0,Vector3(-21.3,1.6,0.4),Vector3(-7,2.2,0.4)]],
 	# 시장 안을 오가는 사람들(Passers.gd). 천천히 걷다가 멈춰 서서 본다
 	"folk":[[0.,Vector3(-21.4,1.58,.9),Vector3(-11.,1.42,.3)],[4.,Vector3(-19.6,1.58,.8),Vector3(-9.,1.40,.2)],[7.,Vector3(-18.8,1.58,.9),Vector3(-8.,1.38,0.)]],
+	"folk_photo":[[0.,Vector3(-32.3,1.5,2.5),Vector3(-37.2,1.35,-.9)],[8.,Vector3(-33.1,1.5,2.7),Vector3(-37.2,1.35,-.9)]],
+	"folk_meet":[[0.,Vector3(-13.6,1.55,1.2),Vector3(-5.,1.25,.9)],[8.,Vector3(-12.6,1.55,1.2),Vector3(-4.,1.25,.9)]],
 	"folk_rain":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[6.,Vector3(-23.9,1.58,-1.3),Vector3(-29.4,1.40,.8)]],
 	"folk_yard":[[0.,Vector3(24.8,1.58,.9),Vector3(35.,1.42,.3)],[4.,Vector3(26.4,1.58,.8),Vector3(37.,1.40,.2)],[7.,Vector3(27.2,1.58,.9),Vector3(38.,1.38,0.)]],
 	# 상점가 어귀에서 동상 곁을 지나 거리로 들어간다
@@ -20,8 +22,8 @@ const TAKES := {
 	"noren_ramen":[[0.,Vector3(-27.2,1.6,1.3),Vector3(-26.85,1.9,4.6)],[2.4,Vector3(-26.9,1.6,2.85),Vector3(-26.85,1.65,6.)],[3.8,Vector3(-26.85,1.6,3.4),Vector3(-26.85,1.6,7.)],[6.4,Vector3(-26.85,1.6,4.2),Vector3(-26.8,1.5,8.)],[8.2,Vector3(-26.9,1.6,5.2),Vector3(-26.7,1.42,9.)],[10.,Vector3(-27.,1.6,5.6),Vector3(-26.6,1.42,9.)]],
 	# 나오면서 돌아보면 물러난 만큼 다시 그림이 된다
 	"leave":[[0.,Vector3(-27.3,1.6,6.2),Vector3(-26.8,1.5,0.)],[2.4,Vector3(-26.9,1.6,4.2),Vector3(-26.9,1.7,-2.)],[4.4,Vector3(-26.7,1.6,1.9),Vector3(-27.6,1.8,-4.)],[6.2,Vector3(-26.4,1.6,.5),Vector3(-31.,2.,1.4)],[8.2,Vector3(-26.4,1.6,-.6),Vector3(-26.6,2.3,4.2)],[12.,Vector3(-26.2,1.6,-1.),Vector3(-26.5,2.7,4.2)]]}
-const FINE := ["x_enter","x_walk","folk","folk_yard","folk_rain"]      # 1초에 서른 장으로 찍는 토막. --fixed-fps 30 으로 켠다
-const LENS := {"statue":52.,"folk":58.,"folk_yard":58.,"folk_rain":56.}      # 화각. 안 적으면 66
+const FINE := ["x_enter","x_walk","folk","folk_yard","folk_rain","folk_photo","folk_meet"]      # 1초에 서른 장으로 찍는 토막. --fixed-fps 30 으로 켠다
+const LENS := {"statue":52.,"folk":58.,"folk_yard":58.,"folk_rain":56.,"folk_photo":50.,"folk_meet":52.}      # 화각. 안 적으면 66
 var rate := 15.      # 1초에 몇 장. shoot.py film 의 --fps 로 바꾼다
 
 func spline(a: Vector3,b: Vector3,c: Vector3,d: Vector3,t0: float,t1: float,t2: float,t3: float,t: float) -> Vector3:
