@@ -102,6 +102,16 @@ func coat(k: int) -> ShaderMaterial:
 	town.skins[key] = mat
 	return mat
 
+# 새로 쌓은 축대가 대신하는 자리(x0,x1,z0,z1,높이의 위 끝,겉의 번호). 이 안의 옛 흙 비탈과 돌은 세우지 않는다
+const CUTS := [[-76.2,-61.95,-36.4,-32.28,5.6,[0,3]],[-88.,-66.,-27.6,-20.5,2.2,[3,4,6]]]
+func cut(v: PackedVector3Array,index: PackedInt32Array,kind: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in range(0,index.size(),3):
+		var c := (v[index[i]]+v[index[i+1]]+v[index[i+2]])/3.
+		if not CUTS.any(func(q: Array) -> bool: return kind in q[5] and c.x>q[0] and c.x<q[1] and c.z>q[2] and c.z<q[3] and c.y<q[4]):
+			out.append_array([index[i],index[i+1],index[i+2]])
+	return out
+
 func ground() -> void:
 	var raw := unpack("village")
 	var n := raw.decode_u32(0)
@@ -113,6 +123,9 @@ func ground() -> void:
 		at += int(k[1])*12
 		a[Mesh.ARRAY_INDEX] = raw.slice(at,at+int(k[2])*4).to_int32_array()
 		at += int(k[2])*4
+		if int(k[0]) in [0,3,4,6]:
+			a[Mesh.ARRAY_INDEX] = cut(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],int(k[0]))
+			if a[Mesh.ARRAY_INDEX].is_empty(): continue
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		var node := MeshInstance3D.new()
@@ -338,7 +351,7 @@ func gear() -> void:
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])
 			banks.append(ps)
-			load("res://pixel/Kit.gd").new().on(town).fence("pz_ivory",ps,1.05,1.8)
+			load("res://pixel/Kit.gd").new().on(town).fence("fr_tube",ps,1.05,1.8)
 			continue
 		for i in ps.size():
 			plot.call(ps[i])

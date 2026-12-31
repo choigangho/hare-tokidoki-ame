@@ -39,10 +39,10 @@ func walls() -> void:
 	# 층 사이의 턱과 그 위의 배관
 	kit.box("sl_ivory",-.04,LONG+.04,LEDGE-.12,LEDGE,-.13,0.)
 	kit.box("sl_grey",-.04,LONG+.04,LEDGE-.16,LEDGE-.12,-.10,0.)
-	kit.beam("of_alu",kit.p(.1,LEDGE+.05,-.05),kit.p(LONG-.1,LEDGE+.05,-.05),.045,.045)
+	kit.beam("fr_tube",kit.p(.1,LEDGE+.05,-.05),kit.p(LONG-.1,LEDGE+.05,-.05),.045,.045)
 	for i in 8: kit.box("cf_iron",.6+i*1.1,.63+i*1.1,LEDGE,LEDGE+.09,-.08,0.)
-	kit.pipe("of_alu",LONG-.13,-.06,.3,TOP,.04)
-	kit.pipe("of_alu",.12,-.06,.3,TOP,.04)
+	kit.pipe("fr_tube",LONG-.13,-.06,.3,TOP,.04)
+	kit.pipe("fr_tube",.12,-.06,.3,TOP,.04)
 	for u: float in [5.0,7.25]:      # 글씨를 비추는 작은 등
 		kit.beam("cf_iron",kit.p(u,4.42,0.),kit.p(u,4.52,-.34),.02,.02)
 		kit.turn("cf_iron",kit.p(u,4.40,-.36),[[.14,.0],[.14,.04],[.0,.085],[.0,.0]],8)
@@ -113,11 +113,11 @@ func verge() -> void:
 		var x := (b-a).normalized()
 		var z := x.cross(Vector3.UP).normalized()
 		var long := a.distance_to(b)
-		base.beam("al_stone",a+z*.35+Vector3.DOWN*.72,b+z*.35+Vector3.DOWN*.72,1.75,1.5)
+		base.beam("hu_conc",a+z*.35+Vector3.DOWN*.72,b+z*.35+Vector3.DOWN*.72,1.75,1.5)
 		town.face("hu_conc",a+z*1.27+Vector3.UP*.14,x,Vector3.DOWN,Vector2(long+.05,.14))
 		town.face("hu_conc",a-z*.4+Vector3.UP*.14,x,z,Vector2(long+.05,1.67))
 		town.face("hu_conc",b-z*.4+Vector3.UP*.14,-x,Vector3.DOWN,Vector2(long+.05,.2))
-	base.fence("pz_ivory",ps.map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.13),.72,1.9)
+	base.fence("fr_tube",ps.map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.13),.72,1.9)
 
 # 동쪽 벽의 뒷문과 창, 실외기 두 대, 낮은 별채
 func east() -> void:
@@ -130,7 +130,7 @@ func east() -> void:
 	kit.box("of_alu",h.position.x-.06,h.end.x+.06,h.position.y-.05,h.position.y,-.12,0.)
 	cooler(.95,4.48)
 	cooler(.95,5.32)
-	kit.pipe("of_alu",.42,-.05,4.3,6.2,.03)
+	kit.pipe("fr_tube",.42,-.05,4.3,6.2,.03)
 	kit.pipe("sl_grey",4.2,-.07,LOW,TOP,.045)
 	kit = base
 	# 별채: 바깥으로 비낀 앞벽과 외쪽지붕
@@ -149,8 +149,8 @@ func east() -> void:
 
 func top() -> void:
 	kit.flat("hu_conc",0.,LONG,0.,BACK,TOP-.22)
-	for q: Array in [[-.06,LONG+.06,-.09,.10],[-.06,LONG+.06,BACK-.1,BACK+.09]]: kit.box("of_alu",q[0],q[1],TOP-.03,TOP+.07,q[2],q[3])
-	for u: float in [0.,LONG]: kit.box("of_alu",u-.09,u+.09,TOP-.03,TOP+.07,0.,BACK)
+	for q: Array in [[-.06,LONG+.06,-.09,.10],[-.06,LONG+.06,BACK-.1,BACK+.09]]: kit.box("fr_tube",q[0],q[1],TOP-.03,TOP+.07,q[2],q[3])
+	for u: float in [0.,LONG]: kit.box("fr_tube",u-.09,u+.09,TOP-.03,TOP+.07,0.,BACK)
 	aerial(1.5,TOP-.2,2.4,2.3)
 	# 옥상의 물통과 빨래 장대
 	kit.turn("sl_ivory",kit.p(6.6,TOP-.1,3.1),[[1.15,.0],[1.12,.35],[1.0,.46],[.0,.46]],14)

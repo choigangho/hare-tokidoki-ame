@@ -2,7 +2,7 @@
 흙과 돌담과 집은 Lanes.gd·Hull.gd 의 그림(al_, hu_)을 함께 쓴다."""
 import numpy as np
 from ramen import T
-from own.white import stones
+from own.white import masonry, stones
 from brush import CLEAR, Canvas, HUSH, STEP, mottle
 
 for n, how in (("vg_wall", (.55, 1.0, .85)), ("vg_worn", (.5, .95, .9)), ("vg_form", (.5, .95, .85)), ("vg_step", (.5, 1., .9)), ("vg_riser", (.5, .95, .85)), ("vg_pipe", (.5, .95, .9)), ("vg_pole", (.5, .95, .9)), ("vg_grass", (.45, .95, .95)), ("vg_tar", (.6, .95, 1.05)), ("vg_slab", (.5, .95, .8)), ("vg_conc", (.5, .95, .8)), ("vg_sand", (.35, .9, .9)), ("vg_yard", (.3, .86, .9)), ("vg_line", (.5, .95, .8)), ("vg_chalk", (.5, .95, .8)), ("vg_white", (.5, .95, .85))): HUSH[n] = how
@@ -50,7 +50,7 @@ def draw():
     c.save("vg_conc")
     for n, k, seed in (("vg_step", "s4", 8120), ("vg_riser", "s3", 8121)):      # 계단의 디딤면과 챌면
         c = Canvas(192, 192, k, seed, 2); d = c.d; c.specks(0, 0, 192, 192, 2200, -1, 3); c.specks(0, 0, 192, 192, 1400, 1, 2); [c.fade(d.uniform(-20, 170), d.uniform(-20, 170), d.uniform(20, 60), d.uniform(12, 40), -1, .35, 0) for _ in range(16)]; c.save(n)
-    stones("vg_wall", 256, 192, 17, 8122, ["s2", "s3", "s3", "s2", "s4", "s3"])            # 비탈의 돌담
+    masonry("vg_wall", 256, 192, 14, 8122, ["w3", "s2", "s3", "w3", "s3", "w4"], "s4"); HUSH["vg_wall"] = (.6, .95, .42)            # 비탈의 돌담
     c = Canvas(16, 64, "s3", 8123); c.rect(0, 0, 3, 64, "s4"); c.rect(12, 0, 4, 64, "s2"); [c.rect(c.d.uniform(0, 15), c.d.uniform(0, 62), T, c.d.uniform(.5, 2), c.d.choice(["o1", "s3", "w3"])) for _ in range(20)]; c.save("vg_pipe")
     c = Canvas(64, 16, "s4", 8126); [c.rect(c.d.uniform(0, 62), c.d.uniform(0, 15), c.d.uniform(.5, 2), T, c.d.choice(["o1", "s3", "w3"])) for _ in range(26)]; c.save("vg_bar")
     c = Canvas(12, 96, "s3", 8124); c.rect(0, 0, 3, 96, "s4"); c.rect(9, 0, 3, 96, "s2"); c.specks(0, 0, 12, 96, 90, -1, 2); c.save("vg_pole")

@@ -32,6 +32,25 @@ def stones(name, w, h, size, seed, tones, joint="k1"):
     c.save(name, .9)
 
 
+def masonry(name, w, h, size, seed, tones, joint="w5", wide=.8, press=.55, after=None):
+    """각진 돌을 맞물려 쌓고 틈을 시멘트로 메운 담. 돌마다 두세 색만 쓰고 앞면은 평평하다. 네 끝이 이어진다"""
+    c = Canvas(w, h, joint, seed); d = c.d; H, W = c.a.shape; s = c.s; nx, ny = round(w / size), round(h / (size * .74))
+    p = [((i + .5 * (j % 2) + d.uniform(.08, .92)) * w / nx % w, (j + d.uniform(.12, .88)) * h / ny, d.uniform(0, size * size * .16)) for j in range(ny) for i in range(nx)]
+    yy, xx = np.mgrid[0:H, 0:W] / s; one = np.full((H, W), 1e9); two = one.copy(); who = np.zeros((H, W), int)
+    for n, (x, y, k) in enumerate(p):      # 무게를 준 거리라 돌 사이의 금이 곧은 선이 된다
+        dx = np.abs(xx - x); dx = np.minimum(dx, w - dx); dy = np.abs(yy - y); dy = np.minimum(dy, h - dy); q = (dx * .88) ** 2 + (dy * 1.18) ** 2 - k
+        m = q < one; two = np.where(m, one, np.minimum(two, q)); who = np.where(m, n, who); one = np.minimum(one, q)
+    px, py, _ = np.array(p).T; dx = (xx - px[who] + w / 2) % w - w / 2; dy = (yy - py[who] + h / 2) % h - h / 2
+    gap = (two - one) / size + (mottle(H, W, .5, .5, seed + 3) - .5) * .5; on = gap > wide; r = np.random.default_rng(seed)
+    k = np.array([STEP[tones[int(r.integers(0, len(tones)))]] for _ in p], np.uint8)[who]; c.a[on] = k[on]
+    a = r.uniform(-.9, .9, len(p)); b = r.uniform(-.25, .3, len(p)) * size; cut = dx * np.sin(a)[who] + dy * np.cos(a)[who] - b[who]      # 쪼갠 면 하나. 곧은 금 위쪽이 조금 밝다
+    c.move((slice(None), slice(None)), 1, on & (cut < 0) & (r.random(len(p)) < .45)[who]); c.move((slice(None), slice(None)), -1, on & (gap < wide + .55) & (dy > 0))
+    c.a[~on & (gap > wide - .3) & (dy < 0)] = STEP["k3"]      # 돌 밑 가장자리의 가는 그늘
+    for _ in range(int(w * h / 60)): c.shift(d.uniform(0, w - 2), d.uniform(0, h - 1), d.uniform(.3, 1.6), .3, d.choice([-1, -1, 1]), None)
+    if after: after(c)
+    c.save(name, press)
+
+
 def outside():
     c = Canvas(192, 192, "s6", 7001); d = c.d; mortar(c, 0, 0, 192, 192, "s", 6)          # 흰 회벽. 물때가 흘렀다
     c.drips(0, 0, 192, 60, 26); c.drips(0, 60, 192, 40, 20)

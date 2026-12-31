@@ -29,6 +29,71 @@ func build(village: RefCounted,_spec: Dictionary) -> void:
 	porch()
 	hang()
 	rooms()
+	bank()
+
+# 집 앞 축대. 원본(N285)처럼 평평한 앞면이 조금 뒤로 눕고, 돌계단이 앞면을 따라 비스듬히 오른다. 점은 [x,z,땅,꼭대기]
+const LEAN := .09
+func bank() -> void:
+	rock([[-76.0,-35.6,1.3,5.36],[-76.0,-32.95,1.3,5.36],[-71.3,-32.3,1.6,5.36],[-70.7,-32.24,1.7,5.36],[-67.45,-31.9,2.1,2.98]])
+	rock([[-71.25,-33.2,2.4,5.36],[-67.4,-32.9,2.4,5.36],[-67.3,-32.42,2.2,5.36],[-65.2,-32.5,2.3,5.30],[-62.5,-32.62,2.4,5.18],[-61.95,-32.9,2.4,5.14],[-61.95,-36.4,2.6,5.30]])
+	# 마당: 축대 위의 흙과 마른 풀
+	for q: Array in [[[-76.0,-36.4],[-76.0,-33.0],[-71.3,-32.4],[-71.25,-36.4]],[[-71.25,-36.4],[-71.25,-33.25],[-67.35,-32.95],[-67.35,-36.4]],[[-67.35,-36.4],[-67.35,-32.5],[-62.5,-32.7],[-61.95,-36.4]],[[-61.95,-36.4],[-62.5,-32.7],[-61.98,-32.95],[-61.95,-34]]]:
+		var v: Array = q.map(func(e: Array) -> Vector3: return Vector3(e[0],5.33,e[1]))
+		kit.quad("sl_earth",v,v.map(func(e: Vector3) -> Vector2: return Vector2(e.x,e.z)))
+	# 물 관: 마당에서 나와 계단을 따라 비스듬히 내려오다 길가에서 꺾인다
+	var a := Vector3(-72.2,4.95,-32.36)
+	var b := Vector3(-68.6,2.95,-31.78)
+	kit.beam("fr_tube",a,b,.11,.11)
+	kit.beam("fr_tube",b,Vector3(-68.35,2.0,-31.72),.11,.11)
+	for t: float in [.05,.5,.95]: kit.beam("of_alu",a.lerp(b,t)+Vector3(-.03,.01,0),a.lerp(b,t)+Vector3(.03,-.01,0),.15,.15)
+	# 녹슨 손잡이. 계단 바깥쪽을 따라 오른다
+	var foot := Vector3(-67.55,2.95,-32.02)
+	var head := Vector3(-70.75,5.36,-32.36)
+	for i in 5:
+		var o := foot.lerp(head,i/4.)
+		kit.beam("vg_pipe",o,o+Vector3.UP*.85,.04,.04)
+	for y: float in [.45,.85]: kit.beam("vg_pipe",foot+Vector3.UP*y,head+Vector3.UP*y,.04,.04)
+
+	# 축대 위의 마른 덤불과 발치의 풀
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2391
+	for i in 30:
+		var t := dice.randf()
+		var up := i<20
+		var o := Vector3(lerpf(-75.8,-71.4,t),5.3,lerpf(-33.2,-32.6,t)) if i<9 else Vector3(lerpf(-67.2,-62.2,t),5.25,-32.85) if up else Vector3(lerpf(-75.8,-69.,t),lerpf(1.58,2.15,t),lerpf(-32.5,-31.62,t)) if i<25 else Vector3(lerpf(-67.,-62.4,t),lerpf(2.62,2.72,t),lerpf(-32.05,-32.2,t))
+		var title: String = "sl_dry" if up and i%4!=3 else "sl_lush"
+		var s: Vector2 = town.extent(title)*dice.randf_range(.5,.8)*(1. if up else .42)
+		for w: float in [.35,-.8]:
+			var r := Vector3(cos(w),0,sin(w))
+			town.face(title,o-r*s.x*.5+Vector3.UP*s.y,r,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
+
+func rock(ps: Array) -> void:
+	var along := 0.
+	for i in ps.size()-1:
+		var a := Vector3(ps[i][0],0,ps[i][1])
+		var b := Vector3(ps[i+1][0],0,ps[i+1][1])
+		var x := (b-a).normalized()
+		var out := Vector3(-x.z,0,x.x)
+		var long := a.distance_to(b)
+		var at := func(o: Vector3,n: int,y: float,d := 0.) -> Vector3:      # 모서리는 이웃 벽과 만나도록 두 벽의 바깥쪽을 더해 민다
+			var push := out
+			var k := i+n
+			if k>0 and k<ps.size()-1:
+				var p := Vector3(ps[k][0]-ps[k-1][0],0,ps[k][1]-ps[k-1][1]).normalized()
+				var q := Vector3(ps[k+1][0]-ps[k][0],0,ps[k+1][1]-ps[k][1]).normalized()
+				var m := Vector3(-p.z-q.z,0,p.x+q.x).normalized()
+				push = m/maxf(.5,m.dot(out))
+			return o+push*(LEAN*(5.36-y)+d)+Vector3.UP*y
+		var g0: float = ps[i][2]
+		var g1: float = ps[i+1][2]
+		var t0: float = ps[i][3]
+		var t1: float = ps[i+1][3]
+		kit.quad("fr_rock",[at.call(a,0,t0),at.call(b,1,t1),at.call(b,1,g1),at.call(a,0,g0)],[Vector2(along,6.-t0),Vector2(along+long,6.-t1),Vector2(along+long,6.-g1),Vector2(along,6.-g0)])
+		# 위 끝을 마감한 시멘트 띠: 앞면과 윗면
+		kit.quad("hu_conc",[at.call(a,0,t0+.05,.05),at.call(b,1,t1+.05,.05),at.call(b,1,t1-.10,.05),at.call(a,0,t0-.10,.05)],[Vector2(along,0),Vector2(along+long,0),Vector2(along+long,.15),Vector2(along,.15)])
+		kit.quad("hu_conc",[at.call(a,0,t0+.05,-.28),at.call(b,1,t1+.05,-.28),at.call(b,1,t1+.05,.05),at.call(a,0,t0+.05,.05)],[Vector2(along,.2),Vector2(along+long,.2),Vector2(along+long,.53),Vector2(along,.53)])
+		kit.quad("hu_conc",[at.call(b,1,t1+.05,-.28),at.call(a,0,t0+.05,-.28),at.call(a,0,t0-.3,-.28),at.call(b,1,t1-.3,-.28)],[Vector2(0,0),Vector2(long,0),Vector2(long,.35),Vector2(0,.35)])
+		along += long
 
 func walls() -> void:
 	kit.punched("of_cream",U0,U1,8.6,EAVE+.1,F2,UPPERS,EAVE+.1)

@@ -3,9 +3,19 @@ import numpy as np
 from brush import CLEAR, HUSH, STEP
 from own.outer import Canvas, grid, noise, ink
 from own.office import run, rust, U
+from own.white import masonry
 
 
 def draw():
+    # ---- 찻집 옆 축대 8 x 4 m. 원본처럼 각진 갈색 막돌을 맞물리고 틈을 시멘트로 메웠다
+    HUSH["fr_rock"] = (.6, 1., .42)
+    def wet(c):      # 마감 띠 밑에서 흘러내린 물때, 틈에 낀 이끼
+        d = c.d
+        for _ in range(7):
+            x, q = d.uniform(0, 250), d.uniform(1, 5)
+            for i in range(int(q * 2)): c.shift(x + i * .5, 20 + d.uniform(0, 3), .5, d.uniform(12, 70) * (1 - abs(i / q - 1) * .6), -1, None)
+        ink(c, (c.a == STEP["s4"]) & (noise(c, .06, .05, 3) > .68) & (noise(c, .5, .5, 4) > .42), "g2")
+    masonry("fr_rock", 256, 128, 13, 9611, ["w3", "s2", "s3", "w3", "s3", "w4"], "s4", after=wet)
     # ---- 찻집 앞벽 9.0 x 7.4 m. 창 밑과 턱 밑의 물자국, 벽에 바로 쓴 푸른 글씨
     w, h = 9 * U, 7.4 * U; c = Canvas(w, h, "s6", 9701); d = c.d; HUSH["fr_white"] = (.10, .95, .75); Y = lambda y: (7.05 - y) * U
     for q in (1.04, 2.52, 4.0, 4.91, 6.4, 7.91): run(c, q * U - .5, Y(4.6), 1.4, d.uniform(16, 25), d, "s4", "s5")
@@ -14,9 +24,11 @@ def draw():
     for x0, y0, s in ((250, 95, -1), (70, 130, 1)):
         x, y = x0, y0
         for _ in range(14): q, r = x + d.uniform(.2, 1.8) * s, y + d.uniform(1, 3); c.line(x, y, q, r, "s4", None, .17); x, y = q, r
-    c.text("風待ち", 6.15 * U, Y(4.36), 12, "b2", None, "go", bold=1); c.text("茶房", 5.95 * U, Y(4.0), 12, "b2", None, "go", bold=1)
-    x, y = 6.62 * U, Y(4.02); c.rect(x, y - 2.4, 6, 4.4, "b2"); c.rect(x + .6, y - 1.8, 4.8, 3.2, "s6"); c.ring(x + 6.6, y - .4, 1.4, "b2"); [c.rect(x + 1 + i * 1.8, y - 5.6 + i % 2, .5, 2.2, "b2") for i in range(3)]
+    c.text("風待ち茶房", 5.35 * U, Y(4.36), 12, "b2", None, "go", bold=1)
+    x, y = 7.5 * U, Y(4.16); c.rect(x, y - 2.4, 6, 4.4, "b2"); c.rect(x + .6, y - 1.8, 4.8, 3.2, "s6"); c.ring(x + 6.6, y - .4, 1.4, "b2"); [c.rect(x + 1 + i * 1.8, y - 5.6 + i % 2, .5, 2.2, "b2") for i in range(3)]
     y, x = grid(c); ink(c, (y > h - 22 * noise(c, .1, .1, 5)) & (noise(c, .4, .3, 6) > .5), "s4"); ink(c, (y > h - 9 * noise(c, .1, .1, 7)) & (noise(c, .6, .4, 8) > .5), "g2"); c.save("fr_white", .25)
+    # 칠한 관과 난간: 무늬가 되풀이되지 않게 거의 민무늬로 두고 칠이 까진 자리만 드문드문
+    c = Canvas(128, 32, "s5", 9612); d = c.d; HUSH["fr_tube"] = (.1, 1., .7); [c.rect(d.uniform(0, 124), d.uniform(0, 31), d.uniform(.5, 3), .34, d.choice(["s4", "s4", "w4"])) for _ in range(26)]; c.save("fr_tube", .2)
     # 옆벽
     w, h = 5 * U, 7.4 * U; c = Canvas(w, h, "s6", 9702); d = c.d; HUSH["fr_side"] = (.10, .92, .75)
     for _ in range(26): run(c, d.uniform(0, w), d.choice([0, 0, 104]), d.choice([.34, .6, 1.1]), d.uniform(10, 60), d, "s5", "s5")
