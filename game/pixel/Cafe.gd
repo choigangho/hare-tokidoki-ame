@@ -99,7 +99,7 @@ func signs() -> void:
 	# 처마 밑 판에 돋을새김한 이름
 	kit.box("cf_frame",1.0,3.06,2.09,2.50,-.17,-.11)
 	for y: float in [2.09,2.50]: kit.box("cf_brass",.98,3.08,y-.012,y+.012,-.185,-.105)
-	for i in 5: kit.card("cf_name" if i==4 else "cf_name_side",2.03,2.123,-.174-i*.005)
+	for i in 3: kit.card("cf_name" if i==2 else "cf_name_side",2.03,2.123,-.178-i*.012)
 	# 오른쪽 벽에서 내민 세모 등 간판
 	var s: Vector2 = town.extent("cf_mark")
 	var o: Vector3 = kit.p(4.98,2.62,-.42)

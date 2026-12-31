@@ -46,7 +46,7 @@ def shell():
     c = Canvas(32, 8, "w4", 9113); c.rect(0, 0, 32, 1, "o4"); c.rect(0, 1, 32, .5, "o5"); c.rect(0, 5, 32, 3, "w2"); c.specks(0, 0, 32, 8, 20); c.save("cf_brass", .5)
     c = Canvas(16, 16, "k2", 9114); c.specks(0, 0, 16, 16, 30, 1); c.save("cf_iron", .5)
     # 간판 판과 글자. 글자는 여러 겹 겹쳐 두께를 낸다
-    for nm, k in (("cf_name", "o5"), ("cf_name_side", "w2")): c = Canvas(58, 11, None, 9115); [c.text("喫茶 三角窓", 29, 5.35 + e, 8.6, k, 70 if k == "o5" else None, "min", bold=1) for e in (0, .34)]; c.save(nm, .3)
+    for nm, k in (("cf_name", "o5"), ("cf_name_side", "w2")): c = Canvas(58, 11, None, 9115); [c.text("喫茶 三角窓", 29, 5. + e, 8.4, k, 70 if k == "o5" else None, "min", bold=1) for e in (0, .34, .68, 1.)]; c.save(nm, .3)
     # 세모 등 간판: 젖빛 유리에 커피잔
     w = 24; c = Canvas(w, 22, None, 9116); y, x = grid(c); m = np.abs(x - 12) < y * .53; ink(c, m, "o5"); c.g[m] = 120; e = m & ((np.abs(x - 12) > y * .53 - 1.1) | (y > 20.7)); ink(c, e, "w1"); c.g[e] = 0
     c.rect(8.2, 13, 6.6, 4.2, "w1"); c.rect(9, 17.2, 5, .8, "w1"); c.rect(14.8, 13.8, 1.8, .7, "w1"); c.rect(16, 13.8, .7, 2.4, "w1"); c.rect(14.8, 15.6, 1.8, .7, "w1"); c.rect(7, 18.5, 9.4, .7, "w1"); [c.rect(q, 9.2 + o, .6, 2.4, "w2") for q, o in ((10, .4), (12, 0), (14, .5))]; c.save("cf_mark", .3)
