@@ -2592,10 +2592,12 @@ def check_photo_steps(by,houses):
     print('candidate steps',sum(row[2]=='후보' for row in status))
     print('occluded / unlogged steps',
           sum(row[2]=='가림' for row in status),sum(row[2]=='미기록' for row in status))
-    print('stair upper traces / toes / single toe samples / no individual trace',
-          len(ids),sum(bool(o['lower_px']) for o in observations),
-          sum(bool(o['lower_px']) and '|' not in o['lower_px'] for o in observations),
-          int(sum(e['steps'] for e in by.values()))-len(ids))
+    # The primary CSV also contains tentative identifications. Count them
+    # only in the candidate group, even if a second line is present.
+    observed=[row for row in status if row[2].startswith('윗선')]
+    print('stair upper traces / partial among them / primary toes / single toe samples',
+          len(observed),sum(row[2]=='윗선 일부' for row in observed),
+          sum(row[3]>1 for row in observed),sum(row[3]==1 for row in observed))
     poses={'N271_h045_p-25':((116.25732,81.96445,30.12),45.40803,-24.22766,8),
            'N271_h090_p-25':((116.25732,81.96445,30.12),89.91807,-23.21461,8),
            'N271_h135_p-25':((116.25732,81.96445,30.12),134.26518,-23.2355,8),
@@ -2829,6 +2831,13 @@ def check_photo_steps(by,houses):
                                ('LN011:1','N281_h180_p-25',49,59),
                                ('bank171:steps','N167_h180_p-25',2,8),
                                ('LN134','N171_h000_p-25',4,19),
+                               ('LN134','N171_h000_p+00',2,19),
+                               ('LN134','N171_h315_p-25',2,9),
+                               ('LN134','N167_h000_p-25',5,19),
+                               ('LN134','N167_h045_p-25',4,5),
+                               ('LN134','N167_h045_p+00',7,19),
+                               ('LN134','N167_h090_p-25',4,12),
+                               ('LN134','N167_h315_p-25',4,5),
                                ('LN136','N240_h270_p-25',106,112),
                                ('LN136','N249_h045_p-25',111,114),
                                ('LN136','N249_h000_p-25',111,114),
@@ -2839,6 +2848,12 @@ def check_photo_steps(by,houses):
                                ('N110:door','N110_h090_p-25',2,6),
                                ('LN119','N231_h315_p-25',92,102)]:
         assert all((key,view,i) in secondary for i in range(first,end))
+    # Do not infer a toe from the following nose in the foreshortened part.
+    for o in observations+supplements:
+        if o['edge']=='LN134' and int(o['row']) in (2,15,16,17,18):
+            assert not o['lower_px']
+    assert any(o['edge']=='LN134' and o['row']=='4' and o['view']=='N167_h000_p-25'
+               and len(o['lower_px'].split('|'))==5 for o in observations)
     # In N325 the operator is west of the playable rectangle. Keep the
     # five lower steps available for scale checks, outside the model ledger.
     with Path(__file__).with_name('boundary_steps.csv').open(encoding='utf8') as f:
@@ -2898,6 +2913,8 @@ def check_photo_steps(by,houses):
                 'upper-east':'terrace','LN073:0':'rail-step','LN073:1':'rail-step'}.get(key,'north')
         if key=='LN136' and o['view'] in ('N243_h000_p-25','N243_h315_p+00'):
             region='turn136'
+        if key=='LN134':
+            region='gate167'
         if key=='LN119' and 10<=i<=21:
             region='fern178'
         if key=='LN119' and i>=105:
@@ -2958,6 +2975,7 @@ def check_photo_steps(by,houses):
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
                 if region=='fern178':limit=3
+                if region=='gate167':limit=7
                 if region=='turn136':limit=6
                 if region=='drain119':limit=8 if 'h135' in o['view'] else 5
                 if region=='pot255':limit=4 if o in observations else 5
