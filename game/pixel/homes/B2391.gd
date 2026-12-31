@@ -70,7 +70,12 @@ func bank() -> void:
 
 func rock(ps: Array,title: String) -> void:
 	var carved := FileAccess.file_exists("res://pixel/art/%s.mesh"%title)      # tools/pixel/stone.py 가 빚은 담. 없으면 판판한 담
-	if carved: load("res://pixel/stone/Stone.gd").stand(title,town.stage)
+	if carved:
+		var wall: Node3D = load("res://pixel/stone/Stone.gd").stand(title,town.stage)
+		var coat: ShaderMaterial = wall.get_child(0).material_override
+		coat.set_shader_parameter("rake",1.)      # 해를 등진 자리라 노을빛이 옆에서 스치게 한다
+		coat.set_shader_parameter("speckle",.35)
+		coat.set_shader_parameter("tint",Color(.86,.84,.84))
 	var along := 0.
 	for i in ps.size()-1:
 		var a := Vector3(ps[i][0],0,ps[i][1])

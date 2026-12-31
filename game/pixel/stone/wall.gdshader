@@ -13,6 +13,8 @@ uniform float calm = 2.;      // 틈의 그늘을 얼마나 풀어 주나
 uniform float relief = 1.;
 uniform vec3 tint : source_color = vec3(1.);
 uniform float wet = 0.;
+uniform float rake = 0.;      // 해를 등진 담: 노을 비친 하늘이 한쪽 위에서 스치는 만큼
+uniform float speckle = 1.;      // 옆면에 새로 찍는 결의 세기
 varying vec3 at;
 varying vec3 across;
 varying vec3 out_way;
@@ -47,7 +49,7 @@ void fragment() {
 		n = textureLod(norm_soft, to, max(lod - .6, 0.));
 		cell = c3.xy + c3.z * vec2(3., 5.);
 		float moss = smoothstep(.0, .06, c.g - max(c.r, c.b)), speck = floor(hash(cell) * 4.) / 3. - .5;
-		c.rgb *= 1. + speck * mix(.17, .75, moss);
+		c.rgb *= 1. + speck * mix(.17, .75, moss) * speckle;
 		c.rgb += moss * max(speck, 0.) * vec3(.03, .025, 0.);
 		float l = sqrt(max(max(c.r, c.g), max(c.b, 1e-4))), l2 = (floor(l * 11.) + .5) / 11.;      // 번지지 않게 밝기를 몇 단으로 끊는다
 		c.rgb *= l2 * l2 / (l * l);
@@ -64,6 +66,10 @@ void fragment() {
 	ALBEDO = c.rgb;
 	float open_ = smoothstep(.25, .95, gap);
 	EMISSION = c.rgb * shade(open_sky, w.y) * mix(min(mix(.18, .72, min(calm, 1.)) + .28 * max(calm - 1., 0.), 1.), 1., open_);
+	if (rake > 0.) {      // 밝은 면은 살구빛, 등진 면은 남보라로 몇 단에 갈라 준다
+		float k = floor(clamp(dot(w, normalize(vec3(-.72, .55, .42))) * .9 + .12, 0., 1.) * 5. + .5) / 5.;
+		EMISSION *= mix(vec3(1.), mix(vec3(.46, .47, .60), vec3(2.05, 1.72, 1.36), k), rake);
+	}
 	float far = clamp((length(VERTEX) - 16.) / 240., 0., 1.);
 	EMISSION += HAZE * far;
 	ROUGHNESS = 1.;

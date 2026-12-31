@@ -14,13 +14,14 @@ LINES = {
     "st_wall": dict(lean=.13, line=[[-2.97, -1.63, 0, 2.55], [-2.97, -.33, 0, 2.55], [2.97, -.33, 0, 2.55], [2.97, -1.63, 0, 2.55]], pipes=[(2.35, .98), (4.32, 1.10), (6.85, 1.22)],
         vines=[(6.18, .62, 1.)], thin=[1.85], hangs=[2.55, 2.72, 4.2]),
     # 시장 어귀 건너편 B2391 집 앞 축대(homes/B2391.gd 의 bank). 계단이 가 와 나 사이로 오른다
-    "st_bank_a": dict(lean=.09, big=.3, line=[[-76.0, -35.6, 1.3, 5.36], [-76.0, -32.95, 1.3, 5.36], [-71.3, -32.3, 1.6, 5.36], [-70.7, -32.24, 1.7, 5.36], [-67.45, -31.9, 2.1, 2.98]],
+    "st_bank_a": dict(lean=.09, tight=True, line=[[-76.0, -35.6, 1.3, 5.36], [-76.0, -32.95, 1.3, 5.36], [-71.3, -32.3, 1.6, 5.36], [-70.7, -32.24, 1.7, 5.36], [-67.45, -31.9, 2.1, 2.98]],
         pipes=[(3.9, 2.3), (6.3, 2.2), (8.6, 2.6)], vines=[(3.3, .55, .8)], thin=[5.6], hangs=[5.2, 6.5, 6.7]),
-    "st_bank_b": dict(lean=.09, big=.3, line=[[-71.25, -33.2, 2.4, 5.36], [-66.6, -32.85, 2.1, 5.36], [-66.5, -32.42, 2.1, 5.36], [-65.2, -32.5, 2.3, 5.30], [-62.5, -32.62, 2.4, 5.18], [-61.95, -32.9, 2.4, 5.14], [-61.95, -36.4, 2.6, 5.30]],
+    "st_bank_b": dict(lean=.09, tight=True, line=[[-71.25, -33.2, 2.4, 5.36], [-66.6, -32.85, 2.1, 5.36], [-66.5, -32.42, 2.1, 5.36], [-65.2, -32.5, 2.3, 5.30], [-62.5, -32.62, 2.4, 5.18], [-61.95, -32.9, 2.4, 5.14], [-61.95, -36.4, 2.6, 5.30]],
         pipes=[(5.9, 1.9), (7.6, 1.75), (9.2, 1.95)], vines=[(8.3, .75, 1.2)], thin=[5.5], hangs=[2.2, 5.6, 6.3, 11.]),
 }
 opts = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
 NAME = next((a for a in sys.argv[1:] if not a.startswith("--")), "st_wall")
+TIGHT = LINES.get(NAME, {}).get("tight", False)      # 큰 축대: 색은 한 가지로 모으고, 큰 돌은 밑에, 이끼는 덩굴 둘레와 발치에만
 SPOT = LINES.get(NAME, LINES["st_wall"]); LINE = np.array(SPOT["line"], float); LEAN = SPOT["lean"]
 RUN = np.r_[0, np.hypot(*np.diff(LINE[:, :2], axis=0).T).cumsum()]      # 꺾이는 곳까지의 길이
 WIDE = 9.2 if SPOT is LINES["st_wall"] else float(RUN[-1]); TOP = float(LINE[:, 3].max()); LOW = float(LINE[:, 2].min()); HIGH = TOP - LOW + (.1 if LOW else 0)
@@ -89,10 +90,11 @@ class Wall:
     # ── 돌 놓기: 큰 돌부터, 밑으로 갈수록 크게. 남은 틈에는 쐐기돌을 끼운다
     def stack(self):
         r = self.rng; self.stones = []
-        for size, tries in ((.36, 60), (.275, 260), (.20, 900), (.13, 1800)):
+        for size, tries in (((.44, 90), (.32, 160), (.235, 700), (.14, 1800)) if TIGHT else ((.36, 60), (.275, 260), (.20, 900), (.13, 1800))):
             for _ in range(round(tries * self.many)):
                 y = r.uniform(-.02, HIGH); x = r.uniform(-.1, WIDE + .1)
                 if y < brow(x) - .02 or size > SPOT.get("big", 1) or size > .32 and foot(x) - y > 1.479 or size > .25 and y - brow(x) < .22: continue
+                if TIGHT and size > .3 and foot(x) - y > (.75 if size > .4 else 1.5) + .5 * np.sin(x * .9): continue      # 큰 돌이 밑을 받친다
                 s = size * r.uniform(.85, 1.12); wide = r.uniform(1.05, 1.75)
                 if all(np.hypot((x - o["x"]) / 1.28, y - o["y"]) > (s + o["r"]) * .76 for o in self.stones): self.add(x, y, s, wide)
         for turn in range(5):      # 서로 밀며 자리를 잡는다
@@ -110,7 +112,7 @@ class Wall:
         self.best, self.g, self.gap = self.claim(.05)
 
     def add(self, x, y, s, wide):
-        r = self.rng; n = int(r.choice([4, 4, 5, 5, 6])); a = (np.arange(n) + r.uniform(-.24, .24, n)) * 2 * np.pi / n + r.uniform(0, 6.3)
+        r = self.rng; n = int(r.choice([4, 4, 4, 5] if TIGHT else [4, 4, 5, 5, 6])); a = (np.arange(n) + r.uniform(-.24, .24, n)) * 2 * np.pi / n + r.uniform(0, 6.3)
         self.stones.append(dict(x=x, y=y, r=s, wide=wide, ang=a, rho=r.uniform(.80, 1.12, n), turn=r.normal(0, .22), wedge=False))
 
     def claim(self, soft):
@@ -148,9 +150,9 @@ class Wall:
                 hs.append(out + slope * (reach_ - (dx * np.cos(a) / o["wide"] + dy * np.sin(a))))
             hs = np.array(hs); body[m] = hs.min(0); self.face[m] = hs.argmin(0)
             t = self.v[m].mean() / HIGH
-            self.hue[m] = r.choice(4, p=[.46, .34, .10, .10]); self.tone0[m] = r.normal(-.02, .06) - (.13 if r.random() < .14 else 0) - .04 * t
+            self.hue[m] = r.choice(4, p=[.72, .28, 0, 0] if TIGHT else [.46, .34, .10, .10]); self.tone0[m] = r.normal(-.02, .06) - (.13 if r.random() < .14 else 0) - .04 * t
         body += lump * .012
-        R = .072; round_ = np.sqrt(1 - (1 - np.clip(self.e / R, 0, 1)) ** 2); floor_ = -.080 + noise(r, H, W, 12, 2) * .012
+        R = .058 if TIGHT else .072; round_ = np.sqrt(1 - (1 - np.clip(self.e / R, 0, 1)) ** 2); floor_ = -.080 + noise(r, H, W, 12, 2) * .012
         self.h = floor_ + (np.maximum(body, -.06) - floor_) * np.where(self.solid, .22 + .78 * round_, 0)
         # 깨진 금: 큰 돌 몇에만 한 줄씩
         for o in self.stones:
@@ -167,6 +169,8 @@ class Wall:
         damp = noise(r, H, W, 120, 2) * 1.7 + .42 * smooth(.5, 0., self.f) + .34 * smooth(.6, 0., self.d) - .44
         want = damp + .26 * smooth(.03, 0., self.e) + .42 * np.clip(gy, -.6, 1.2) - .20 * smooth(.02, .09, self.e) + .16 * noise(r, H, W, 9, 2)
         for x, y in self.pipes: want += .55 * smooth(.16, .03, np.abs(self.u - x)) * (self.v > y + .05) * smooth(1.1, .1, self.v - y)
+        if TIGHT:
+            near = np.max([np.exp(-((self.u - m) / (s * 1.5)) ** 2) for m, s, _ in SPOT["vines"]], 0); want += -.62 + .75 * near + .35 * smooth(.45, 0., self.f)
         want -= .6 * self.slant * smooth(.9, .2, self.d); want[(self.d < .0) & ~self.solid] = -9; self.want = want
         base = self.h.copy(); ys, xs = np.nonzero(want > .30); pick = r.permutation(len(ys))[:int(len(ys) * .16)]
         for k in pick:
