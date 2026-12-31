@@ -38,7 +38,7 @@ class Mix:
 
 
 def side(path):
-    a, b = V["shoot"]["sideS2"], V["shoot"]["sideN2"]; M = Mix(a + b); X = lambda t: np.interp(t, [0, a], [V["cuts"]["sideS2"]["fly"][0][1], V["cuts"]["sideS2"]["fly"][-1][1]]) if t < a else np.interp(t - a, [0, b], [V["cuts"]["sideN2"]["fly"][0][1], V["cuts"]["sideN2"]["fly"][-1][1]])
+    a, b = V["shoot"]["sideS3"], V["shoot"]["sideN3"]; M = Mix(a + b); X = lambda t: np.interp(t, [0, a], [V["cuts"]["sideS3"]["fly"][0][1], V["cuts"]["sideS3"]["fly"][-1][1]]) if t < a else np.interp(t - a, [0, b], [V["cuts"]["sideN3"]["fly"][0][1], V["cuts"]["sideN3"]["fly"][-1][1]])
     def near(x, row, t):      # 가게가 화면 가운데서 얼마나 먼가: (크기, 좌우). 남쪽을 볼 때는 동쪽이 왼쪽
         if (row == "S") != (t < a): return 0., 0.
         d = x - X(t); return float(np.exp(-(d / 3.4) ** 2)), float(np.clip((-d if row == "S" else d) / 7, -.75, .75))

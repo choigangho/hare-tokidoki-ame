@@ -866,6 +866,7 @@ func puddle(at: Vector3) -> void:
 	damp.append([one,0.])
 
 func drop(f: Folk) -> void:
+	if f not in folk: return
 	folk.erase(f)
 	if f.mate: f.mate.mate = null
 	town.extra.erase(f.mat)

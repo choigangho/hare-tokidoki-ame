@@ -1,7 +1,7 @@
 {
 "shoot": {
-"sideS2": 17.0,
-"sideN2": 17.0,
+"sideS3": 17.0,
+"sideN3": 17.0,
 "h_tai": 4.2,
 "h_ske": 8.2,
 "h_but": 8.2,
@@ -31,7 +31,7 @@
 "g_cur": 6.6
 },
 "cuts": {
-"sideS2": {
+"sideS3": {
 "like": "one",
 "slice": [
 [
@@ -347,7 +347,7 @@
 ]
 ]
 },
-"sideN2": {
+"sideN3": {
 "like": "one",
 "slice": [
 [
@@ -571,7 +571,7 @@
 ]
 ],
 "clear": [
-0.9,
+0.35,
 12.0,
 8.4
 ],

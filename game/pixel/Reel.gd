@@ -730,7 +730,7 @@ const SLICE := """
 	float sl_e = sl_w.x + (fract(sin(dot(floor(sl_w.xy * 16.), vec2(12.99, 78.23))) * 43758.5) - .5) * (px_band.z == 0. ? .5 : .9);
 	bool sl_two = px_band.z == 0.;      // px_band.z 가 0 이면 길 양쪽을 x 와 y 사이에서만 연다(옆으로 지나가는 컷)
 	float sl_d = sl_two ? (sl_w.z > 0. ? sl_w.z - 4.2 : -sl_w.z - 3.4) : sl_w.z * px_band.z - 3.4;      // 앞벽에서 가게 안쪽으로 들어간 깊이. px_band: 어디까지, 그 어느 쪽, 북쪽 줄이면 -1, 이 x 까지만(0 이면 끔)
-	bool sl_low = sl_w.z < 0. && sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85 || sl_two && sl_w.z > 0. && sl_w.x > 8.9 && sl_w.x < 14.9 && sl_w.y > 2.95;      // 약국은 단층이라 간판 위는 둔다
+	bool sl_low = sl_w.z < 0. && sl_w.x > 1.4 && sl_w.x < 6.55 && sl_w.y > 2.85 || sl_two && sl_w.z > 0. && sl_w.x > 8.9 && sl_w.x < 14.9 && sl_w.y > 2.26;      // 약국은 단층이라 간판 위는 둔다
 	if (px_band.w > .5 && (sl_two ? sl_e > px_band.x && sl_e < px_band.y : sl_w.x < px_band.w && (sl_e - px_band.x) * px_band.y > 0.) && !sl_low && (sl_d > -.08 && sl_d < .62 && sl_w.y > .14 || sl_d > -1.6 && sl_d < .62 && sl_w.y > 2.35)) discard;
 """
 var sliced_ := {}
