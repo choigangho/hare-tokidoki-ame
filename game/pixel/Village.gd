@@ -18,6 +18,7 @@ var town: Control
 var hull: RefCounted
 var homes := {}      # 이름 → 그 집의 노드
 var specs := {}
+var train: RefCounted      # 동상 뒤를 지나는 전철(Train.gd)
 var land := PackedByteArray()
 var corner := Vector2.ZERO
 var wide := 0
@@ -424,6 +425,8 @@ func gear() -> void:
 		var rail: RefCounted = load("res://pixel/Rail.gd").new()
 		rail.town = town
 		rail.build(ps,plot)
+		train = load("res://pixel/Train.gd").new()
+		train.build(town,rail.aside(ps,rail.TRACKS[0][0],rail.TRACKS[0][1]+.211))
 	var tops: Array = []
 	for i in data.poles.size():
 		var k: Array = data.poles[i]

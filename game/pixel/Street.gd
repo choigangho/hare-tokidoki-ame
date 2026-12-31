@@ -881,6 +881,7 @@ func refresh() -> void:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
 			pose(node,now)
 	lanes.tick(now)
+	if village and village.train: village.train.run(now)
 	if passers: passers.pose()
 	for node in cloths:
 		node.rotation.y = node.get_meta("turn")+node.get_meta("sway",.16)*roundf(2.*sin(floorf(now*6.)/6.*2.3+node.position.x))/2.
