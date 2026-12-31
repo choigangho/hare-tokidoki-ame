@@ -897,7 +897,8 @@ func refresh() -> void:
 		node.global_rotation = Vector3(0,atan2(to.x,to.z),node.get_meta("lean",0.))
 	for node in cast:
 		if node.is_visible_in_tree() or node.material_override:      # 방이 감춰진 사람도 들고 있던 그림은 내려놓게
-			pose(node,now)
+			if quiet and quiet.folk and node.has_meta("quiet"): quiet.folk.pose(node,now)
+			else: pose(node,now)
 	lanes.tick(now)
 	if village and village.train: village.train.run(now)
 	if quiet: quiet.tick(now)

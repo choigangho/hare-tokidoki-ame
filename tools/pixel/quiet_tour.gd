@@ -118,8 +118,31 @@ func looks(out: String) -> void:
 		for i in 25: await process_frame
 		await shot(title)
 
+# 켜자마자 길을 빠른 걸음(3 m/s)으로 끝까지 가며 가장 길게 멈칫한 장들을 잰다. 사람 그림을 올리는 순간이 여기서 드러난다
+func hitch() -> void:
+	var list := []
+	var last := Time.get_ticks_usec()
+	for k in range(4,PATH.size()):
+		var a := Vector2(PATH[k-1][0],PATH[k-1][1])
+		var b := Vector2(PATH[k][0],PATH[k][1])
+		var went := 0.
+		while went<a.distance_to(b):
+			var q := a.move_toward(b,went)
+			var y: float = town.village.height(Vector3(q.x,0,q.y))
+			if is_finite(y): town.eye.position = Vector3(q.x,y+1.6,q.y)
+			toward(aim(Vector3(b.x,town.eye.position.y-.12,b.y)),.09)
+			await process_frame
+			var now := Time.get_ticks_usec()
+			list.append((now-last)/1000.)
+			went += (now-last)*3e-6
+			last = now
+	list.sort()
+	list.reverse()
+	print("걷기  긴 장 ",list.slice(0,6).map(func(v: float) -> int: return roundi(v))," ms  40 ms 넘은 장 ",list.filter(func(v: float) -> bool: return v>40.).size()," / ",list.size(),"  그림 %d MB"%(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.))
+
 func pace() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	await hitch()
 	for title: String in STILLS:
 		var s: Array = STILLS[title]
 		start_(s[0][0],s[0][1])

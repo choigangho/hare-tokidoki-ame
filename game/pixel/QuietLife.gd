@@ -186,7 +186,7 @@ func tick(now: float) -> void:
 			s[0].set_meta("heading",PI*.5*signf(s[3])*(-1. if back else 1.))
 		s[0].position = spot(minf(x,midway.E-.6),s[2])
 	for node: MeshInstance3D in souls.map(func(s: Array) -> MeshInstance3D: return s[0])+stay:
-		if node.material_override and not node.has_meta("airy"):
+		if node.material_override and not node.has_meta("airy") and not node.has_meta("quiet"):
 			node.material_override = village.airy(node.material_override)
 			node.set_meta("airy",true)
 	var used := [0,0,0]

@@ -205,4 +205,5 @@
 - 찍기: `--quiet-film 폴더 처음 끝 초마다몇장 --quiet --only=Tea --no-frames --no-folk`, 정해진 때만은 `--quiet-at=1,8,22`, 정해진 자리는 `--quiet-look=눈x,y,z,보는x,y,z,화각/…`.
 - 걷는 자리: `QuietWalk.gd` 가 구운 자리표(`village_walk.bin`)를 이 자리에서만 덮는다. 바닥 높이는 `floor_()` 의 식, 막힘은 지어 놓은 물건의 세모에서 켤 때 저절로 잰다(발에서 32 cm~1.3 m 사이). 물건을 더하면 그대로 막히고, 새 바닥만 `floor_()` 에 적는다. `--quiet-film` 으로 찍을 때는 만들지 않는다.
 - 걷기 시험: `godot --headless --fixed-fps 30 --path game --script ../tools/pixel/quiet_walk.gd -- --quiet --only=Tea --no-frames --no-folk`. 자판을 눌러 열아홉 길을 걷고 멈춘 자리와 턱을 적는다. `--ways=3,8` 로 나눠 돌리고, `--who=x,z` 는 그 자리의 물건과 높이를, `--map=파일` 은 자리표를 남긴다.
+- 걸을 때 이 자리의 사람: `QuietFolk.gd` 가 그림을 방향마다 잘라 램에 눌러 두고 보이는 방향 하나만 올린다. 자글거림은 `dot.gdshader` 의 `many`(화면 한 점에 드는 그림 점 수)로 잡고, 흰 벽의 옅은 색 여섯은 `Quiet.gd` 의 `CALM` 이 56색에 더한다. 모두 `--quiet` 에서만 켜진다.
 - 맥에서 살피기: `tools/pixel/quiet_tour.gd`. `--looks=폴더 --spot=c_yu,c_out` 은 정한 자리, `--still=폴더` 는 자글거림 견줄 장, `--tour=폴더` 는 집 마당에서 두부 가게까지 걷는 장, `--fps` 는 빠르기.
