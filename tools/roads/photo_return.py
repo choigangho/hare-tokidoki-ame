@@ -72,6 +72,8 @@ def check(by,project):
     def read(file):
         with Path(__file__).with_name(file).open(encoding='utf8') as stream:
             return list(csv.DictReader(stream))
+    import pot255
+    by=dict(by,R39=pot255.ridge(by))
     cameras=read('return_poses.csv')
     rows=read('return_rows.csv')
     stretches={'N291':banks(by),'N267':banks(by,True)}

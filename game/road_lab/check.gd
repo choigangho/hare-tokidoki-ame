@@ -950,7 +950,7 @@ func run() -> void:
 				tree_path.reverse()
 	# Follow the sloping N243 landing across the drain, then turn
 	# onto both shoulders. The center lies between two different grades.
-	for key in ["R38","R39"]:
+	for key in ["R38","R39:screen"]:
 		for side in [.18,.82]:
 			var foot_flight: Dictionary = by_id["LN136"]
 			var branch: Dictionary = by_id[key]
@@ -1522,10 +1522,11 @@ func run() -> void:
 			["upper-lane","terrace-steps","-side27"],
 			["w958107797-1","-bay-back","-LN000","LN081","-R33e"],
 			["-w958107797-west","-bay-back","-LN000","LN046"],
-			["w958107797-1","w958107797-west"],["-LN046","LN081","R39"],
-			["LN011:ridge","ridge-link","LN127","R33e","R39"],
+			["w958107797-1","w958107797-west"],["-LN046","LN081","R39","R39:screen"],
+			["R39","N255:door"],["-R39:screen","N255:door"],
+			["LN011:ridge","ridge-link","LN127","R33e","R39","R39:screen"],
 			["north-ramp","gym","gym-steps","-court"],
-			["R33w","R33e","N271:side"],["-N271:side","-LN081"],["-N271:side","R39"],
+			["R33w","R33e","N271:side"],["-N271:side","-LN081"],["-N271:side","R39","R39:screen"],
 			["LN081","-R33e","-R33w"],["R33w","-LN127","-ridge-link","LN011:0"],
 			["LN141","LN075","-LN082"],["LN140","LN075","LN105"],["LN140","-LN141"],
 			["LN121","LN141"],["LN135","LN141"],["LN121","-LN135"],

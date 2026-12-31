@@ -1643,6 +1643,38 @@ def check_curb391(by,campus):
         assert len(ends)==7 and all(tuple(v) in points for v in ends)
 
 
+def check_pot255(by,campus,observations):
+    marks,residual=arcade_controls('pot255',campus)
+    assert len(marks)==20 and len(residual)==67
+    assert np.median(residual)<1.1 and max(residual)<11
+    door=by['N255:door']
+    landing=np.array(door['paving'])
+    check_banks('pot255.csv','pot255',{'cheek':landing[7:9]},campus,23,1.5)
+    assert by['R39']['nodes'][1]==door['nodes'][0]==by['R39:screen']['nodes'][0]
+    r=np.array(door['rows'])
+    assert len(r)==6 and door['steps']==3 and r[2:5,7].all()
+    for i,n in [(2,9),(3,9),(4,6)]:
+        views={o['view'] for o in observations if o['edge']==door['id'] and int(o['row'])==i}
+        assert len(views)==n and len({v[:4] for v in views})>1
+    # The through lane is split only on its existing cross-section.
+    # The curb hangs above the upper landing along the two walkable bands.
+    bank=np.array(by['R39']['rows'][-2:]+by['R39:screen']['rows'][1:2])
+    assert np.allclose(bank[:,5:7],landing[4:1:-1,:2])
+    drop=bank[:,2]-landing[4:1:-1,2]
+    assert .20<drop.min()<=drop.max()<.26
+    assert np.allclose(landing[8:11,:2],r[4:1:-1,5:7])
+    assert np.allclose(landing[11:13,:2],r[1,3:7].reshape(2,2)[::-1])
+    assert max(abs(landing[11:13,2]-r[1,2]))<1e-6
+    assert abs(landing[10,2]-r[2,2]-door['riser_m'][2])<1e-6
+    assert np.all(np.diff(np.linalg.norm(r[2:5,3:5]-r[2:5,5:7],axis=1))<0)
+    apron=[sh.Polygon(p) for _,p in door['paving_panels']]
+    assert sh.Polygon(landing).symmetric_difference(sh.union_all(apron)).area<1e-7
+    pieces=[*apron,*bands(door)[1:],*bands(by['R39'])[-4:],*bands(by['R39:screen'])[:2]]
+    whole=sh.union_all(pieces)
+    assert whole.geom_type=='Polygon' and not whole.interiors
+    assert abs(sum(sh.area(pieces))-whole.area)<1e-7
+
+
 def check_lawn391(by,campus,observations):
     import csv
     marks,errors=arcade_controls('lawn391',campus)
@@ -2625,6 +2657,7 @@ def check_photo_steps(by):
     check_station455(by,campus)
     check_bend460(by,campus)
     check_park433(by,campus)
+    check_pot255(by,campus,observations+supplements)
     check_lawn391(by,campus,observations+supplements)
     check_curb391(by,campus)
     check_railgate(by,campus)
@@ -2725,7 +2758,7 @@ def check_photo_steps(by):
                 close(field,np.linalg.norm(r[i+1,j:j+2]-r[i,j:j+2]))
             close('rise_to_next_m',abs(top[i+1]-top[i]))
         region={'N462:sill':'bend460','N462:wood':'bend460',
-                'N391:east':'lawn391','N391:west':'lawn391',
+                'N255:door':'pot255','N391:east':'lawn391','N391:west':'lawn391',
                 'N455:stairs':'station455','N458:tiles':'station455',
                 'N430:steps':'shutter430','F345:tile':'fork355','F338:entry':'inn338','N402:tiles':'front402','N402:sill':'front402',
                 'N327:steps':'porch327','bridge-s':'arc280','school-pass':'pass','gym-steps':'gym-steps','gate':'gate','N110:door':'school-road',
@@ -2803,6 +2836,7 @@ def check_photo_steps(by):
                 if key=='N327:steps':limit=4 if o in observations else 6
                 if key=='N402:tiles':limit=3 if o in observations else 6
                 if region=='bend460':limit=2 if o in observations else 4
+                if region=='pot255':limit=4 if o in observations else 5
                 if region=='lawn391':limit=3 if o in observations else 7
                 if region=='station455':limit=4 if o in observations else 8
                 if key=='N430:steps':limit=3 if o in observations else 5
@@ -6154,16 +6188,16 @@ def check_ridge_steps(by):
     run=np.diff(cuts[:,:2],axis=0)
     assert max(abs(np.diff(np.unwrap(np.arctan2(run[:,1],run[:,0])))))<np.radians(5)
     panels=[]
-    for key in ('LN092','LN092-outer','LN071','LN136','R38','R39','LN134','LN119','LN143','bank171:steps'):
+    for key in ('LN092','LN092-outer','LN071','LN136','R38','R39:screen','LN134','LN119','LN143','bank171:steps'):
         e=by[key]
         pieces=bands(e)[int(e.get('shared_start',False)):-1 if e.get('shared_end') else None]
         if key in ('LN092-outer','LN119','LN134','LN143','R38'):pieces=pieces[:12]
-        if key=='R39':pieces=pieces[-10:]
+        if key=='R39:screen':pieces=pieces[-10:]
         panels.extend(pieces)
         if 'paving' in e:
             p=e['paving']
             panels.extend(sh.Polygon([e['paving_center'],a,b]) for a,b in zip(p,p[1:]+p[:1]))
-        if 'junction' in e and key!='R39':panels.append(sh.Polygon(e['junction']))
+        if 'junction' in e:panels.append(sh.Polygon(e['junction']))
     surface=sh.union_all(panels)
     assert surface.geom_type=='Polygon' and not surface.interiors
     assert abs(sum(sh.area(panels))-surface.area)<1e-6
@@ -6910,9 +6944,11 @@ def check(d):
         v=np.diff(pole[:,col:col+2],axis=0)
         assert np.max(abs(np.diff(np.unwrap(np.arctan2(v[:,1],v[:,0])))))<np.radians(10)
     # N267 to the N249 screens. The white line is inside the drain.
-    ridge=np.asarray(by_id['R39']['rows'])
+    import pot255
+    combined=pot255.ridge(by_id)
+    ridge=np.asarray(combined['rows'])
     width=np.linalg.norm(ridge[:,3:5]-ridge[:,5:7],axis=1)
-    cuts=np.array(by_id['R39']['bank_cuts'])
+    cuts=np.array(combined['bank_cuts'])
     assert cuts.shape==(len(ridge)-1,2)
     assert np.all((cuts[:,0]>0)&(cuts[:,0]<cuts[:,1])&(cuts[:,1]<1))
     inside=width[:-1]*(1-cuts[:,0])
@@ -8767,7 +8803,7 @@ def ledger(d):
     cover=sh.union_all([sh.LineString([r[:2] for r in e['rows']]).buffer(3) for e in d['edges']])
     groups=[('lane_net',net),('road_cl',l2['road_cl']),('side_paths',l2['side_paths']),
             ('base',base['paths']),('east',east['roads'])]
-    aliases={'LN003':'stone-ridge','LN006':'stone-ridge','road30':'shade-middle/steps/high','road38':'R38','road39':'R39',
+    aliases={'LN003':'stone-ridge','LN006':'stone-ridge','road30':'shade-middle/steps/high','road38':'R38','road39':'R39 / R39:screen',
              'road44':'R44w/e/out','road46':'N312 공통 바닥','osm_1463673879':'road89:2',
              'LN038':'LN066 / osm_403822728','LN084':'osm_403822728',
              'LN080':'osm_307662550 / osm_403816087','LN085':'osm_307662542 / osm_307858878',

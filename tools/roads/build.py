@@ -694,6 +694,8 @@ class Graph:
         lawn391.fit(self.edges,nodes)
         import cross339
         cross339.fit(self.edges,nodes)
+        import pot255
+        pot255.fit(self.edges,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

@@ -1,0 +1,8 @@
+view,bank,feature,pixels,fit_median_px,fit_max_px,unresolved_indices_0based
+N255_h045_p-25,cheek,side ledge above third lip,458 606|470 598|482 591|490 585,1.02,1.59,
+N255_h090_p-25,cheek,side ledge above third lip,302 551|307 539|312 525|314 519,0.54,0.73,
+N255_h135_p-25,cheek,side ledge above third lip,135 631|136 616|137 598,0.91,1.44,
+N261_h045_p-25,cheek,side ledge above third lip,368 382|374 380|382 377,1.13,1.24,
+N261_h090_p-25,cheek,side ledge above third lip,144 411|151 404|161 398,3.02,3.73,
+N261_h045_p+00,cheek,side ledge above third lip,375 551|386 548|396 544,2.41,4.05,
+N261_h090_p+00,cheek,side ledge above third lip,95 598|109 587|122 577,2.82,3.83,
