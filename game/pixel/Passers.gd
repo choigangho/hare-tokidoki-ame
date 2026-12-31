@@ -249,11 +249,12 @@ func seen_by(how: Dictionary) -> Array:
 		angles.append([ahead.angle_to(r),d,f])
 	return out
 
-# 먼 곳을 채울 만큼 사람이 많으면 눈앞이 붐빈다. 컷이 시작하기 전에 "thin":[8m 안, 16m 안, 30m 안] 만 남기고 겹쳐 선 사람부터 덜어 낸다
+# 먼 곳을 채울 만큼 사람이 많으면 눈앞이 붐빈다. 컷이 시작하기 전에 "thin":[8m 안, 16m 안, 30m 안, 46m 안, 62m 안] 만 남기고 겹쳐 선 사람부터 덜어 낸다
 func thin(how: Dictionary) -> void:
 	var eye := Vector2(how.eye.x,how.eye.z)
-	for band in 3:
-		var ring := [[-6.,8.],[8.,16.],[16.,30.]][band] as Array
+	if how.get("free") is Rect2: for f in folk.duplicate(): if how.free.has_point(f.at): drop(f)      # 카메라가 비울 자리를 먼저 비워야 남은 수가 맞는다
+	for band in how.thin.size():
+		var ring := [[-6.,8.],[8.,16.],[16.,30.],[30.,46.],[46.,62.]][band] as Array
 		while true:
 			var here := folk.filter(func(f: Folk) -> bool: return not f.puppet and not (f.way and f.way[0].has("in")) and f.at.x-eye.x>=ring[0] and f.at.x-eye.x<ring[1] and absf(f.at.y-.4)<3.4)
 			if here.size()<=int(how.thin[band]): break

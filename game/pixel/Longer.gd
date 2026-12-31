@@ -111,12 +111,25 @@ func borrow(town: Control,shops: Array) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.albedo_texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://pixel/far_end.png")))
-	paint.albedo_color = Color(.86,.86,.96)
+	paint.albedo_color = Color(1.,.96,.92)
 	card.material_override = paint
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.layers = 2
 	card.transform = Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(END-.3,FAR_UP-.1+4.66,.4))
 	town.stage.add_child(card)
+	# 가게 불빛. 앞면만 빌려 온 가게에는 등이 없어 불 꺼진 거리처럼 보인다(01-01 01:09 사용자)
+	var x := 59.
+	var side := 0
+	while x<END:
+		var l := OmniLight3D.new()
+		l.position = Vector3(x,level(x)+2.7,[2.7,-1.9][side])
+		l.light_color = Color(["ffbe7a","ffcf96"][side])
+		l.light_energy = 2.6
+		l.omni_range = 8.5
+		l.light_volumetric_fog_energy = .6
+		town.stage.add_child(l)
+		x += 4.6
+		side = 1-side
 	print("먼 가게 앞면 ",parts.size()," 조각씩")
 
 # 영상을 찍을 때의 무게 줄이기. 화면에 티가 나지 않는 것만: 먼 가게의 그림자와 비침, 먼 등불의 그림자, 바닥에 비친 먼 풍경

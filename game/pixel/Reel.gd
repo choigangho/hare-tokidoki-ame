@@ -784,6 +784,7 @@ func play(town: Control,args: PackedStringArray) -> void:
 		if cut.has("crowd") and town.passers:      # 저절로 걸어 다니는 행인. 눈과 화각을 안 적으면 컷의 첫 자리로 고른다(Passers.gd 의 crowd)
 			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
 			how.merge(cut.crowd,true)
+			if cut.has("free"): how.free = cut.free
 			town.passers.crowd(how,(first-(10 if "--quick" in OS.get_cmdline_user_args() else 45))/RATE+1.5+float(how.get("lead",0.)))      # lead: 앞 컷에서 그만큼 걸은 뒤의 같은 사람들
 			if cut.has("free"):      # 카메라 앞을 막을 자리에서 시작하는 행인은 뺀다. 나눠 찍을 때는 자리가 달라지니 한 번에 찍을 것
 				for f in town.passers.folk.duplicate(): if cut.free.has_point(f.at): town.passers.drop(f)
