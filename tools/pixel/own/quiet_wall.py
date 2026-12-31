@@ -139,7 +139,8 @@ def green():
 
 def draw():
     d = json.load(open(ROOT / "game/pixel/midway1.json")); road = np.array(d["road"], float)
-    for k, p in enumerate(d["walls"]):
+    road = np.r_[road[road[:, 0] < -67.79], np.array(d["east"]["road"], float)]
+    for k, p in enumerate(d["walls"] + [d["east"]["wall"]]):      # 뒤의 것은 목욕탕과 두부 가게 건너편
         line = np.array(p["line"], float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))]; xs = np.linspace(line[0, 0], line[-1, 0], 80); ry = np.interp(xs, road[:, 0], road[:, 1])
         p["low"] = float(ry.min()) - .42; p["road"] = (np.interp(xs, line[:, 0], s), ry); p["holes"] = [(float(np.interp(h[0], line[:, 0], s)), h[1]) for h in p.get("holes") or []]
         wall(p, 300 + k)

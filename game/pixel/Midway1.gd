@@ -2,22 +2,27 @@ extends RefCounted
 # 중간길 동쪽의 서쪽 절반(실험 1구간, x -112.2 ~ -67.79). 길바닥, 도랑, 마름모 돌담, 흰 난간. 자리와 높이는 본편에서 잰 midway1.json, 그림은 own/midway.py.
 # 집은 homes/ 의 B2360·B2363·B2380·B2364, 아래쪽 지붕은 B2361·B2381.
 const W := -112.2
-const E := -67.79      # 실험의 가운데 금. 여기서 딱 끊는다
+static var E: float = -60.9 if preload("res://pixel/Quiet.gd").on() else -67.79      # 한적한 자리에서는 두부 가게 앞까지 잇는다(midway1.json 의 east)
 const DITCH := .30      # 도랑 안쪽 너비
 const DEEP := .27
 const LIP := .09
 # 옛 땅을 걷어 내는 네모(x0,x1,z0,z1)
-const OLD := [[W,E,-76.6,-69.],[W,-108.,-69.,-67.9],[-86.4,E,-69.,-60.4]]
+const OLD := [[W,-67.79,-76.6,-69.],[W,-108.,-69.,-67.9],[-86.4,-67.79,-69.,-60.4]]
+const EAST := [-67.79,-60.9,-73.3,-66.9]
 # 난간이 비는 자리: 목욕탕 뒤로 내려가는 샛길, 라디오 집으로 건너는 널
 const GATES := [[-87.5,-86.45],[-94.9,-93.85]]
-const BATH := [-76.85,-67.7]      # 한적한 자리에서 목욕탕 앞마당이 길과 만나는 데(QuietBath.gd)
+const BATH := [-76.85,-60.8]      # 한적한 자리에서 목욕탕과 두부 가게 앞마당이 길과 만나는 데(QuietBath.gd)
 const STOKE := [-88.35,-86.05,-71.1,-60.4]      # 한적한 자리에서 목욕탕의 불 때는 마당(QuietBath.gd)
 static var plan: Dictionary
 var town: Control
 var kit: RefCounted
 
 static func data() -> Dictionary:
-	if plan.is_empty(): plan = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/midway1.json"))
+	if plan.is_empty():
+		plan = JSON.parse_string(FileAccess.get_file_as_string("res://pixel/midway1.json"))
+		if E>-67.:
+			for k: String in ["road","hill","sea"]: plan[k] = plan[k].filter(func(p: Array) -> bool: return p[0]<=-67.79)+plan.east[k]
+			plan.walls.append(plan.east.wall)
 	return plan
 
 static func along(list: Array,x: float,k := 1) -> float:
@@ -267,8 +272,12 @@ func banks() -> void:
 	for x: float in [-91.7,-89.7,-87.,-83.,-80.,-77.,-74.95]: yard.append([x,hill(x)-.2 if x>-89.9 else hill(x)+.02,-76.6,18.0,18.0 if x>-89.9 else road(x)])
 	land.call("mw_yard",yard)
 	var wild := []
-	for x: float in [-74.95,-74.,-72.,-71.,-70.,-69.,-68.,E]: wild.append(at.call(x,-76.6,18.0,along(data().walls[3].line,x,2)-.03))
+	for x: float in [-74.95,-74.,-72.,-71.,-70.,-69.,-68.,-67.79]: wild.append(at.call(x,-76.6,18.0,along(data().walls[3].line,x,2)-.03))
 	land.call("vg_grass",wild)
+	if E>-67.:      # 두부 가게 건너편 담 위의 풀밭
+		var far := []
+		for k: Array in [[-67.79,18.1],[-66.6,18.0],[-65.76,17.5],[-64.91,17.05],[-64.07,16.6],[-63.31,16.2],[E,16.08]]: far.append(at.call(k[0],-73.3,k[1],along(data().east.wall.line,k[0],2)-.03))
+		land.call("vg_grass",far)
 	land.call("hu_conc",[at.call(W,-76.6,20.8,20.8),at.call(-102.1,-76.6,20.8,20.8)])
 	land.call("hu_conc",[at.call(-100.6,-76.6,19.6,19.6),at.call(-91.7,-76.6,19.6,19.55)])
 	# 두 집 사이의 막다른 돌계단
@@ -280,7 +289,7 @@ func banks() -> void:
 		kit.deep = Vector3.FORWARD
 		kit.box("mw_cope",-102.1,-100.6,y-.6,y+.17,-z,-z+(.46 if i<6 else 4.))
 	# 아래 마당: 목욕탕 터
-	quad("vg_slab",[Vector3(-86.4,13.4,-70.3),Vector3(E,13.4,-70.3),Vector3(E,13.4,-60.4),Vector3(-86.4,13.4,-60.4)],[Vector2(0,0),Vector2(18,0),Vector2(18,10),Vector2(0,10)])
+	quad("vg_slab",[Vector3(-86.4,13.4,-70.3),Vector3(-67.79,13.4,-70.3),Vector3(-67.79,13.4,-60.4),Vector3(-86.4,13.4,-60.4)],[Vector2(0,0),Vector2(18,0),Vector2(18,10),Vector2(0,10)])
 
 func gates() -> Array: return GATES+[BATH] if town.quiet else GATES
 
@@ -344,12 +353,17 @@ func green() -> void:
 		for i in 7: tuft("mw_weed%d"%(dice.randi()%4),Vector3(x0-dice.randf()*.5,road(x0)-DEEP,hill(x0)+dice.randf_range(.04,.26)),.30,dice.randf_range(.2,.38),dice.randf()*3.)
 	# 풀 비탈. 담이 낮아지는 까닭이다: 뒤가 마당이 아니라 자연 비탈이라 낮은 담으로 흙만 막았다
 	for i in 240:
-		var u := dice.randf_range(-74.8,E-.12)
+		var u := dice.randf_range(-74.8,-67.91)
 		var t := dice.randf()
 		var low: float = along(data().walls[3].line,u,2)-.03
 		var z := lerpf(hill(u)-.24,-76.5,t)
 		var dry := dice.randf()<.35
 		tuft("sl_dry" if dry else "sl_lush",Vector3(u,lerpf(low,18.,t)-.04,z),dice.randf_range(.5,.9),dice.randf_range(.22,.50)*(.7 if t<.08 else 1.),dice.randf()*3.)
+	if E>-67.:
+		for i in 150:
+			var u := dice.randf_range(-67.6,E-.05)
+			var t := dice.randf()
+			tuft("sl_dry" if dice.randf()<.3 else "sl_lush",Vector3(u,along(data().east.wall.line,u,2)-.05,lerpf(hill(u)-.24,-73.2,t)),dice.randf_range(.5,.9),dice.randf_range(.2,.45)*(.7 if t<.15 else 1.),dice.randf()*3.)
 	camellia(Vector3(-70.5,16.7,-74.2),dice)
 
 # 담 너머로 가지를 내민 동백 한 그루와 그 밑에 떨어진 꽃

@@ -12,6 +12,8 @@ var smoke: Array = []
 var works: RefCounted      # 배수로, 전봇대, 사당(QuietYard.gd)
 var yard: RefCounted       # 가정집 마당(QuietHome.gd)
 var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
+var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
+var vents: Array = []      # 김이 더 나는 자리(steam 의 줄과 같은 꼴)
 var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
 
@@ -35,6 +37,8 @@ func build(quiet_in: RefCounted) -> void:
 	works.build(self)
 	bath = load("res://pixel/QuietBath.gd").new()
 	bath.build(self)
+	tofu = load("res://pixel/QuietTofu.gd").new()
+	tofu.build(self)
 	town.pack()
 	town.stage = was_[0]
 	town.bins = was_[1]
@@ -160,7 +164,7 @@ func folk() -> void:
 
 # 김과 연기: 부엌 연통, 목욕탕 굴뚝. 점으로 성기게 찍은 뭉치가 오르며 커지고 흩어진다
 func steam() -> void:
-	for k: Array in [[kit.p(10.22,21.1,-.2),12,1.9,.22,.75],[Vector3(-84.8,21.7,-62.3),26,5.6,.6,2.4],[Vector3(-81.5,17.9,-65.),18,3.2,.4,1.6],[kit.p(9.2,20.1,-.1),7,1.1,.16,.5],[Vector3(-55.,15.,-50.),12,4.,.4,1.6],[Vector3(-44.,27.,-86.),12,4.,.4,1.6]]:
+	for k: Array in [[kit.p(10.22,21.1,-.2),12,1.9,.22,.75],[Vector3(-84.8,21.7,-62.3),26,5.6,.6,2.4],[Vector3(-81.5,17.9,-65.),18,3.2,.4,1.6],[kit.p(9.2,20.1,-.1),7,1.1,.16,.5],[Vector3(-55.,15.,-50.),12,4.,.4,1.6],[Vector3(-44.,27.,-86.),12,4.,.4,1.6]]+vents:
 		for i in k[1]: puffs.append([k[0],float(i)/k[1],k[2],k[3],k[4],dice.randf()*TAU])
 	for n in 3:
 		var list := []
@@ -171,9 +175,10 @@ func tick(now: float) -> void:
 	works.tick(now)
 	yard.tick(now)
 	bath.tick(now)
+	tofu.tick(now)
 	for s: Array in souls:
 		var x: float = s[1]+signf(s[3])*fposmod((now-20.)*absf(s[3]),s[4])
-		s[0].position = spot(minf(x,-68.),s[2])
+		s[0].position = spot(minf(x,midway.E-.6),s[2])
 	for node: MeshInstance3D in souls.map(func(s: Array) -> MeshInstance3D: return s[0])+stay:
 		if node.material_override and not node.has_meta("airy"):
 			node.material_override = village.airy(node.material_override)

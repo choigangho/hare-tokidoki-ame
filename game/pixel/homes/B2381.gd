@@ -8,7 +8,7 @@ func build(village: RefCounted,spec: Dictionary) -> void:
 	var cut := Geometry2D.intersect_polygons(ring,PackedVector2Array([Vector2(E,-90),Vector2(0,-90),Vector2(0,-40),Vector2(E,-40)]))
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash(spec.id)
-	for q: PackedVector2Array in cut:
+	for q: PackedVector2Array in ([] if town_quiet(village) else cut):      # 한적한 자리의 동쪽은 두부 가게(QuietTofu.gd)
 		rest.blocks[0].line = Array(q).map(func(v: Vector2) -> Array: return [v.x,v.y])
 		village.block(rest.blocks[0],rest,dice)
 	start(village,Vector3(E,0.,-68.95),PI)
@@ -29,3 +29,5 @@ func build(village: RefCounted,spec: Dictionary) -> void:
 	# 굴뚝: 벽돌에 쇠띠
 	kit.turn("hu_brick",kit.p(stack,0.,6.6),[[21.6,.0],[21.6,.24],[21.6,.33],[21.35,.35],[21.3,.31],[13.,.46]],12)
 	for y: float in [17.6,19.,20.4]: kit.turn("cf_iron",kit.p(stack,0.,6.6),[[y+.05,.36],[y+.05,.44-(y-17.6)*.018],[y-.03,.44-(y-17.6)*.018]],12)
+
+func town_quiet(village: RefCounted) -> bool: return village.town.quiet!=null

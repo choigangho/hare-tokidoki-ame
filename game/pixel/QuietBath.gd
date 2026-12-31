@@ -231,29 +231,11 @@ func outside() -> void:
 	for e: float in [-1.,1.]: kit.beam("cf_beam",kit.p(7.0+e*.19,COURT,-1.22),kit.p(7.0+e*.19,COURT+.95,-1.10),.03,.03)
 	kit.quad("ba_hours",[kit.p(6.79,COURT+.94,-1.125),kit.p(7.21,COURT+.94,-1.125),kit.p(7.21,COURT+.34,-1.205),kit.p(6.79,COURT+.34,-1.205)],[Vector2(0,0),Vector2(.53,0),Vector2(.53,.75),Vector2(0,.75)])
 
-# --- 터 동쪽의 주인집: 전의 잿빛 덩어리에 벽과 창을 입힌다 ------------------------------
+# --- 두부 가게와 맞닿는 동쪽 벽. 동네 알림이 붙는다 ------------------------------
 func neighbor() -> void:
-	kit.flank("mw_creams",-.0,16.5,18.15,-1.36,.2,1.)
-	kit.flank("ba_teal",-.0,15.2,16.5,-1.36,.2,1.)
-	kit.box("ot_granite",-.02,.03,16.47,16.53,-1.36,0.)
 	for i in 3:
 		var q := turned(.02,true)
-		town.face("ba_bill%d"%i,q.p(-1.12+i*.36,17.35-.05*(i%2),0.),q.right,Vector3.DOWN,Vector2(.30,.42),Vector2.ZERO,null,Vector2i.ONE,true)
-	var was_kit := kit
-	start(life.village,Vector3(-57.97,0.,-65.56),atan2(.3524,-.9359))
-	const LONG := 10.50
-	var holes := [Rect2(1.4,16.6,1.5,1.05),Rect2(4.3,16.6,1.5,1.05),Rect2(7.6,16.6,1.5,1.05)]
-	kit.punched("mw_creams",0.,LONG,16.2,18.15,-.02,holes,18.15)
-	kit.slab("hu_conc",[Vector2(0,16.2),Vector2(LONG,16.2),Vector2(LONG,12.),Vector2(0,12.)],-.04,16.2)
-	for i in 3:
-		window(holes[i],-.02,2,"of_alu","mw_creams",false)
-		board("of_lace" if i else "bw_kitchen",holes[i],.15)
-		brow("hu_seam",holes[i].position.x-.15,holes[i].end.x+.15,17.92,.42,.14)
-	town.lamp(kit.p(8.35,17.0,-.5),"ffc070",.7,2.)
-	cooler(6.6,15.75)
-	kit.box("mw_tile",-.05,LONG+.05,18.12,18.26,-.24,.1)
-	kit.pipe("sl_grey",3.6,-.08,15.4,18.1,.04)
-	kit = was_kit
+		town.face("ba_bill%d"%i,q.p(.25+i*.36,17.35-.05*(i%2),0.),q.right,Vector3.DOWN,Vector2(.30,.42),Vector2.ZERO,null,Vector2i.ONE,true)
 
 # --- 불 때는 마당: 길의 샛문에서 내려가는 계단, 헐린 집의 나무 더미, 함석 차양 밑의 아궁이 -----------------
 # 여기서는 u 가 서쪽(x = -u), d 가 바다 쪽(z = d). 길에서 내려다보면 계단 끝에 불빛이 보인다.

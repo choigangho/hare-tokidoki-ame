@@ -28,7 +28,7 @@ func stick(title: String,a: Vector3,b: Vector3,w := .05) -> void: kit.beam(title
 # --- 배수로 ---------------------------------------------------------------
 func gutter() -> void:
 	var x := -112.
-	while x<-68.2:      # 물
+	while x<midway.E-.5:      # 물
 		var a: Vector3 = h(x,.02,-.175)
 		var b: Vector3 = h(x+.8,.02,-.175)
 		kit.quad("kg_water0",[a,b,b+Vector3(0,0,.27),a+Vector3(0,0,.27)],[Vector2(0,0),Vector2(.8,0),Vector2(.8,.27),Vector2(0,.27)])
