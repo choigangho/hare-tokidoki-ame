@@ -69,10 +69,11 @@ def hits():
 def hand(path):
     import shops_cut as C
     M = Mix(C.END); H = hits(); many = lambda t: len(C.PLAN[max(j for j, q in enumerate(C.PLAN) if q[0] <= t)][1])
-    M.bed(B / "bed_boil.ogg", -30, [(0, 1), (2, 1), (2.1, 0), (6.5, 0), (8.6, .5), (12.4, .8), (12.6, 0), (14.5, .3), (16.6, 1.6), (20.5, 1), (C.END, 1)]); M.bed(B / "bed_wok.ogg", -30, [(0, 1), (1.95, 1), (2.05, 0), (6.4, 0), (6.7, .9), (12.45, 1.), (12.55, 0), (14.4, 0), (14.7, .9), (20.5, 1.1), (C.END, 1)], 250)
+    p = [q[0] for q in C.PLAN]; b = C.BALL; M.bed(B / "bed_boil.ogg", -30, [(0, 1), (p[1] - .05, 1), (p[1] + .05, 0), (p[3], 0), (p[5], .5), (b - .1, .8), (b, 0), (p[7], .3), (p[8], 1.6), (p[10], 1), (C.END, 1)]); M.bed(B / "bed_wok.ogg", -30, [(0, 1), (p[1] - .05, 1), (p[1] + .05, .8), (b - .05, 1.), (b + .05, 0), (p[7], 0), (p[7] + .2, .9), (p[10], 1.1), (C.END, 1)], 250)
     M.bed(T / "beds/air.ogg", -46, [(0, 1), (C.END, 1)])
     for k, (t0, box) in enumerate(C.PLAN):
         t1 = C.PLAN[k + 1][0] if k + 1 < len(C.PLAN) else C.END
+        if not k: t0, t1 = C.END, C.END + t1      # 첫 전경의 소리도 끝에서 이어진다
         for n, r in box.items():
             if n == "bil": continue
             size = r[2] * r[3]; pan = (r[0] + r[2] / 2 - .5) * 1.3; j = int(t0 // LOOP[n])
@@ -82,7 +83,7 @@ def hand(path):
                     if t0 <= t < t1: M.hit(x, t, g * min(1., .42 + size) , pan, long=1.6 if x is not None and n in ("tai", "ske", "but") else None)
                 j += 1
         if k: fresh = [n for n in box if n not in C.PLAN[k - 1][1]]; [M.hit(WOOD[(k + i) % len(WOOD)], t0 + .1 + .03 * i, .22, 0, hi=1500) for i, _ in enumerate(fresh[:2])]
-    for t, g in ((13.4, 1.), (13.47, .8), (13.93, .7), (15.2, .5)): M.hit(ball(2150 if g > .75 else 1900), t, g * .9, .0)      # 치는 순간과 맞는 순간들
+    for t, g in ((C.BALL + .9, 1.), (C.BALL + .97, .8), (C.BALL + 1.43, .7), (C.BALL + 2.7, .5)): M.hit(ball(2150 if g > .75 else 1900), t, g * .9, .0)      # 치는 순간과 맞는 순간들
     M.out(path, even=.12)
 
 
