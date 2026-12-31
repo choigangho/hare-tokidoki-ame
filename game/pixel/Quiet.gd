@@ -9,6 +9,7 @@ var parts := ["sun","shade","haze","tree","calm","green","life","dots"]
 var dice := RandomNumberGenerator.new()
 var falling: Array = []
 var life: RefCounted      # 사람과 살림(QuietLife.gd)
+var folk: RefCounted      # 걸을 때 사람 그림을 한 방향씩만 올린다(QuietFolk.gd)
 var walk: RefCounted      # 발 디딜 높이와 막힘(QuietWalk.gd)
 var midway: GDScript = load("res://pixel/Midway1.gd")
 
@@ -36,12 +37,23 @@ func build(town_in: Control) -> void:
 			var made: RefCounted = load("res://pixel/QuietWalk.gd").new()
 			made.build(self)
 			walk = made
+			folk = load("res://pixel/QuietFolk.gd").new()
+			folk.build(town)
+			for node: Node3D in life.stay+life.souls.map(func(s: Array) -> Node3D: return s[0]): node.set_meta("quiet",true)
 	if "dots" in parts: whole.call_deferred()      # 마지막 화면이 선 뒤에
 
 # 온통 도트: 집, 길, 잎, 하늘, 빛까지 화면 전체를 같은 크기의 점(640×360)과 시장의 56색으로 찍는다.
 # 가는 전선이 끊기지 않게 한 점 안은 네 번 뜬 뒤에 색을 고른다.
+const CALM := ["907465","ae8f78","c8a888","8f877b","a39c8e","bbb3a1"]
 func whole() -> void:
 	town.grain(false)
+	# 전등 밑의 흰 벽이 앉을 옅은 색이 56색에 없어 분홍과 잿빛 점으로 갈라졌다. 여기서만 그 사이 색 여섯을 더 둔다
+	var was: Image = town.picture("palette")
+	was.convert(Image.FORMAT_RGB8)
+	var all := Image.create(was.get_width()+CALM.size(),1,false,Image.FORMAT_RGB8)
+	all.blit_rect(was,Rect2i(Vector2i.ZERO,was.get_size()),Vector2i.ZERO)
+	for i in CALM.size(): all.set_pixel(was.get_width()+i,0,Color(CALM[i]))
+	town.last.set_shader_parameter("colors",ImageTexture.create_from_image(all))
 	town.world.msaa_3d = Viewport.MSAA_4X
 
 func has(k: String) -> bool: return k in parts

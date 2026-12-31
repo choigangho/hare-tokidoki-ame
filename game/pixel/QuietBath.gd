@@ -129,9 +129,9 @@ func lobby() -> void:
 	kit.flat("bk_ceil",A,B,.1,BACK,CEIL,true)
 	for k: Array in [[A,1.],[B,-1.]]:
 		kit.flank("ba_white",k[0],DOMA,17.0,.1,BACK,k[1])
-		kit.flank("sl_ivory",k[0],17.0,CEIL,.1,BACK,k[1])
+		kit.flank("ba_plaster",k[0],17.0,CEIL,.1,BACK,k[1])
 	kit.punched("ba_white",A,B,DOMA,17.0,BACK,[WOMEN,MEN],17.0)
-	kit.punched("sl_ivory",A,B,17.0,CEIL,BACK,[WOMEN,MEN],CEIL)
+	kit.punched("ba_plaster",A,B,17.0,CEIL,BACK,[WOMEN,MEN],CEIL)
 	kit.box("cf_beam",A,B,16.98,17.05,BACK-.03,BACK)
 	for u: float in [A+.05,3.3,6.1,B-.05]: kit.box("cf_beam",u-.05,u+.05,UP,CEIL,BACK-.05,BACK)
 	for i in 3: kit.box("cf_beam",A,B,CEIL-.12,CEIL,.9+i*1.5,1.0+i*1.5)
@@ -233,9 +233,9 @@ func dressing(out: float,f: float,men: int) -> void:
 	for i in 7: kit.box("cf_beam",a+.3+i*.62,a+.34+i*.62,17.95,17.98,5.1,BATH)
 	for e: Array in [[a,1.],[b,-1.]]:
 		kit.flank("of_plank",e[0],UP,UP+.92,5.1,BATH,e[1])
-		kit.flank("sl_ivory",e[0],UP+.92,17.98,5.1,BATH,e[1])
+		kit.flank("ba_plaster",e[0],UP+.92,17.98,5.1,BATH,e[1])
 		from("cf_beam",e[0],e[1],0.,.03,UP+.90,UP+.95,5.1,BATH)
-	kit.punched("sl_ivory",a,b,UP,17.98,BATH,[g],17.98)
+	kit.punched("ba_plaster",a,b,UP,17.98,BATH,[g],17.98)
 	kit.casing("cf_beam",g,BATH,Vector2i.ONE,.07,.12)
 	kit.casing("cf_beam",Rect2(g.position.x+(.02 if men else .68),UP+.03,.75,1.90),BATH-.09,Vector2i(1,1),.05,.035)      # 밀어 둔 유리문. 위는 젖빛, 아래는 널
 	var leaf := g.position.x+(.07 if men else .73)
@@ -325,13 +325,13 @@ func bathing(out: float,f: float,men: int) -> void:
 	const LO := UP-.06
 	kit.flat("ba_floor",a,b,BATH,10.8,LO)
 	kit.punched("ba_white",a,b,LO,17.72,BATH+.07,[g],17.72)
-	kit.slab("sl_ivory",[Vector2(a,TALL),Vector2(b,TALL),Vector2(b,17.72),Vector2(a,17.72)],BATH+.07,TALL)
+	kit.slab("ba_plaster",[Vector2(a,TALL),Vector2(b,TALL),Vector2(b,17.72),Vector2(a,17.72)],BATH+.07,TALL)
 	kit.flank("ba_white",out,LO,17.72,BATH,10.8,f)
-	kit.flank("sl_ivory",out,17.72,TALL,BATH,10.8,f)
+	kit.flank("ba_plaster",out,17.72,TALL,BATH,10.8,f)
 	from("ba_mosaic",out,f,0.,.014,17.66,17.73,BATH,10.8)
 	for i in 2: side("ba_high",out,f,8.75+i*1.25,17.90,.72)
 	# 안쪽 벽: 벽화, 그 밑의 동네 가게 광고판
-	kit.slab("sl_ivory",[Vector2(a-.2,19.1),Vector2(b+.2,19.1),Vector2(b+.2,LO),Vector2(a-.2,LO)],10.80,19.1)
+	kit.slab("ba_plaster",[Vector2(a-.2,19.1),Vector2(b+.2,19.1),Vector2(b+.2,LO),Vector2(a-.2,LO)],10.80,19.1)
 	board("ba_white",Rect2(a,LO,ROOM,.75),10.785)
 	pic("ba_mural_b" if men else "ba_mural_a",(a+b)*.5,16.70,10.78)
 	pic("ba_ads",(a+b)*.5,16.44,10.775)
@@ -340,7 +340,7 @@ func bathing(out: float,f: float,men: int) -> void:
 	# 천장: 널을 댄 비스듬한 천장이 가운데의 김 빼는 창으로 모인다
 	for q: Array in [[BATH,TALL-.10,8.75,19.02],[8.75+1.1,19.02,10.82,TALL-.10]]:
 		kit.quad("ba_boards",[kit.p(b,q[1],q[0]),kit.p(a-.2*men,q[1],q[0]),kit.p(a-.2*men,q[3],q[2]),kit.p(b,q[3],q[2])],[Vector2(b,0),Vector2(a,0),Vector2(a,1.1),Vector2(b,1.1)])
-		for i in 6: kit.beam("sl_ivory",kit.p(a+.05+i*.84,q[1]-.02,q[0]),kit.p(a+.05+i*.84,q[3]-.02,q[2]),.05,.06)
+		for i in 6: kit.beam("ba_plaster",kit.p(a+.05+i*.84,q[1]-.02,q[0]),kit.p(a+.05+i*.84,q[3]-.02,q[2]),.05,.06)
 	for d: float in [8.75,9.85]:
 		for i in 3: pic("ba_high",a+.72+i*1.44,19.02,d,.96)
 		kit.box("cf_beam",a,b,18.98,19.03,d-.03,d+.03)

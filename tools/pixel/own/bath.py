@@ -3,7 +3,7 @@
 import math
 import numpy as np
 from people import C, V, S_, keys, walk
-from brush import CLEAR, Canvas, STEP
+from brush import CLEAR, Canvas, DOWN, STEP
 from own.dagashi import shape
 from own.family import poly, S, perm_
 
@@ -22,7 +22,10 @@ def tiles():
                 if d.random() < .4: c.shift(x + tw * .2, j * th + T * 2, T, th * .5, 1)
         return c
     c = sheet("ba_teal", 48, 48, 2, 4, ["t2", "t2", "t3", "t2", "b2"], "k2", seed=71, odd=("t4", "t1")); c.specks(0, 0, 48, 48, 26); c.save("ba_teal", 1.)
-    c = sheet("ba_white", 48, 48, 3, 3, ["s6", "s6", "s5", "s6"], "s4", seed=72, odd=("b5",)); c.save("ba_white", .9)
+    c = sheet("ba_white", 48, 48, 3, 3, ["s6"], "s4", seed=72)      # 흰 타일. 한 빛깔로 쉬게 하고 줄눈만 살린다
+    d = c.d; [c.shift(3 * i + T, 3 * j + T, 3 - T * 1.4, 3 - T * 1.4, -1) for i, j in {(d.randrange(16), d.randrange(16)) for _ in range(6)}]; c.save("ba_white", .22)
+    c = Canvas(96, 72, "s6", 70, scale=S); [c.shift(c.d.uniform(0, 90), c.d.uniform(0, 70), c.d.uniform(2, 6), T, -1) for _ in range(16)]      # 회벽. 흙손 자국 몇뿐
+    c.save("ba_plaster", .22)
     c = Canvas(32, 32, "s4", 73, scale=S); d = c.d      # 현관 바닥: 둥근 자갈 타일 사이의 꽃무늬
     for j in range(20):
         for i in range(-1, 20):
@@ -97,8 +100,7 @@ def inside():
     c.save("ba_rules", .3)
     c = Canvas(20, 40, None, 106, scale=S); c.rect(8.4, 16, 3.2, 20, "s5"); c.rect(3, 35, 14, 4, "s4"); c.edge(3, 35, 14, 4, "s6", "s2", .4); c.ring(10, 9, 8.6, "s4", "s6", thick=1.2); c.ring(10, 9, 5.6, "s4"); c.ring(10, 9, 2.6, "s3"); a_ = [c.line(10, 9, 10 + 6 * math.cos(q), 9 + 6 * math.sin(q), "b4", None, .3) for q in np.linspace(0, math.tau, 9)[:-1]]; c.line(10, 9, 13.4, 3.6, "k1", None, .8); c.ring(10, 9, 1, "k1", "r3"); c.rect(9, 27, 2, 1, "k2"); c.save("ba_scale", .9)      # 대저울
     c = Canvas(18, 7, None, 107, scale=S); poly(c, [(.6, .6), (17.4, .6), (15.8, 6.8), (2.2, 6.8)], "o3")
-    for j in range(5):
-        for i in range(12): c.rect(1.4 + i * 1.3 + .6 * (j % 2), 1 + j * 1.2, .8, .7, "o4" if (i + j) % 2 else "w4")
+    for j in range(5): c.rect(1.6 + j * .28, 1.3 + j * 1.1, 14.8 - j * .56, .8, "o4" if j % 2 else "o3"); [c.shift(2 + j * .3 + i * 2 + j % 2, 1.3 + j * 1.1, .5, .8, -1) for i in range(7)]      # 가로살이 날대를 번갈아 넘는다
     c.rect(.4, .3, 17.2, .9, "o4"); c.rect(3, -.2, 8, 1, "s6"); c.save("ba_basket", .4)
     c = Canvas(12, 5.4, None, 108, scale=S); poly(c, [(.3, .3), (11.7, .3), (10.4, 5.2), (1.6, 5.2)], "o4"); c.rect(.2, .2, 11.6, .8, "o5"); c.rect(2, 4, 8, .5, "o3"); c.save("ba_tub", .6)
     c = Canvas(40, 9, None, 109, scale=S); d = c.d      # 番台 위의 비누, 수건, 사탕 병
@@ -181,13 +183,14 @@ def water_rooms():
 
 def dressing():
     """탈의실: 등나무 바닥과 바구니, 큰 거울, 알림"""
-    c = Canvas(48, 48, "w5", 220, scale=S); d = c.d      # 등나무를 엮은 바닥
-    for j in range(48):
-        for i in range(-1, 17): c.rect(i * 3 + (j % 2) * 1.5 + T, j + T, 2.7, .72, d.choice(["w5", "w6", "o3", "w5", "w5"])); c.shift(i * 3 + (j % 2) * 1.5 + T, j + .62, 2.7, T, -1)
-    c.specks(0, 0, 48, 48, 40); c.save("ba_rush", .8)
-    c = Canvas(24, 12, "w3", 221, scale=S); d = c.d      # 바구니의 겉
-    for j in range(12):
-        for i in range(-1, 13): c.rect(i * 2 + (j % 2), j + T, 1.7, .74, d.choice(["o3", "w5", "o4", "w5"])); c.shift(i * 2 + (j % 2), j + .6, 1.7, T, -1)
+    def weave(c, x0, y0, w, h, post, t, ks):
+        """등나무 엮음: 가로로 길게 이어지는 살이 날대마다 앞뒤로 넘나든다. 이음매가 없어 벽돌로 안 보인다"""
+        c.rect(x0, y0, w, h, "w3"); H, W = c.a.shape; y, x = np.mgrid[0:H, 0:W] / S; on = (x >= x0) & (x < x0 + w) & (y >= y0) & (y < y0 + h); j = np.floor((y - y0) / t).astype(int); v = (y - y0) / t - j
+        bow = np.cos((x - x0) / post * math.pi + j * math.pi)      # 1 이면 날대 앞으로 불룩, -1 이면 뒤로 숨는다
+        tone = np.array([STEP[k] for k in ks], np.uint8)[(j * 7 + j // 3) % len(ks)]; c.a[on] = tone[on]
+        m = on & (bow < -.86); c.a[m] = DOWN[c.a[m]]; m = on & (v > .72); c.a[m] = DOWN[c.a[m]]      # 날대 밑으로 숨는 데와 살 사이의 그늘
+    c = Canvas(48, 48, "w5", 220, scale=S); weave(c, 0, 0, 48, 48, 4, 1, ["w5", "o3", "w5", "w5"]); c.save("ba_rush", .8)      # 등나무를 엮은 바닥
+    c = Canvas(24, 12, "w3", 221, scale=S); weave(c, 0, 0, 24, 12, 2, 1, ["o3", "w5", "o3"])      # 바구니의 겉
     c.rect(0, 0, 24, 1, "w5"); [c.shift(i * 1.2, 0, .4, 1, -1) for i in range(20)]; c.save("ba_wick", .6)
     c = Canvas(44, 40, "b5", 222, scale=S)      # 큰 거울. 마을 사람들이 보탠 것
     c.fade(0, 0, 44, 40, -1, .1, .7); poly(c, [(3, 26), (22, 1), (28, 1), (3, 34)], "s6"); poly(c, [(24, 38), (42, 14), (42, 18), (28, 38)], "s6"); c.rect(1, 33, 42, 6, "b4"); c.fade(1, 31, 42, 4, -1, 0, .8); c.specks(1, 34, 42, 5, 20, -1); c.text("寄贈　朝霧町内会", 22, 3.6, 2.2, "o2", None, "min"); c.edge(0, 0, 44, 40, "w4", "w2", 1.1); c.edge(1.1, 1.1, 41.8, 37.8, "o3", "s3", .3); c.save("ba_big", .4)

@@ -32,6 +32,8 @@ varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
 varying vec2 cell;
+// 화면 한 점에 그림의 점이 몇 개 드는가. 한적한 자리(px_low_mix)에서만 잰다
+varying float many;
 
 // 매듭 넷을 지나는 곡선의 몫과 기울기
 vec4 curve(float t) { return .5 * vec4(-t + 2. * t * t - t * t * t, 2. - 5. * t * t + 3. * t * t * t, t + 4. * t * t - 3. * t * t * t, -t * t + t * t * t); }
@@ -77,8 +79,15 @@ void fragment() {
 	vec2 wide = max(fwidth(q), vec2(1e-4));
 	vec2 seam = floor(q + .5);
 	vec2 uv = mix(floor(q) + .5, seam + clamp((q - seam) / wide, -.5, .5), fine) / dots;
-	uv = (uv + cell_at) / sheet;
 	vec2 gx = dFdx(UV) / sheet, gy = dFdy(UV) / sheet;
+	many = 0.;
+	if (px_low_mix.y > 0. && fine < .5) {
+		// 그림의 점이 화면의 점보다 잘면, 점 가운데를 골라 읽을수록 걸을 때마다 다른 점이 걸려 자글거린다. 멀어진 면은 고르게 섞어 읽는다.
+		many = max(wide.x, wide.y);
+		if (many > 1.) uv = UV;
+		if (many > .8) { gx *= 1.25; gy *= 1.25; }
+	}
+	uv = (uv + cell_at) / sheet;
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
 	c.rgb *= tint;
@@ -127,6 +136,6 @@ void light() {
 	float a = face * ATTENUATION;
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
 	a = sqrt(clamp(a, 0., 2.5));
-	a = mix(floor(a * 6. + mix(.5, grid4(cell), .7)) / 6., a, fine);
+	a = mix(floor(a * 6. + mix(.5, many > .7 ? grid4(FRAGCOORD.xy) : grid4(cell), .7)) / 6., a, fine);
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 }
