@@ -799,9 +799,10 @@ func pose(node: MeshInstance3D,now: float) -> void:
 	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),row))
 
 # 길을 오가는 사람과 가게 앞에 선 사람
+var mixed := FileAccess.file_exists("res://pixel/art/passers.json") and "--no-folk" not in OS.get_cmdline_user_args()
 var passers: Node3D      # 부품을 섞어 만든 행인들(Passers.gd). 그림을 아직 안 찍었으면 옛 사람들이 걷는다
 func crowd() -> void:
-	if FileAccess.file_exists("res://pixel/art/passers.json") and "--no-folk" not in OS.get_cmdline_user_args():
+	if mixed:
 		passers = load("res://pixel/Passers.gd").new()
 		street.add_child(passers)
 		passers.build(self)

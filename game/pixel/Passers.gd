@@ -55,6 +55,9 @@ class Folk extends RefCounted:
 	var gone := 1.
 	var leaving := false
 	var stuck := 0.
+	var goal := Vector2.INF
+	var nearest := INF
+	var tries := 0
 	var age := 0.
 	var brolly: Array = []
 	var open := 0.            # 우산이 펴진 만큼
@@ -66,7 +69,7 @@ class Folk extends RefCounted:
 var town: Control
 var book := {}
 var folk: Array[Folk] = []
-var many := 42
+var many := 56
 var dice := RandomNumberGenerator.new()
 var recent: Array = []
 var sheets := {}          # 이름 -> [큰 그림, 절반 그림]
@@ -153,6 +156,11 @@ func clear_(p: Vector2) -> bool:
 		if r.grow(.22).has_point(p): return false
 	return true
 
+func post(p: Vector2) -> Rect2:      # 그 자리를 막은 기둥이나 간판
+	for r: Rect2 in town.solid:
+		if r.grow(.24).has_point(p): return r
+	return Rect2()
+
 # ---- 사람 고르기
 func pick(want := "") -> Folk:
 	var best := {}
@@ -165,6 +173,9 @@ func pick(want := "") -> Folk:
 		var bad := dice.randf()
 		var twin := recent.find([b,h])
 		if twin>=0: bad += 30.*(1.-float(twin)/SAME)
+		for k in mini(12,recent.size()):      # 잇달아 나온 사람은 거리에서도 가까이 있다. 같은 몸이나 머리를 피한다
+			if recent[k][0]==b: bad += 16.*(1.-k/12.)
+			if recent[k][1]==h: bad += 16.*(1.-k/12.)
 		for f in folk:
 			if f.head==h: bad += 14.
 			if f.body==b: bad += 3.+(12. if f.coat==c else 0.)
@@ -252,7 +263,17 @@ func lane(dir: float) -> float: return clampf((1.35 if dir>0. else -.35)+dice.ra
 
 func enter(first := "") -> void:
 	var pair := dice.randf()<.34 and first==""
-	var names: Array = PAIRS[dice.randi()%PAIRS.size()] if pair else [""]
+	var names: Array = [""]
+	if pair:      # 요즘 덜 나온 몸끼리 짝을 짓는다
+		var least := INF
+		for i in 5:
+			var two: Array = PAIRS[dice.randi()%PAIRS.size()]
+			var n := dice.randf()+(3. if two[0]==two[1] else 0.)
+			for f in folk: if f.body in two: n += 1.
+			for k in mini(12,recent.size()): if recent[k][0] in two: n += 3.
+			if n<least:
+				least = n
+				names = two
 	var f := pick(names[0])
 	folk.append(f)
 	var from: String = first if first!="" else door_in()
@@ -313,6 +334,7 @@ func plan(f: Folk,from: String,pair: bool) -> void:
 		else: f.way.append({"p":s[0].p,"act":"look","face":s[0].face,"time":dice.randf_range(5.,16.),"spot":s[0]})
 		z = lane(end-x)
 	var last: Array = gates[to]
+	if not to in ["west","east"]: f.way.append({"p":Vector2(end-signf(end-x)*1.6,z),"loose":true})
 	for i in last.size(): f.way.append({"p":last[i]+(Vector2(0,z-last[i].y) if to in ["west","east"] else Vector2.ZERO),"loose":i==0})
 
 func key_x(s: Array) -> float: return s[0].path[0].x if s[1] else s[0].p.x
@@ -412,6 +434,7 @@ func move(f: Folk,dt: float) -> void:
 	var far := want.length()
 	var dir := want/maxf(far,.001)
 	var pace := f.pace*(.85 if out else 1.)
+	if f.lead and f.mate and f.mate.at.distance_to(f.at)>1.6: pace *= .55      # 뒤처진 짝을 기다린다
 	if not f.lead and f.mate: pace = clampf(f.mate.vel.length()+ (far-.5)*1.4,0.,f.pace*1.5)
 	var push := Vector2.ZERO
 	var slow := 1.
@@ -432,6 +455,14 @@ func move(f: Folk,dt: float) -> void:
 				push += right*way_*(1.-absf(lat)/.85)*(1.-ahead/2.8)*1.5
 				if ahead<.85 and absf(lat)<.42: slow = minf(slow,.35)
 			if d<.58: push -= rel/d*(.58-d)*(5. if not stop else 1.2)
+		if not stop and far>.5:      # 앞을 막은 기둥은 미리 돌아간다
+			for reach_: float in [.45,.95]:
+				var r := post(f.at+dir*reach_)
+				if r.has_area():
+					var lat := (r.get_center()-f.at).dot(right)
+					var mid := (Vector2(f.at.x,.4)-f.at).dot(right)      # 길 가운데 쪽으로
+					push += right*(signf(mid) if absf(mid)>.2 else -signf(lat+.01))*(1.4-reach_)
+					break
 		if not warm:      # 나와도 부딪치지 않는다
 			var rel := Vector2(town.eye.position.x,town.eye.position.z)-f.at
 			var d := rel.length()
@@ -449,15 +480,24 @@ func move(f: Folk,dt: float) -> void:
 		elif clear_(Vector2(f.at.x,to.y)): to.x = f.at.x
 		elif clear_(f.at): to = f.at+Vector2(0,signf(.4-f.at.y))*dt*.6
 	if not inside and f.at.x>-29. and f.at.x<town.EAST and to.y>-3. and to.y<3.8 and (f.way.is_empty() or f.way[0].p.y>-2.4 and f.way[0].p.y<3.2): to.y = clampf(to.y,-2.45,3.25)
-	f.stuck = f.stuck+dt if not stop and f.lead and to.distance_to(f.at)<dt*.12 else maxf(0.,f.stuck-dt)
-	if f.stuck>4.:
+	# 2초 넘게 갈 곳에 가까워지지 못하면 길 가운데로 돌아 나온다
+	if stop or not f.lead or f.goal!=goal:
+		f.goal = goal
+		f.nearest = INF
 		f.stuck = 0.
-		if f.way.size()>1 and not inside: f.way.pop_front()
-		else: f.leaving = true
+	elif far<f.nearest-.12:
+		f.nearest = far
+		f.stuck = 0.
+	else: f.stuck += dt
+	if f.stuck>2.:
+		f.stuck = 0.
+		f.tries += 1
+		if f.tries>6: f.leaving = true
+		elif not inside: f.way.push_front({"p":Vector2(f.at.x+dice.randf_range(-1.2,1.2),dice.randf_range(-.6,1.4)),"loose":true})
 	var gone_ := to.distance_to(f.at)
 	f.at = to
 	var turn: float = f.face if stop and f.face<INF else atan2(f.vel.x,f.vel.y) if f.vel.length()>.12 else f.heading
-	f.heading = rotate_toward(f.heading,turn,dt*(3.6 if stop else 5.))
+	f.heading = rotate_toward(f.heading,turn,dt*3.4)
 	f.phase += gone_/(float(book.bodies[f.body].step)*f.size_)
 	look(f,dt,stop)
 	if not warm: f.y = ground(f)
@@ -535,6 +575,7 @@ func _exit_tree() -> void:
 	for id: int in asked.values(): WorkerThreadPool.wait_for_task_completion(id)
 
 var tidy := 0.
+var fresh := {}      # 그림마다 마지막으로 쓴 때
 func pose() -> void:
 	if not visible: return
 	var seen := {}
@@ -548,9 +589,11 @@ func pose() -> void:
 		if not f.node.visible: continue
 		f.node.position = here
 		draw(f,eye,d<FULL,seen)
-	if Engine.get_process_frames()%90==0:      # 안 쓰는 그림은 내려놓는다
+	for key: Array in seen: fresh[key] = clock
+	if clock>tidy:      # 스무 초 넘게 안 쓴 그림은 내려놓는다
+		tidy = clock+3.
 		for id: String in sheets:
-			for slot in 2: if not seen.has([id,slot]): sheets[id][slot] = null
+			for slot in 2: if fresh.get([id,slot],-99.)<clock-20.: sheets[id][slot] = null
 
 func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 	var yaw := atan2(eye.x-f.at.x,eye.z-f.at.y)
