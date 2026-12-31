@@ -40,7 +40,7 @@ void vertex() {
 		fade = 1. - dry;
 		bool under = p.x > roofed.x && p.x < roofed.y && p.z > roofed.z && p.z < roofed.w && p.y < 9.;
 		bool built = p.x > -28.6 && !((p.x > -15.8 && p.x < -10.2 && p.z < 0.) || (p.x > -20.3 && p.x < -16.7 && p.z > 0.)) && p.y < 9.;
-		if (under || built || (kind == 1 && p.x > -36.2 && p.x < -29. && p.z > 4.6 && p.y < 7.)) fade = 0.;
+		if (under || built || (kind == 1 && p.x > -36.2 && p.x < -28.5 && p.z > 4.3 && p.y < 8.2)) fade = 0.;
 		vec3 to = p - eye;
 		if (spare > 0. && kind == 1 && length(to) < 1.9) fade = 0.;      // 렌즈 코앞의 빗줄기는 뿌연 띠가 되어 뺀다
 		if (spare > 0. && kind == 1 && to.x > .01 && eye.x < roofed.x) {

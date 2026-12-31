@@ -6,10 +6,10 @@ import numpy as np
 from brush import HUSH, Canvas
 from own.skewer import CHAIR, REST, THING, call, chat, dig, elbow, laugh, mix
 from parts import foot, mortar
-from people import C, S_, keys, bowl, sticks
+from people import C, S_, keys, bowl, sticks, walk
 from ramen import H, T, char, grime, plank, post
 
-for n, how in (("front", (.42, .80, .72)), ("bay bay_side", (.30, .82, .7)), ("plaster", (.5, .92, .8)), ("dado", (.4, .9, .85)), ("floor", (.5, .85, .8)), ("tansu", (.34, .92, .85)), ("beam", (.36, .8, .78)), ("frame", (.3, .95, .9)), ("table", (.3, .98, .9)), ("shoji", (.3, .95, .9))):
+for n, how in (("front", (.42, .80, .72)), ("bay bay_side", (.30, .82, .7)), ("plaster", (.5, .92, .8)), ("soot", (.55, .9, .8)), ("dado", (.4, .9, .85)), ("floor", (.5, .85, .8)), ("tansu", (.34, .92, .85)), ("beam", (.36, .8, .78)), ("frame", (.3, .95, .9)), ("table desk", (.3, .98, .9)), ("stick", (.3, .95, .9)), ("pillar", (.36, .85, .82)), ("shoji", (.3, .95, .9))):
     for m in n.split(): HUSH["mu_" + m] = how
 BAY = 113      # 내민 창의 너비(1/32 m). 여섯 칸
 
@@ -55,6 +55,11 @@ def rooms():
     c = Canvas(96, 96, "w3", 3022); plank(c, 0, 0, 96, 96, "w", 4, 12)                              # 넓은 마루널. 사람 다니는 결로 닳았다
     [c.shift(c.d.uniform(0, 95), c.d.uniform(0, 80), T, c.d.uniform(4, 16), c.d.choice([1, 1, -1])) for _ in range(200)]; [c.rect(x + 2, y, T * 2, T * 2, "k1") for x in range(0, 96, 12) for y in (3, 50)]; c.save("mu_floor")
     c = Canvas(64, 16, "w2", 3023); plank(c, 0, 0, 64, 16, "w", 2, 8, False); c.save("mu_beam"); c = Canvas(32, 8, "w3", 3024); plank(c, 0, 0, 32, 8, "w", 3, 4, False); c.save("mu_frame")
+    c = Canvas(96, 120, "o3", 3028); mortar(c, 0, 0, 96, 120, "o", 3); [c.px(c.d.uniform(0, 95), c.d.uniform(0, 119), c.d.choice(["o3", "o2", "w4", "o4"])) for _ in range(520)]      # 주방 김과 그을음이 지나는 벽. 위로 갈수록 검고 물이 흐른 자국
+    c.fade(0, 0, 96, 70, -1, 2.4, .3); c.drips(0, 0, 96, 40, 60); c.drips(0, 40, 96, 26, 50); c.save("mu_soot")
+    c = Canvas(4, 96, "w3", 3035); plank(c, 0, 0, 4, 96, "w", 3, 9); c.save("mu_stick"); c = Canvas(12, 110, "w2", 3036); plank(c, 0, 0, 12, 110, "w", 2, 13); [c.line(x := c.d.uniform(1, 10), y := c.d.uniform(0, 80), x + c.d.uniform(-.4, .4), y + c.d.uniform(14, 40), "w1", None, T) for _ in range(7)]; c.save("mu_pillar")      # 세워 쓰는 나무. 결이 위아래로 곧다
+    c = Canvas(48, 22.4, "w4", 3037); plank(c, 0, 0, 48, 22.4, "w", 4, 7.5, False); c.edge(0, 0, 48, 22.4, "w6", "w2", T * 2)      # 2층 상판. 얼룩 대신 길게 닳은 결
+    [c.shift(c.d.uniform(0, 38), c.d.uniform(1, 21), c.d.uniform(5, 16), T, c.d.choice([1, -1])) for _ in range(36)]; c.save("mu_desk", .5)
     # 서랍 계단의 옆면. 계단마다 이만큼씩 잘라 쓴다. 두 단(반 미터)마다 서랍 한 짝
     c = Canvas(112, 112, "w3", 3025); plank(c, 0, 0, 112, 112, "w", 3, 7, False)
     for i in range(7):
@@ -121,7 +126,19 @@ def carry(t):
 def tray(f, ends, face): a = ends[0][0] + np.array([.16, .0, .05]); f.stack(a, a + np.array([0, .016, 0]), [(0, .17, .15), (1, .18, .16)], "tray")
 
 
+def waiter_walk(t):
+    """그릇 둘을 올린 쟁반을 두 손으로 받쳐 들고 걷는다"""
+    d = walk(t); y = 1.0 + .5 * (d["hip"][1] - .9); d.update(hands=((-.17, y, .30), (.17, y, .30)), hold=[tray, bowl((-.075, y + .02, .35)), bowl((.095, y + .02, .35))], nod=.10, twist=0, lean=.03, pole=(.5, -.85, -.2)); return d
+
+
+def waiter_serve(t):
+    """왼손에 쟁반을 받치고 허리를 굽혀 그릇을 상에 내려놓은 뒤, 고개를 숙이고 빈 그릇을 거둔다"""
+    b = keys(t, (0, 0), (.10, 0), (.26, 1), (.36, 1), (.50, 0), (.60, 0), (.72, 1), (.80, 1), (.94, 0)); n = keys(t, (0, 0), (.48, 0), (.54, 1), (.58, 1), (.64, 0)); r = mix((.10, 1.06, .30), (.14, .84, .58), b)
+    return dict(hip=(.01 * S_(t), .905, -.06 * b), lean=.05 + .42 * b + .10 * n, nod=.14 + .10 * b + .2 * n, look=.3 * n, hands=((-.20, 1.05 - .05 * b, .24), r), hold=[tray] + ([bowl((r[0], r[1] - .01, r[2] + .06))] if .04 < t < .32 or t > .76 else []), mouth=1 if n > .4 else 0, blink=.54 < t < .58, pole=(.8, -.7, -.2))
+
+
 CAST = {
+    "mu_waiter": dict(colors=C("d6a27c", "1e1a1c", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="e6dcc8", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="roll", tall=1.02, seed=3090),
     "mu_captain": dict(colors=C("c08a64", "b4aeaa", "34465c", "3a3a42", "2a2424", hat="2c3a50", **THING), top="knit", low="pants", hat="beanie", hair="buzz", old=1, beard=1, fat=1.10, belly=.03, seed=3061),
     "mu_wife": dict(colors=C("dba884", "6a5c56", "8a6a52", "4a4450", "3a2c2a", over="6a7a72", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062),
     "mu_clerk": dict(colors=C("deab88", "221c20", "dcdad4", "343a48", "221c20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", glasses="2a262c", seed=3063),
@@ -134,10 +151,16 @@ CAST = {
     "mu_guest": dict(colors=C("e2b08c", "4a3026", "9a8258", "38384a", "3a2c2c", scarf="6a3a34", **THING), top="knit", low="pants", hair="bob", fem=True, scarf=1, tall=.95, seed=3070),
     "mu_student": dict(colors=C("dca684", "33262a", "4e5e54", "3a3a48", "3a3034", **THING), top="knit", low="pants", hair="mess", fat=.95, seed=3071),
     "mu_worker": dict(colors=C("c98f6c", "1f1a1c", "7c3a34", "4a4238", "2a2424", **THING), top="knit", low="pants", hair="buzz", fat=1.06, seed=3073),
+    "mu_lady": dict(colors=C("ecc0a0", "2e2226", "b48a86", "3c3a4a", "3a2a2c", over="c8bca6", **THING), top="knit", low="skirt", over="jacket", hair="long", fem=True, tall=.95, seed=3081),
+    "mu_elder": dict(colors=C("cf9c78", "c8c2bc", "4c4a40", "3e3a38", "2c2624", over="6e6450", **THING), top="shirt", low="pants", over="jacket", hair="short", old=1, glasses="3a322e", tall=.96, seed=3082),
+    "mu_mate": dict(colors=C("d09a74", "241e20", "3c5468", "3a3a42", "2a2626", **THING), top="knit", low="pants", hair="mess", sleeve="roll", fat=1.02, seed=3083),
+    "mu_father": dict(colors=C("cc946e", "2a2224", "c9c0a8", "3c4048", "2a2624", over="4a5a4c", **THING), top="shirt", low="pants", over="jacket", hair="side", fat=1.08, belly=.03, seed=3084),
+    "mu_mother": dict(colors=C("e8b898", "3e2a26", "a8604c", "42404a", "3a2c2a", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.95, seed=3085),
     "mu_maid": dict(colors=C("e2b08e", "33242a", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.94, seed=3072),
 }
 P = functools.partial
-CLIPS = {"mu_captain_broth": ("mu_captain", P(broth, way=1), 24, 7, 16), "mu_wife_chat": ("mu_wife", P(dig, way=-1), 32, 7, 16), "mu_clerk_noodle": ("mu_clerk", P(noodle, way=.4), 24, 8, 16), "mu_nurse_noodle": ("mu_nurse", P(noodle, way=-1, o=.4), 24, 8, 16),
+CLIPS = {"mu_waiter_walk": ("mu_waiter", waiter_walk, 14, 14, 16), "mu_waiter_serve": ("mu_waiter", waiter_serve, 40, 10, 16), "mu_lady_gaze": ("mu_lady", P(gaze, way=-1, o=.4), 40, 5, 16), "mu_elder_broth": ("mu_elder", P(broth, way=1, o=.3), 24, 6, 16), "mu_mate_laugh": ("mu_mate", P(laugh, way=1, o=.3), 32, 7, 16), "mu_father_noodle": ("mu_father", P(noodle, way=.5, o=.55), 24, 8, 16), "mu_mother_dig": ("mu_mother", P(dig, way=1, o=.6), 32, 7, 16),      # 2층을 다시 지으며 는 손님
+         "mu_captain_broth": ("mu_captain", P(broth, way=1), 24, 7, 16), "mu_wife_chat": ("mu_wife", P(dig, way=-1), 32, 7, 16), "mu_clerk_noodle": ("mu_clerk", P(noodle, way=.4), 24, 8, 16), "mu_nurse_noodle": ("mu_nurse", P(noodle, way=-1, o=.4), 24, 8, 16),
          "mu_painter_broth": ("mu_painter", P(broth, way=-1, o=.5), 24, 7, 16), "mu_boy_noodle": ("mu_schoolboy", P(noodle, way=1, o=.2), 24, 9, 16), "mu_girl_laugh": ("mu_schoolgirl", P(laugh, way=-1), 32, 7, 16), "mu_teacher_gaze": ("mu_teacher", gaze, 40, 5, 16),
          "mu_driver_noodle": ("mu_driver", P(noodle, way=-.6, o=.7), 24, 9, 16), "mu_guest_gaze": ("mu_guest", P(noodle, way=-.7, o=.55), 24, 8, 16), "mu_student_dig": ("mu_student", P(dig, way=1, o=.3), 32, 8, 16), "mu_worker_noodle": ("mu_worker", P(noodle, way=.5, o=.35), 24, 8, 16), "mu_maid_carry": ("mu_maid", carry, 48, 8, 16, 150)}
 
