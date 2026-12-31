@@ -233,11 +233,11 @@ def body(yaw, t, who, pose):
             c.part(); y = hip + spine * .36 * k; c.loft(y - spine * .05, chest + spine * .02, [(0, w * 1.10 + .021, d * 1.02 + .024, -.004), (.6, sw * .95, d * .96, -.004), (1, sw * .55, .065)], fore, "over", up=spine, thick=.004, gap=(.10, .09))
     elif over == "apron":
         c.part(); z = d * 1.12 + belly + .010
-        if not sit: c.loft(hip + V(0, -.40, 0) + swing * .8, hip + V(0, .13, 0), [(0, w * 1.12 + .02, d * 1.25 + .02 + spread), (.6, w * 1.08 + .012, d * 1.2 + .012 + belly + spread * .3), (1, w * wa + .018, d * .95 + .014 + belly)], fore, "over", up=V(0, 1, 0), thick=.005, gap=(-.10, -.11), amp=.008, freq=11, seed=seed, pleat=.9)
-        c.part(); q = hip + spine * .125 * k; c.loft(q - spine * .016, q + spine * .016, [(0, w * wa + .017, d * .92 + .016 + belly), (1, w * wa + .017, d * .92 + .016 + belly)], fore, "trim", up=spine)
-        c.part(); c.loft(q, hip + spine * .38 * k, [(0, w * wa + .013, d * .95 + .012 + belly), (.6, w * 1.05 + .010, d * 1.08 + .016 + belly * .5), (1, w * 1.02, d * 1.02 + .014)], fore, "over", up=spine, thick=.005, gap=(-.0, -.0))
+        if not sit: c.loft(hip + V(0, -.40, 0) + swing * .8, hip + V(0, .13, 0), [(0, w * 1.12 + .02, d * 1.25 + .02 + spread), (.6, w * 1.08 + .012, d * 1.2 + .012 + belly + spread * .3), (1, w * wa + .018, d * .95 + .016 + belly, belly * .6 + .003)], fore, "over", up=V(0, 1, 0), thick=.005, gap=(-.10, -.11), amp=.008, freq=11, seed=seed, pleat=.9)
+        c.part(); q = hip + spine * .125 * k; c.loft(q - spine * .016, q + spine * .016, [(0, w * wa + .017, d * .95 + .021 + belly, belly * .6 + .003), (1, w * wa + .017, d * .95 + .021 + belly, belly * .6 + .003)], fore, "over", up=spine)
+        c.part(); c.loft(q, hip + spine * .38 * k, [(0, w * wa + .013, d * .95 + .018 + belly, belly * .6 + .003), (.6, w * 1.05 + .010, d * 1.10 + .018 + belly * .5, belly * .3 + .008), (1, w * 1.02, d * 1.04 + .018, .004)], fore, "over", up=spine, thick=.005, gap=(-.0, -.0))
         c.rod(hip + spine * .25 + out(-.3, 0, -.12), hip + spine * .25 + out(.3, 0, -.12), .125, .125, "over", .004, cut=1)
-        for sx in (-1, 1): c.part(); c.rod(hip + spine * .37 * k + out(sx * .082, 0, d * .98), chest + out(sx * .075, .045, .0), .011, .011, "trim"); c.rod(chest + out(sx * .075, .045, .0), hip + spine * .13 * k + out(-sx * .05, 0, -d * .92 - .012), .011, .011, "trim", .01)
+        for sx in (-1, 1): c.part(); c.cord([hip + spine * .37 * k + out(sx * .080, 0, d * 1.02 + .016), hip + spine * .43 * k + out(sx * .082, 0, d * .90 + .014), chest + out(sx * .078, .030, d * .42 + .010), chest + out(sx * .075, .048, .0)], [.010, .010, .010, .011], "trim", .004, flat=(fore, .6)); c.rod(chest + out(sx * .075, .045, .0), hip + spine * .13 * k + out(-sx * .05, 0, -d * .92 - .012), .011, .011, "trim", .01)
     elif who.get("waist") and not sit:      # 허리에만 두른 짧은 가죽 앞치마(나기)
         c.part("waist"); top_ = hip + spine * .118 * k
         c.loft(hip + V(0, -.235, 0) + swing * .5, top_, [(0, w * 1.17 + .032, d * 1.30 + .036 + spread * .8), (.55, w * 1.13 + .024, d * 1.26 + .028 + spread * .4), (1, w * 1.06 + .014, d * 1.10 + .016)], fore, "over", up=V(0, 1, 0), thick=.0045, gap=(-.125, -.105), amp=.010, freq=9, seed=seed, pleat=.95)
@@ -499,7 +499,7 @@ def F_young(who): return not who.get("old") and who["colors"]["hair"].lower() no
 
 def shot(job):
     """people.clip 과 같은 일을 더 촘촘한 칸으로. 다 그린 뒤 처음 크기로 돌려놓는다"""
-    S_ = 3 if job[0].startswith("nagi") else SCALE      # 주인공은 한 번 더 촘촘히
+    S_ = 3 if job[0].startswith(("nagi", "chef")) else SCALE      # 주인공은 한 번 더 촘촘히
     keep = people.W, people.H, people.FOOT, people.PPM, people.body
     name, who, pose, n, fps, dirs, *wide = job; base = int((wide[0] if wide else keep[0]) * S_)
     people.W, people.H, people.FOOT, people.PPM = base, int(keep[1] * S_), int(keep[2] * S_), keep[3] * S_; people.body = body
