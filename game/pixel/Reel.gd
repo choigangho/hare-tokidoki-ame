@@ -27,7 +27,9 @@ const CUTS := {
 	# 2층에서 드론이 되어 창으로 나가, 낮게 날며 1층을, 떠올라 2층까지
 	"d09":{"row":[-27.,34.],"clock":103.2,"fov":60.,"focus":7.,"depth":14.,"blur":.02,"glow":.5,"wet":true,"inside":true,"glide":true,"dawn":[15.5,22.],"part":1.9,"crowd":{"seed":7,"n":60,"want":[1,3,6],"long":24.,"eye":Vector3(-12.,1.6,.4),"to":Vector3(0.,1.4,.4)},"take":[[0.,Vector3(-27.75,5.35,9.6),Vector3(-27.2,4.75,4.2)],[3.3,Vector3(-27.6,5.2,7.2),Vector3(-26.95,4.85,2.)],[5.6,Vector3(-26.98,5.1,4.8),Vector3(-26.5,4.6,-1.)],[7.,Vector3(-26.7,5.0,2.5),Vector3(-23.,3.4,-2.)],[8.5,Vector3(-24.4,2.9,.6),Vector3(-17.,1.1,-1.4)],[10.,Vector3(-20.6,1.5,.3),Vector3(-13.4,.95,-2.6)],[12.6,Vector3(-13.4,1.35,.1),Vector3(-6.6,1.05,3.4)],[15.2,Vector3(-6.,1.35,.7),Vector3(1.,1.0,-2.6)],[17.2,Vector3(-.4,1.6,.4),Vector3(8.6,1.4,.4)],[19.4,Vector3(4.6,4.7,.4),Vector3(14.6,4.0,.4)],[24.,Vector3(11.,5.7,.4),Vector3(22.,4.3,.4)]]},
 	# 단면: 2층과 지붕을 걷어 1층 가게들을 한눈에
-	"cutaway":{"row":[-27.,44.],"clock":76.6,"fov":56.,"focus":13.,"depth":18.,"blur":.010,"glow":.5,"wet":true,"norain":true,"glide":true,"slice":[[0.,.04],[.6,.04],[4.2,2.6],[14.,2.6],[17.,5.4],[22.,5.4]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":22.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-17.,11.5,.4),Vector3(-10.5,0.,.4)],[4.,Vector3(-14.5,10.8,.4),Vector3(-7.5,0.,.4)],[14.,Vector3(14.,10.,.4),Vector3(21.5,0.,.4)],[22.,Vector3(27.,12.5,.4),Vector3(34.5,1.5,.4)]]},
+	"cutaway":{"row":[-16.,44.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.5,.04],[4.0,2.25],[16.,2.25]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":16.,"eye":Vector3(-2.,1.6,.4),"to":Vector3(8.,1.4,.4)},"take":[[0.,Vector3(-19.,10.6,.4),Vector3(-9.,0.,.4)],[4.,Vector3(-15.5,9.6,.4),Vector3(-5.8,0.,.4)],[16.,Vector3(17.,9.2,.4),Vector3(26.6,0.,.4)]]},
+	# 라멘집 한 채가 바닥에서 1층, 2층, 지붕까지 쌓인다
+	"stack":{"row":[-30.,-8.],"clock":76.6,"fov":46.,"focus":13.,"depth":20.,"blur":.008,"glow":.5,"wet":true,"norain":true,"glide":true,"peek":19.,"slice":[[0.,.04],[.4,.04],[2.6,2.25],[6.,2.25],[8.4,5.4],[12.,5.4],[14.,9.]],"crowd":{"seed":6,"n":80,"want":[1,6,14],"long":14.,"eye":Vector3(-24.,1.6,.4),"to":Vector3(-30.,1.4,.4)},"take":[[0.,Vector3(-21.6,9.4,-2.4),Vector3(-26.9,1.0,7.6)],[6.,Vector3(-23.6,8.6,-2.6),Vector3(-27.0,1.0,7.4)],[14.,Vector3(-28.4,11.0,-3.0),Vector3(-27.1,3.6,7.4)]]},
 	# 여는 컷 셋: 비 맞는 동상, 어귀의 아케이드 전경, 천장을 훑으며 안으로
 	"folk":{"clock":49.60,"fov":50.,"focus":9.,"depth":14.,"blur":.02,"glow":.55,"wet":true,"take":[[0.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)],[4.,Vector3(-23.6,1.58,-1.3),Vector3(-29.,1.40,.9)]],"crowd":{"seed":4,"n":90,"want":[3,5,3],"umbrella":3,"long":4}},      # 비 오는 어귀를 드나드는 행인. crowd 의 본보기
 	"statue":{"clock":49.6,"fov":30.,"focus":2.9,"depth":1.7,"blur":.07,"glow":.6,"wet":true,"take":[[0.,Vector3(-39.55,1.2,-3.75),Vector3(-36.0,1.78,-3.05)],[3.2,Vector3(-38.95,1.72,-2.35),Vector3(-36.0,1.92,-2.85)]],"cast":[],"lamps":[[Vector3(-38.0,2.7,-1.5),"ffc08a",1.5,2.8],[Vector3(-36.2,2.35,-1.35),"ffb070",2.6,3.4],[Vector3(-35.2,3.2,-4.6),"ff9c50",1.6,3.6],[Vector3(-38.6,3.0,-5.2),"7fa6ea",1.6,4.2]]},
@@ -458,7 +460,7 @@ func slicing(town: Control) -> void:
 		if name_ in ["rain.gdshader","sky.gdshader","speech.gdshader","palette.gdshader","land.gdshader"] or "px_slice" in mat.shader.code or not "void fragment() {" in mat.shader.code or not "shader_type spatial" in mat.shader.code: continue
 		var code: String = mat.shader.code
 		code = code.replace("void fragment() {","global uniform vec4 px_slice;\nvoid fragment() {"+SLICE)
-		code = code.replace("	ROUGHNESS = 1.;\n}","	ROUGHNESS = 1.;\n	EMISSION += vec3(1., .62, .26) * px_slice.z * smoothstep(px_slice.x - .05, px_slice.x - .02, sl_w.y) + ALBEDO * px_slice.w * smoothstep(-.05, .1, abs(px_slice.x - sl_w.y));\n}")
+		code = code.replace("	ROUGHNESS = 1.;\n}","	ROUGHNESS = 1.;\n	EMISSION += vec3(1., .62, .26) * px_slice.z * smoothstep(px_slice.x - .05, px_slice.x - .02, sl_w.y) * (1. - abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y)) + ALBEDO * px_slice.w * smoothstep(-.05, .1, abs(px_slice.x - sl_w.y));\n}")
 		mat.shader.code = code
 
 func slice_(town: Control,cut: Dictionary,t: float) -> void:
@@ -468,7 +470,7 @@ func slice_(town: Control,cut: Dictionary,t: float) -> void:
 	var u := smoothstep(0.,1.,clampf((t-line[k][0])/(line[k+1][0]-line[k][0]),0.,1.))
 	var h := lerpf(line[k][1],line[k+1][1],u)
 	var moving: float = 1. if absf(line[k+1][1]-line[k][1])>.01 and u>0. and u<1. else 0.
-	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.5*moving,.12+1.4*moving,.22 if h<9. else 0.))
+	RenderingServer.global_shader_parameter_set("px_slice",Vector4(h,.02+.34*moving,.16+1.1*moving,.15 if h<9. else 0.))
 
 func play(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
@@ -488,13 +490,28 @@ func play(town: Control,args: PackedStringArray) -> void:
 		if cut.has("slice"):
 			slicing(town)
 			town.peek = cut.get("peek",16.)
+			town.tip_up = .55
 			for shop in town.shops:
+				if not shop.has_meta("sliced"):
+					var bulb := OmniLight3D.new()      # 천장과 함께 잘려 나간 등 대신 가게 속을 고르게 비춘다
+					bulb.position = Vector3(0,2.9,-shop.deep*.5)
+					bulb.light_color = Color(shop.light).lerp(Color("ffd9a8"),.6)
+					bulb.light_energy = 2.2
+					bulb.omni_range = 5.6
+					bulb.omni_attenuation = .7
+					bulb.light_volumetric_fog_energy = 0.
+					shop.add_child(bulb)
+					for node: Node in shop.find_children("*","MeshInstance3D",true,false):      # 위에서 보면 등은 허공에 뜬 조각이다
+						var title: Variant = town.skins.find_key(node.material_override)
+						if title and (String(title).ends_with("_lamp") or String(title).ends_with("_bulb") or "_shade" in String(title) or title=="rm_pend"): node.hide()
 				shop.hold = 1.
 				shop.gap = 1.
 				shop.spread = 1.
 				shop.set_meta("sliced",true)
 				shop.set_meta("clear",.02)
-		elif not sliced_.is_empty(): RenderingServer.global_shader_parameter_set("px_slice",Vector4(99.,0.,0.,0.))
+		else:
+			town.tip_up = 0.
+			if not sliced_.is_empty(): RenderingServer.global_shader_parameter_set("px_slice",Vector4(99.,0.,0.,0.))
 		if cut.has("crowd") and town.passers:      # 저절로 걸어 다니는 행인. 눈과 화각을 안 적으면 컷의 첫 자리로 고른다(Passers.gd 의 crowd)
 			var how: Dictionary = {"eye":cut.take[0][1],"to":cut.take[0][2],"fov":cut.fov}
 			how.merge(cut.crowd,true)

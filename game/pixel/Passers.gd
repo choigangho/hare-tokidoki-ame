@@ -1333,7 +1333,7 @@ func pose() -> void:
 
 func draw(f: Folk,eye: Vector3,near_: bool,seen: Dictionary) -> void:
 	var yaw := atan2(eye.x-f.at.x,eye.z-f.at.y)
-	f.node.global_rotation = Vector3(0,yaw,0)
+	f.node.global_rotation = Vector3(-town.tip_up*atan2(eye.y-f.node.global_position.y-.8,Vector2(eye.x-f.at.x,eye.z-f.at.y).length()),yaw,0)
 	f.node.scale = Vector3.ONE*f.size_
 	var row := posmod(roundi((f.heading-yaw)/TAU*16.),16)
 	var walking := f.vel.length()>.13

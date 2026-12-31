@@ -708,6 +708,7 @@ func play(node: MeshInstance3D,clip: String,since := -1.) -> void:
 
 # 사람 그림은 가까운 가게의 것만 읽는다(pose 가 부른다). 모두 읽으면 8GB 가 넘는다.
 # 걸어 다닐 때는 스물두 걸음 앞에서부터 뒤쪽 실로 읽어 두어 화면이 멈칫하지 않는다. 찍을 때는 그 자리에서 읽는다.
+var tip_up := 0.      # 위에서 내려다보는 컷에서 사람 그림을 눈 쪽으로 눕히는 몫(0~1)
 var peek := 10.5      # 찍을 때 가게 안 사람의 그림을 들고 있는 거리(m). 램을 가장 많이 먹는다
 var filming := OS.get_cmdline_user_args().has("--film") or OS.get_cmdline_user_args().has("--shots") or OS.get_cmdline_user_args().has("--reel") or OS.get_cmdline_user_args().has("--talk")
 var brought := {}
@@ -797,7 +798,7 @@ func pose(node: MeshInstance3D,now: float) -> void:
 	# 거울 속에 비친 사람은 거울 뒤의 눈(from)에 맞춘다.
 	var to: Vector3 = node.get_meta("from",eye.position)-node.global_position
 	var yaw := atan2(to.x,to.z)
-	node.global_rotation = Vector3(0,yaw,0)
+	node.global_rotation = Vector3(-tip_up*atan2(to.y-.8,Vector2(to.x,to.z).length()),yaw,0)
 	var facing: float = node.get_meta("heading")+(node.get_parent() as Node3D).global_rotation.y
 	var row := posmod(roundi((facing-yaw)/TAU*c[1]),int(c[1]))
 	var since: float = node.get_meta("since")
