@@ -327,6 +327,7 @@ def body(yaw, t, who, pose):
         for ax_ in (0, 1): zs, wt = (sum(np.roll(q, i, ax_) for i in range(-4, 5)) for q in (zs, wt))
         zs = zs / np.maximum(wt, 1e-9)      # 깊이의 잔 계단이 볼에 줄무늬로 남지 않게
         g_ = np.stack([(X_ - ox) / .080 ** 2, (Y_ - o_[1]) / .150 ** 2, (zs - oz_) / .098 ** 2], -1); g_ /= np.linalg.norm(g_, axis=-1, keepdims=True) + 1e-9; v_ = n * .08 + g_ * .92; v_ /= np.linalg.norm(v_, axis=-1, keepdims=True) + 1e-9; n = np.where(hk[..., None], v_, n)
+    if "nagi" in who: f.plain = hk      # 안경다리와 앞머리의 가는 그늘이 볼에 줄로 남지 않게
     f.z = z; f.n = n; f.f = sh + .04; hd_ = np.isin(m, [i for i, q in enumerate(c.tags) if q == "head"]); f.f[hd_] = f.f[hd_] * (0. if "nagi" in who else .55) + .02; f.soft = (hd_ & on, .42 if who.get("glare") else .55 if who["top"] and F_young(who) else .75); f.m = np.full((H, W), -1); mat_of = np.array([int(q[3]) for q in c.p]); mm = np.where(on, mat_of[np.maximum(m, 0)], -1)
     frame = dict(hip=hip, spine=spine, right=out(1, 0, 0), fore=fore, k=k, chin=chin, fr=right, fu=upn, ff=fwd, big=big, hw=hw, fem=fem)
     f.f += paint(c, m, mm, z, n, who, p, frame, yaw)
