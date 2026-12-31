@@ -210,7 +210,7 @@ func plan_a() -> void:
 	s.ware("set",Vector3(-.60,F+.735,-3.84))
 	s.ware("beer",Vector3(-.56,F+.735,-3.10))
 	s.plate_("mu_gyoza",Vector3(-.52,F+.735,-2.98),PI*.5)
-	window(F,[["mu_teacher_gaze",.1],["mu_guest_gaze",.4],["",0.],["mu_student_dig",.2]])
+	window(F,[["mu_teacher_gaze",.1],["mu_guest_gaze",.4],["mu_lady_gaze",.0],["",0.]])
 	s.ware("bowl2",Vector3(-2.36,4.22,-.12))
 	s.plate_("mu_gyoza",Vector3(.30,4.22,-.16),0.)
 	s.ware("set",Vector3(-1.02,4.22,.18))
