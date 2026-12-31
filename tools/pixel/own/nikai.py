@@ -6,7 +6,7 @@ import numpy as np
 from brush import HUSH, Canvas
 from own.skewer import CHAIR, REST, THING, call, chat, dig, elbow, laugh, mix
 from parts import foot, mortar
-from people import C, S_, keys, bowl, sticks
+from people import C, S_, keys, bowl, sticks, walk
 from ramen import H, T, char, grime, plank, post
 
 for n, how in (("front", (.42, .80, .72)), ("bay bay_side", (.30, .82, .7)), ("plaster", (.5, .92, .8)), ("soot", (.55, .9, .8)), ("dado", (.4, .9, .85)), ("floor", (.5, .85, .8)), ("tansu", (.34, .92, .85)), ("beam", (.36, .8, .78)), ("frame", (.3, .95, .9)), ("table desk", (.3, .98, .9)), ("stick", (.3, .95, .9)), ("pillar", (.36, .85, .82)), ("shoji", (.3, .95, .9))):
@@ -126,7 +126,19 @@ def carry(t):
 def tray(f, ends, face): a = ends[0][0] + np.array([.16, .0, .05]); f.stack(a, a + np.array([0, .016, 0]), [(0, .17, .15), (1, .18, .16)], "tray")
 
 
+def waiter_walk(t):
+    """그릇 둘을 올린 쟁반을 두 손으로 받쳐 들고 걷는다"""
+    d = walk(t); y = 1.0 + .5 * (d["hip"][1] - .9); d.update(hands=((-.17, y, .30), (.17, y, .30)), hold=[tray, bowl((-.075, y + .02, .35)), bowl((.095, y + .02, .35))], nod=.10, twist=0, lean=.03, pole=(.5, -.85, -.2)); return d
+
+
+def waiter_serve(t):
+    """왼손에 쟁반을 받치고 허리를 굽혀 그릇을 상에 내려놓은 뒤, 고개를 숙이고 빈 그릇을 거둔다"""
+    b = keys(t, (0, 0), (.10, 0), (.26, 1), (.36, 1), (.50, 0), (.60, 0), (.72, 1), (.80, 1), (.94, 0)); n = keys(t, (0, 0), (.48, 0), (.54, 1), (.58, 1), (.64, 0)); r = mix((.10, 1.06, .30), (.14, .84, .58), b)
+    return dict(hip=(.01 * S_(t), .905, -.06 * b), lean=.05 + .42 * b + .10 * n, nod=.14 + .10 * b + .2 * n, look=.3 * n, hands=((-.20, 1.05 - .05 * b, .24), r), hold=[tray] + ([bowl((r[0], r[1] - .01, r[2] + .06))] if .04 < t < .32 or t > .76 else []), mouth=1 if n > .4 else 0, blink=.54 < t < .58, pole=(.8, -.7, -.2))
+
+
 CAST = {
+    "mu_waiter": dict(colors=C("d6a27c", "1e1a1c", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="e6dcc8", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="short", sleeve="roll", tall=1.02, seed=3090),
     "mu_captain": dict(colors=C("c08a64", "b4aeaa", "34465c", "3a3a42", "2a2424", hat="2c3a50", **THING), top="knit", low="pants", hat="beanie", hair="buzz", old=1, beard=1, fat=1.10, belly=.03, seed=3061),
     "mu_wife": dict(colors=C("dba884", "6a5c56", "8a6a52", "4a4450", "3a2c2a", over="6a7a72", **THING), top="knit", low="pants", over="jacket", hair="bun", fem=True, old=1, tall=.93, glasses="4a3a34", seed=3062),
     "mu_clerk": dict(colors=C("deab88", "221c20", "dcdad4", "343a48", "221c20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", glasses="2a262c", seed=3063),
@@ -147,7 +159,7 @@ CAST = {
     "mu_maid": dict(colors=C("e2b08e", "33242a", "a3382e", "2c3040", "2a2630", over="2a2a34", hat="a3382e", trim="c9a67e", **THING), top="tee", low="pants", over="apron", hat="towel", hair="bun", sleeve="roll", fem=True, tall=.94, seed=3072),
 }
 P = functools.partial
-CLIPS = {"mu_lady_gaze": ("mu_lady", P(gaze, way=-1, o=.4), 40, 5, 16), "mu_elder_broth": ("mu_elder", P(broth, way=1, o=.3), 24, 6, 16), "mu_mate_laugh": ("mu_mate", P(laugh, way=1, o=.3), 32, 7, 16), "mu_father_noodle": ("mu_father", P(noodle, way=.5, o=.55), 24, 8, 16), "mu_mother_dig": ("mu_mother", P(dig, way=1, o=.6), 32, 7, 16),      # 2층을 다시 지으며 는 손님
+CLIPS = {"mu_waiter_walk": ("mu_waiter", waiter_walk, 14, 14, 16), "mu_waiter_serve": ("mu_waiter", waiter_serve, 40, 10, 16), "mu_lady_gaze": ("mu_lady", P(gaze, way=-1, o=.4), 40, 5, 16), "mu_elder_broth": ("mu_elder", P(broth, way=1, o=.3), 24, 6, 16), "mu_mate_laugh": ("mu_mate", P(laugh, way=1, o=.3), 32, 7, 16), "mu_father_noodle": ("mu_father", P(noodle, way=.5, o=.55), 24, 8, 16), "mu_mother_dig": ("mu_mother", P(dig, way=1, o=.6), 32, 7, 16),      # 2층을 다시 지으며 는 손님
          "mu_captain_broth": ("mu_captain", P(broth, way=1), 24, 7, 16), "mu_wife_chat": ("mu_wife", P(dig, way=-1), 32, 7, 16), "mu_clerk_noodle": ("mu_clerk", P(noodle, way=.4), 24, 8, 16), "mu_nurse_noodle": ("mu_nurse", P(noodle, way=-1, o=.4), 24, 8, 16),
          "mu_painter_broth": ("mu_painter", P(broth, way=-1, o=.5), 24, 7, 16), "mu_boy_noodle": ("mu_schoolboy", P(noodle, way=1, o=.2), 24, 9, 16), "mu_girl_laugh": ("mu_schoolgirl", P(laugh, way=-1), 32, 7, 16), "mu_teacher_gaze": ("mu_teacher", gaze, 40, 5, 16),
          "mu_driver_noodle": ("mu_driver", P(noodle, way=-.6, o=.7), 24, 9, 16), "mu_guest_gaze": ("mu_guest", P(noodle, way=-.7, o=.55), 24, 8, 16), "mu_student_dig": ("mu_student", P(dig, way=1, o=.3), 32, 8, 16), "mu_worker_noodle": ("mu_worker", P(noodle, way=.5, o=.35), 24, 8, 16), "mu_maid_carry": ("mu_maid", carry, 48, 8, 16, 150)}

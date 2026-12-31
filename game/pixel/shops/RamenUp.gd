@@ -167,30 +167,19 @@ func build(kind: String) -> void:
 	walls()
 	call("plan_"+kind)
 
-# ㄱ. 굴뚝 마당: 주방 위를 지붕까지 튼 옛집의 불집(火袋). 난간에 붙은 상에서 주방이 내려다보이고, 뒤는 다락이다
+# ㄱ. 굴뚝 마당: 주방 위를 지붕까지 튼 옛집의 불집(火袋). 난간에 붙은 상에서 주방이 내려다보인다.
+# 바닥은 한 높이고(쟁반을 들고 계단을 오르내리지 않게), 점원 둘이 승강기에서 모든 자리까지 막힘없이 간다(사용자 2026-12-31)
 const HOLE := [-3.1,-.75,-4.75,-1.55]      # 1층 천장도 같은 자리를 비운다(Ramen.gd 의 build)
-const LOFT := .90
-const UPPER := F+LOFT
-const LIFT := Vector3(-1.95,UPPER+.92,-4.98)      # 음식 승강기. 1층 승강기(뒷벽 -4.93)의 바로 위
+const LIFT := Vector3(-1.95,F+.92,-4.42)      # 음식 승강기. 1층 승강기(뒷벽 -4.93)의 바로 위
 func plan_a() -> void:
 	roof([-2.5,-1.2,-2.35,-1.45])
 	truss()
 	deck(L,R,-1.55,0.,F,.75,"B")
 	deck(-.75,2.25,-4.75,-1.55,F,.75,"L")
-	deck(1.2,R,-D,-4.75,F,.75,"F")
+	deck(L,R,-D,-4.75,F,.75,"F")
 	town.face("mu_floor",Vector3(2.25,F,-1.9),Vector3.RIGHT,Vector3.BACK,Vector2(.85,.36),Vector2(6.25,7.1))
 	town.face("mu_beam",Vector3(2.25,F,-1.9),Vector3.FORWARD,Vector3.DOWN,Vector2(2.8,.75))
 	town.face("mu_beam",Vector3(R,F,-1.9),Vector3.LEFT,Vector3.DOWN,Vector2(.85,.75))
-	deck(L,1.2,-D,-4.75,UPPER)
-	# 다락의 앞과 옆: 뚫린 쪽은 널, 사람이 다니는 쪽은 서랍을 짜 넣었다
-	town.face("mu_soot",Vector3(L,UPPER,-4.75),Vector3.RIGHT,Vector3.DOWN,Vector2(2.35,LOFT+.75),Vector2(0,1.6))
-	town.face("mu_tansu",Vector3(-.75,UPPER,-4.75),Vector3.RIGHT,Vector3.DOWN,Vector2(1.95,LOFT),Vector2(0,.02))
-	town.face("mu_tansu",Vector3(1.2,UPPER,-4.75),Vector3.FORWARD,Vector3.DOWN,Vector2(D-4.75,LOFT),Vector2(.5,.02))
-	bar_x(L,1.24,UPPER-.10,-4.72,.13,.10)
-	bar_z(-D,-4.67,UPPER-.10,1.2,.13,.10)
-	for i in 4:
-		s.block("mu_beam",Vector3(.35,F,-3.97-.26*i),Vector3.RIGHT,Vector3.BACK,Vector3(.80,LOFT/5.*(i+1)-.03,.26))
-		s.block("mu_tread",Vector3(.34,F+LOFT/5.*(i+1)-.03,-3.97-.26*i),Vector3.RIGHT,Vector3.BACK,Vector3(.82,.03,.285))
 	# 불집의 벽은 주방에서 지붕까지 하나로 이어지고 김에 그을었다
 	town.face("mu_soot",Vector3(L+.012,6.2,-1.55),Vector3.FORWARD,Vector3.DOWN,Vector2(3.2,3.45))
 	for z: float in [-1.60,-3.12,-4.70]: post(L+.05,z,2.75,roof_y(z)-.2,.14)
@@ -198,15 +187,14 @@ func plan_a() -> void:
 	for k: Array in [[-.75,-1.55],[-.75,-4.70]]: post(k[0],k[1],F-.74,6.2,.19)
 	bar_z(-4.70,-1.55,F-.30,-.75,.30,.16)
 	# 허리판
-	for k: Array in [[Vector2(L+.02,0),Vector2(L+.02,-1.52),F],[Vector2(R-.02,-D),Vector2(R-.02,-4.7),F],[Vector2(R-.02,-1.9),Vector2(R-.02,0),F],[Vector2(1.24,-D+.02),Vector2(R,-D+.02),F],[Vector2(R,-.07),Vector2(.72,-.07),F],[Vector2(L+.02,-4.8),Vector2(L+.02,-D),UPPER],[Vector2(L,-D+.02),Vector2(1.2,-D+.02),UPPER]]:
-		s.wall_("mu_dado",k[0],k[1],k[2],k[2]+.9375)
+	for k: Array in [[Vector2(L+.02,0),Vector2(L+.02,-1.52)],[Vector2(L+.02,-4.8),Vector2(L+.02,-D)],[Vector2(L,-D+.02),Vector2(R,-D+.02)],[Vector2(R-.02,-D),Vector2(R-.02,-4.7)],[Vector2(R-.02,-1.9),Vector2(R-.02,0)],[Vector2(R,-.07),Vector2(.72,-.07)]]:
+		s.wall_("mu_dado",k[0],k[1],F,F+.9375)
 	s.wall_("mu_dado",Vector2(.72,-.07),Vector2(L,-.07),F,4.16)
 	# 난간, 그리고 거기 붙은 좁은 상
 	s.rail_(Vector3(-.75,F,-1.65),Vector3(-.75,F,-4.60))
 	s.rail_(Vector3(L+.12,F,-1.55),Vector3(-.85,F,-1.55))
-	s.rail_(Vector3(L+.12,UPPER,-4.72),Vector3(-2.36,UPPER,-4.72))
-	s.rail_(Vector3(-1.52,UPPER,-4.72),Vector3(.33,UPPER,-4.72))
-	s.rail_(Vector3(1.17,UPPER,-4.72),Vector3(1.17,UPPER,-D+.1))
+	s.rail_(Vector3(L+.12,F,-4.72),Vector3(-2.36,F,-4.72))
+	s.rail_(Vector3(-1.54,F,-4.72),Vector3(-.85,F,-4.72))
 	s.rail_(Vector3(2.25,F,-1.9),Vector3(2.25,F,-4.68))
 	s.rail_(Vector3(2.25,F,-1.9),Vector3(R-.05,F,-1.9))
 	s.block("mu_desk",Vector3(-.34,F+.70,-4.55),Vector3.BACK,Vector3.LEFT,Vector3(2.85,.035,.40))
@@ -228,17 +216,17 @@ func plan_a() -> void:
 	s.ware("set",Vector3(-1.02,4.22,.18))
 	town.loose("plant0",Vector3(-2.52,4.22,.36)).scale = Vector3.ONE*.55
 	s.board_(Vector3(1.86,F,-2.42),0.,[[0,-1,"mu_worker_noodle",.3],[0,1,"mu_mate_laugh",.1]],2,.62,false)
-	s.board_(Vector3(-2.20,UPPER,-6.52),0.,[[1,1,"mu_boy_noodle",.0],[1,-1,"mu_girl_laugh",.2],[-1,1,"mu_father_noodle",.4],[-1,-1,"mu_mother_dig",.3]],1)
-	s.board_(Vector3(-.28,UPPER,-6.30),0.,[[-1,-1,"mu_wife_chat",.4],[1,1,"mu_captain_broth",.6],[1,-1,"mu_driver_noodle",.5]],2)
+	s.board_(Vector3(-2.20,F,-6.52),0.,[[1,1,"mu_boy_noodle",.0],[1,-1,"mu_girl_laugh",.2],[-1,1,"mu_father_noodle",.4],[-1,-1,"mu_mother_dig",.3]],1)
+	s.board_(Vector3(-.28,F,-6.52),0.,[[-1,-1,"mu_wife_chat",.4],[1,1,"mu_captain_broth",.6],[1,-1,"mu_driver_noodle",.5]],2)
 	# 솥 위 후드의 연통이 그대로 지붕을 뚫는다
 	s.block("rm_duct",Vector3(L+.26,2.75,-2.88),Vector3.RIGHT,Vector3.BACK,Vector3(.30,roof_y(-2.7)-2.75,.36))
 	for y: float in [3.6,4.7,5.8,6.9]: s.block("mt_iron",Vector3(L+.245,y,-2.895),Vector3.RIGHT,Vector3.BACK,Vector3(.33,.05,.39))
 	lift()
 	goods()
-	for k: Array in [[-2.2,UPPER+1.62,-6.52,.75,false],[-.28,UPPER+1.62,-6.30,.85,true],[1.86,F+1.62,-2.42,.75,false],[-.28,F+1.70,-2.35,.6,false],[-.28,F+1.70,-3.83,.7,true],[-1.0,F+1.72,-.55,.7,false],[2.2,F+1.72,-5.9,.55,false]]: lamp(k[0],k[1],k[2],k[3],k[4])
+	for k: Array in [[-2.2,F+1.62,-6.52,.75,false],[-.28,F+1.62,-6.52,.85,true],[1.86,F+1.62,-2.42,.75,false],[-.28,F+1.70,-2.35,.6,false],[-.28,F+1.70,-3.83,.7,true],[-1.0,F+1.72,-.55,.7,false],[2.2,F+1.72,-5.9,.55,false]]: lamp(k[0],k[1],k[2],k[3],k[4])
 	lights()
 
-# 1층에서 올라온 통. 다락 쪽으로 문이 열리고 점원이 거기서 받는다
+# 1층에서 올라온 통. 뒤쪽 통로로 문이 열리고 점원이 거기서 받는다
 func lift() -> void:
 	var node := Node3D.new()
 	node.position = Vector3(LIFT.x,0,LIFT.z)
@@ -258,7 +246,38 @@ func lift() -> void:
 	s.lift_.append(s.piece(Vector3(LIFT.x,LIFT.y+.12,LIFT.z+.17),func() -> void:
 		s.dish(Vector3.ZERO)
 		s.top("mt_soup0",Vector3(0,.066,0),.098)))
-	town.actor("mu_maid_carry",Vector3(LIFT.x+.07,UPPER,-5.52),0.,0.)
+	town.actor("mu_maid_carry",Vector3(LIFT.x+.07,F,-5.28),0.,0.)
+
+	# 서빙대: 승강기 곁, 난간 위에 얹은 선반. 쟁반을 여기서 채운다
+	s.block("mu_desk",Vector3(-1.55,F+.93,-4.84),Vector3.RIGHT,Vector3.BACK,Vector3(.68,.03,.42))
+	for x: float in [-1.45,-.97]: s.rod(Vector3(x,F+.62,-4.72),Vector3(x,F+.93,-4.48),.035,"mu_frame")
+	s.ware("plates",Vector3(-1.42,F+.96,-4.56))
+	s.ware("jug",Vector3(-1.22,F+.96,-4.55))
+	s.stack(Vector3(-1.0,F+.96,-4.56),4)
+	for k in 4: s.ware("water",Vector3(-1.44+k*.09,F+.96,-4.74))
+	waiter = town.actor("mu_waiter_serve",Vector3(-1.0,F,-5.30),0.,0.)
+
+# 나르는 점원: 서빙대에서 쟁반을 채워 → 통로를 돌아 → 두 사람 상에 내고 빈 그릇을 거둬 → 되돌아온다
+var waiter: MeshInstance3D
+const ROUND := [Vector2(-1.0,-5.26),Vector2(.95,-5.22),Vector2(.95,-2.42)]
+const PACE := 1.03       # 걸음 그림의 발이 미끄러지지 않는 빠르기(m/s)
+func serve(clock: float) -> void:
+	var a: float = ROUND[0].distance_to(ROUND[1])
+	var way: float = (a+ROUND[1].distance_to(ROUND[2]))/PACE
+	var t := fposmod(clock-33.4,8.+way*2.)
+	var go := (t-4.)/way if t<4.+way else 1.-(t-8.-way)/way
+	var at: float = clampf(go,0.,1.)*way*PACE
+	var p: Vector2 = ROUND[0].lerp(ROUND[1],at/a) if at<a else ROUND[1].lerp(ROUND[2],(at-a)/(way*PACE-a))
+	var back := t>8.+way
+	waiter.position = Vector3(p.x,F,p.y)
+	# 몸을 돌리는 데 반 걸음. 0 은 거리 쪽(+z), PI/2 는 +x
+	var turn := lerp_angle(PI*.5,0.,smoothstep(a-.3,a+.3,at)) if not back else lerp_angle(-PI*.5,-PI,smoothstep(a-.3,a+.3,at))
+	if t<4.: turn = lerp_angle(0.,PI*.5,smoothstep(3.7,4.,t))
+	elif t>=4.+way and not back: turn = PI*.5*smoothstep(0.,.35,t-4.-way)
+	waiter.set_meta("heading",turn)
+	if t<4.: town.play(waiter,"mu_waiter_serve",t)
+	elif t>=4.+way and not back: town.play(waiter,"mu_waiter_serve",t-4.-way)
+	else: town.play(waiter,"mu_waiter_walk",t-4. if not back else t-8.-way)
 
 func goods() -> void:
 	# 올라서면 맞은편: 그릇장과 물
@@ -277,7 +296,7 @@ func goods() -> void:
 	town.face("mu_photo",Vector3(R-.06,F+1.80,-3.73),Vector3.BACK,Vector3.DOWN,Vector2(1.06,.68),Vector2.ZERO,null,Vector2i.ONE,true)
 	town.crate("rm_clock","rm_beam",Vector3(R-.05,F+1.45,-5.7),.09,-PI*.5)
 	town.face("rm_nook",Vector3(1.42,F+2.45,-D+.03),Vector3.RIGHT,Vector3.DOWN,Vector2(1.4,1.40),Vector2(.28,.45))
-	town.face("rm_nook",Vector3(-1.75,UPPER+2.05,-D+.03),Vector3.RIGHT,Vector3.DOWN,Vector2(1.4,.94),Vector2(.28,.45))
+	town.face("rm_nook",Vector3(-1.75,F+2.45,-D+.03),Vector3.RIGHT,Vector3.DOWN,Vector2(1.4,1.20),Vector2(.28,.45))
 	# 천창: 살과 유리
 	for x: float in [-2.5,-2.07,-1.63,-1.2]: s.rod(Vector3(x,roof_y(-1.45)+.01,-1.45),Vector3(x,roof_y(-2.35)+.01,-2.35),.045,"mu_frame")
 	for z: float in [-1.45,-1.9,-2.35]: s.rod(Vector3(-2.5,roof_y(z)+.01,z),Vector3(-1.2,roof_y(z)+.01,z),.045,"mu_frame")
@@ -304,7 +323,7 @@ func lights() -> void:
 	town.lamp_layers = 16
 	for k: Array in [[Vector3(.4,6.35,-2.1),2.3],[Vector3(.2,6.45,-5.2),1.9],[Vector3(2.2,6.35,-3.2),1.4]]: town.lamp(k[0],"ff9a52",k[1],3.6)      # 갓 위로 새어 지붕틀에 번진 빛
 	town.lamp(Vector3(2.1,F+1.5,-D+.6),"ffb050",.9,3.)
-	town.lamp(Vector3(-1.0,UPPER+1.4,-D+.5),"ffb050",.6,2.6)
+	town.lamp(Vector3(-1.0,F+1.4,-D+.5),"ffb050",.6,2.6)
 	town.lamp(Vector3(2.7,F+1.5,-3.4),"ffc890",.6,3.)
 	for k: Array in [[Vector3(-2.0,2.7,-2.5),Vector2(1.7,3.8),.24,3.],[Vector3(-1.7,2.9,-3.6),Vector2(1.4,3.4),.20,9.]]:      # 솥에서 지붕까지 오르는 김
 		s.steam(k[0],k[1],k[2],k[3])
