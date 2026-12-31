@@ -344,11 +344,11 @@ def eat(t):
     up = keys(t, (0, 0), (.12, 0), (.34, 1), (.60, .85), (.70, .1), (.95, 0)); down = keys(t, (0, .4), (.3, .55), (.42, 1), (.62, 1), (.74, .3))
     chew = .72 < t and int(t * 28) % 2
     return dict(sit=1, hip=(0, .52, -.02), lean=.16 + .20 * down, nod=.22 + .34 * down, feet=((-.10, .24, .30), (.12, .22, .26)), hands=((-.14, .93, .33), (.12 - .02 * up, .97 + .13 * up, .34 - .05 * up)), mouth=2 if .36 < t < .64 else (1 if chew else 0), blink=.4 < t < .62,
-                hold=[bowl((0, .82, .37)), sticks(up)], pole=(.8, -.6, -.2))
+                hold=[bowl((0, .82, .37)), sticks(up)], pole=(.30, -.95, -.05))
 def drink(t):
     """그릇째 들고 국물을 마신다"""
     u = keys(t, (0, 0), (.2, 0), (.38, 1), (.66, 1), (.82, 0)); y = .84 + .27 * u
-    return dict(sit=1, hip=(0, .52, -.02), lean=.18 - .12 * u, nod=.22 - .45 * u, feet=((-.12, .24, .28), (.12, .22, .22)), hands=((-.105, y, .37 - .13 * u), (.105, y, .37 - .13 * u)), hold=[bowl((0, y - .01, .37 - .13 * u), "bowlw")], blink=.4 < t < .7, mouth=0, pole=(.9, -.5, -.1))
+    return dict(sit=1, hip=(0, .52, -.02), lean=.18 - .12 * u, nod=.22 - .45 * u, feet=((-.12, .24, .28), (.12, .22, .22)), hands=((-.105, y, .37 - .13 * u), (.105, y, .37 - .13 * u)), hold=[bowl((0, y - .01, .37 - .13 * u), "bowlw")], blink=.4 < t < .7, mouth=0, pole=(.34, -.93, -.05))
 def sit_phone(t): return dict(sit=1, hip=(0, .52, -.02), lean=.10, nod=.42 + .02 * S_(t), look=-.1, feet=((-.10, .24, .30), (.12, .22, .26)), hands=((-.10, .83, .28), (.06, .96 + .006 * S_(t, 2), .30)), hold=[phone], blink=.6 < t < .66)
 def sit_talk(t):
     g = max(0, S_(t, 1)); return dict(sit=1, hip=(0, .52, -.02), lean=.08, nod=.08 * S_(t, 2), look=.75, feet=((-.10, .24, .30), (.12, .22, .26)), hands=((-.14, .83, .28), (.20, .84 + .22 * g, .30 + .05 * S_(t, 3) * g)), mouth=[0, 1, 2, 1][int(t * 16) % 4] if t < .6 else 0, blink=.7 < t < .76)
