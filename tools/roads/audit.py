@@ -2434,11 +2434,70 @@ def pier_banks(by):
     return result
 
 
+def drain_lines(by):
+    e=by['LN053']
+    r=np.asarray(e['rows'])
+    cuts=np.asarray(e['bank_cuts'][6:21])
+    v=r[6:21]
+    apron=np.asarray(e['paving'])
+    lip=apron[:19]
+    stair=by['N142']['rows']
+    base=np.array([p[3:5]+[p[2]] for p in stair[10:-1]+e['rows'][:14]])
+    base=np.insert(base,1,[*base[1,:2],base[1,2]+by['N142']['riser_m'][11]],axis=0)
+    lines=dict(garden=np.vstack([apron[:18:-1],r[13:,[3,4,2]]]),
+               rail=r[:,[5,6,2]],top=lip,base=base,seam=base)
+    for j,side in enumerate(('asphaltWest','asphaltEast')):
+        lines[side]=np.c_[v[:,3:5]+cuts[:,j:j+1]*(v[:,5:7]-v[:,3:5]),v[:,2]]
+    return lines
+
+
+def check_farm_drain(by,campus):
+    lane=by['LN053']
+    lip=drain_lines(by)
+    check_banks('drain53.csv','farm142',lip,campus,232,4)
+    rim=lip['top']
+    floor=np.delete(lip['base'],1,axis=0)
+    assert np.array_equal(floor[:,:2],rim[:,:2])
+    height=rim[:,2]-floor[:,2]
+    assert abs(height[1]-.16)<1e-5 and np.all(np.diff(height[1:15])<0)
+    assert np.all(height[14:]==0)
+    assert abs(lip['base'][1,2]-rim[1,2])<1e-5
+    # Check that the 2221 trace really is west of the visible stones.
+    # At y=158 and 160 the map line projects behind the planting.
+    from survey import gsi
+    trace=next(a for a in gsi['2221'] if [149.14,155.23] in a)
+    i=trace.index([149.14,155.23])
+    assert trace[i+1]==[150.06,162.48]
+    cam=campus['farm142','N142_h090_p-25']
+    row=np.asarray(lane['rows'])
+    y=np.array([158.,160.])
+    x=np.interp(y,[155.23,162.48],[149.14,150.06])
+    uv=photo_pixels(np.c_[x,y,np.interp(y,row[:,1],row[:,2])],cam[:3],*cam[3:5],roll=cam[5])
+    assert np.max(abs(uv-[[144,408],[190,361]]))<2
+    # The raised strip's projection fills the gap exactly once.
+    patch=sh.Polygon(lane['paving'])
+    faces=[sh.Polygon(p) for shade,p in lane['paving_panels'] if shade==.553]
+    assert patch.is_valid and .59<patch.area<.61
+    assert sh.union_all(faces).symmetric_difference(patch).area<1e-7
+    assert abs(sum(p.area for p in faces)-patch.area)<1e-7
+    assert patch.intersection(sh.union_all([*bands(by['N142'])[1:],*bands(lane)])).area<1e-7
+    assert max(ramp_grades(np.asarray(lane['rows'])))<.39
+    # The curb dies away before the narrowest turn. Include the
+    # adjoining, almost flush strip when checking total paved width.
+    width=np.linalg.norm(lip['garden'][2:14,:2]-lip['rail'][1:13,:2],axis=1)
+    assert width[4]>1.2 and .82<min(width)<.87
+    assert np.all(np.diff(width[:10])<0)
+    assert lane['cross_drains']==[11,16] and lane['cross_shade']>lane['bank_shades'][1]
+    assert not any(p[7] for p in lane['rows'])
+    for j in (0,3,5):
+        course=np.asarray(lane['rows'][12:]+by['LN053-outer']['rows'][1:10])
+        delta=np.diff(course[:,j:j+2],axis=0)
+        angle=np.unwrap(np.arctan2(delta[:,1],delta[:,0]))
+        assert np.max(abs(np.diff(angle)))<np.radians(20)
+
+
 def farm_banks(by):
-    lines={}
-    r=np.array(by['LN053']['rows'])
-    for bank,ix in [('garden',3),('rail',5)]:
-        lines[bank]=r[:,[ix,ix+1,2]]
+    lines=drain_lines(by)
     e=by['N142']
     for bank,ix in [('stone_south',5),('stone_north',3)]:
         seq=[]
@@ -2843,6 +2902,7 @@ def check_photo_steps(by,houses):
     assert {i for k,i in ids if k=='LN138'}=={*range(2,10),11}
     assert {i for k,i,v,*_ in status if k=='LN138' and v=='가림'}==set(range(14,22))
     assert all(('LN138','N114_h180_p-25',i) in secondary for i in range(2,10))
+    check_farm_drain(by,campus)
     check_banks('farm_banks.csv','farm142',farm_banks(by),campus,82,7)
     lookout=by['LN036']
     banks={}
@@ -6942,12 +7002,16 @@ def check(d):
     assert abs(noses[-2,3]-noses[-2,5])>.30 and .21<noses[0,5]-noses[0,3]<.25
     # The lid has a long tread followed by a fan of stone steps.
     widths=np.linalg.norm(noses[:,3:5]-noses[:,5:7],axis=1)
-    assert .90<widths[2]<.97 and .84<widths[3]<.92
-    assert .54<noses[2,0]-noses[1,0]<.58 and np.max(widths)<1.15
+    # Both level views show the metal lid projecting over the narrow
+    # curb on the south side. Its front extends beyond the next stone.
+    assert 1.00<widths[2]<1.03 and .87<widths[3]<.90
+    assert noses[3,6]-noses[2,6]>.08
+    assert .53<noses[2,0]-noses[1,0]<.56 and 1.16<max(widths)<1.17
     assert noses[0,0]>147.5 and 147.10<bend[0,0]<147.45
     slope=np.array(by_id['LN053']['rows'])
     widths=np.linalg.norm(slope[:,3:5]-slope[:,5:7],axis=1)
-    assert widths[5]>1.14 and .85<min(widths[6:10])<.91 and min(widths)>.78
+    # Clear of the raised edge. check_farm_drain also measures the full apron.
+    assert widths[5]>1.10 and .58<min(widths)<.61 and min(widths[14:])>.78
     upper,lamp,lower,door=[by_id[k] for k in ('LN087:0','LN087:lamp','LN087:1','side0')]
     # N114 h135/h180: the first noses end closer to the rail
     # than the one at the lamp. The outer drain remains continuous.
@@ -8913,6 +8977,9 @@ def check_map_edges(data,cache=None):
     # line lengths from the reinspection in SURVEY.md. Closed edges
     # may include both banks. They do not measure missing route length.
     reviewed=[
+        # N142 h090: this part of the west 2221 edge projects into
+        # the planted terrace. Bound only this return, not other spurs.
+        ('N142-field',149.40,157.34,150.06,162.41,5.09),
         ('N048',42,222,48,228,8.1),
         # The map edge projects into the bamboo beyond the right rail
         # in N048 h270. See fork58_banks.csv and the offset in SURVEY.

@@ -485,7 +485,7 @@ func make_road(e: Dictionary) -> void:
 					colors = e.odd_tread_shades
 				if e.has("cross_drains") and float(i) in e.cross_drains:
 					colors = colors.duplicate()
-					colors[1] = .39
+					colors[1] = e.get("cross_shade",.39)
 				for k in e.bank_cuts[i].size():
 					var next_a := l.lerp(r,e.bank_cuts[i-1][k])
 					var next_b := left.lerp(right,e.bank_cuts[i][k])
