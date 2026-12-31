@@ -450,7 +450,7 @@ func kitchen() -> void:
 	# 주문표를 거는 줄과 양 끝의 받침
 	for z: float in [-.98,-4.2]:
 		box("rm_beam","rm_beam",Vector3(WIRE.x,WIRE.y-.02,z),.05,0.,0.,Vector2(.05,tall-WIRE.y))
-	town.face("metal",Vector3(WIRE.x,WIRE.y+.012,-4.2),Vector3.BACK,Vector3.DOWN,Vector2(3.22,.012),Vector2.ZERO,null,Vector2i(46,1))
+	town.face("mt_iron",Vector3(WIRE.x,WIRE.y+.012,-4.2),Vector3.BACK,Vector3.DOWN,Vector2(3.22,.012),Vector2.ZERO,null,Vector2i(46,1))
 	for i in 5:
 		var slip := thing("rm_slip%d"%(i%4),Vector3(WIRE.x,WIRE.y-.2,-1.5),.0)
 		slip.scale = Vector3.ONE*.7
