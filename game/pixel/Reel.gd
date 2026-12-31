@@ -234,8 +234,9 @@ func walk(town: Control,t: float) -> void:
 			for n in 8: a[2][1][n].visible = n==roundi(shut*7.)
 			a[2][0].visible = clip[1].ends_with("_under")
 			var turn := Basis(Vector3.UP,heading)
-			var lean := Basis(Vector3.BACK,lerpf(.13,.02,shut)+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(.06,.25,shut))
-			a[2][0].transform = Transform3D(turn*lean,a[0].position+turn*Vector3(.265,1.24+.012*sin(town.clock*12.)-.05*shut,.19))
+			var ours: bool = k.clips[0][1].begins_with("nagi")      # 나기는 우산을 바람 쪽으로 기울여 쥔다(own/reel.py 의 손 자리와 같게)
+			var lean := Basis(Vector3.BACK,lerpf(-.28 if ours else .13,.02,shut)+.012*sin(town.clock*5.))*Basis(Vector3.RIGHT,lerpf(.06,.25,shut))
+			a[2][0].transform = Transform3D(turn*lean,a[0].position+turn*Vector3(.09 if ours else .265,1.24+.012*sin(town.clock*12.)-.05*shut,.25 if ours else .19))
 
 var soaked := false
 func puddles(town: Control) -> void:
