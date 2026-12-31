@@ -3,7 +3,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 import stone
-from stone import ART, PPM, W, H, LOFT, HIGH, WIDE, SIDE, FRONT, hexes, put
+from stone import ART, PPM, W, H, LOFT, TOP, WIDE, SPOT, foot, brow, hexes, put
 
 DOT = 192; SHEET = 384
 IVY = [hexes("11201f 1c3629 2b5033 447040 6d934d a3b765"), hexes("141f22 21382f 34543a 53763f 84984b bdbb66"), hexes("2a1a1c 542a22 854029 ad5f33 cf8b45 e3b868")]
@@ -99,7 +99,7 @@ def grow(w, name):
         q = None; step = .026; n_ = int(long / step)
         for k in range(n_):
             t = k / n_; a += r.normal(0, .20) + (1.57 - a) * .035; x += math.cos(a) * step * 1.0; y += math.sin(a) * step
-            if not (.05 < x < WIDE - .05) or y > HIGH - .03 or y < top(x) - .02: break
+            if not (.05 < x < WIDE - .05) or y > foot(x) - .03 or y < top(x) - .02: break
             p, n = spot(x, y, .010); 
             if q is not None:
                 d = unit(p - q); s = np.cross(d, n) * .0055 * (1 - .6 * t); g.quad([q - s, q + s, p + s, p - s], n, "stem", r, [(0, 0, 1, .8)] * 4)
@@ -107,7 +107,7 @@ def grow(w, name):
             for side in (-1, 1):
                 if r.random() > dense * (1 - .25 * t): continue
                 s = size * (1 - .55 * t) * r.uniform(.72, 1.22); off = r.uniform(.2, .75) * s; b = a + side * 1.57; lx, ly = x + math.cos(b) * off, y + math.sin(b) * off
-                if not (.03 < lx < WIDE - .03) or ly > HIGH - .02: continue
+                if not (.03 < lx < WIDE - .03) or ly > foot(lx) - .02: continue
                 lift = r.random(); p2, n2 = spot(lx, ly, .012 + .05 * lift); rt = np.cross(up3, n2); nn = unit(n2 + rt * r.normal(0, .30) + up3 * r.uniform(.05, .60)); dn = -up3 + rt * (side * .5 + r.normal(0, .35))
                 leaf(p2 - unit(dn) * s * .3, nn, dn, s, .004, r.uniform(0, 6), (.62 + .50 * lift + .16 * math.sin(lx * 7 + ly * 5)) * r.uniform(.9, 1.1), np.clip(at(w.sky, lx, ly) + .25, .4, 1), "red" if r.random() < .004 else "ivy" if t < .93 else "bud")
             if depth < 2 and r.random() < .055: creep(x, y, a + r.choice([-1, 1]) * r.uniform(.5, 1.1), long * r.uniform(.3, .6) * (1 - t * .5), size * .88, dense, depth + 1)
@@ -146,34 +146,38 @@ def grow(w, name):
         for k in range(n_):
             o = p + rt * r.normal(0, .085) + up3 * r.normal(-.02, .06) + n * r.uniform(.055, .11); s = r.uniform(.034, .046); nn = unit(n + up3 * .35 + rt * r.normal(0, .25)); b = np.cross(up3, nn); c = np.cross(nn, unit(b)); b = unit(b); g.quad([o - b * s / 2 + c * s / 2, o + b * s / 2 + c * s / 2, o + b * s / 2 - c * s / 2, o - b * s / 2 - c * s / 2], nn, "daisy", r, [(.018, r.uniform(0, 6), 1.05, 1)] * 4)
 
-    f0 = SIDE      # 앞면의 왼쪽 끝
-    # 큰 덩굴은 오른쪽 어깨에서 쏟아져 내려오고, 왼쪽에는 가는 한 줄기만. 가운데는 돌을 보여 준다
-    for k in range(17):
-        x = f0 + FRONT * .74 + r.normal(0, .62); creep(x, top(x) + .02, 1.57 + r.normal(0, .5), r.uniform(.7, 2.1) * (1 - .30 * abs(x - f0 - FRONT * .74)), r.uniform(.095, .14), .62)
-    for k in range(3): creep(f0 + .55 + k * .16, HIGH - .06, -1.4 + r.normal(0, .3), r.uniform(.6, 1.2), .07, .6)
-    for k in range(24): hang(f0 + FRONT * .74 + r.normal(0, .80), r.uniform(.4, 1.0) + .75 * (k % 5 == 0), r.uniform(.08, .115))
-    for x in (f0 + 1.25, f0 + 1.42, f0 + 2.9): hang(x, r.uniform(.35, .75), .066)
+    # 큰 덩굴은 한쪽 어깨에서 쏟아져 내려오고, 다른 데는 가는 한 줄기만. 나머지는 돌을 보여 준다
+    for m, wide, much in SPOT["vines"]:
+        for k in range(round(17 * much)):
+            x = m + r.normal(0, wide); creep(x, top(x) + .02, 1.57 + r.normal(0, .5), r.uniform(.7, 2.1) * (1 - .30 * min(abs(x - m), 2)), r.uniform(.095, .14), .62)
+    for m in SPOT["thin"]:
+        for k in range(3): creep(m + k * .16, float(foot(m)) - .06, -1.4 + r.normal(0, .3), r.uniform(.6, 1.2), .07, .6)
+    for m, wide, much in SPOT["vines"]:
+        for k in range(round(24 * much)): hang(m + r.normal(0, wide * 1.29), r.uniform(.4, 1.0) + .75 * (k % 5 == 0), r.uniform(.08, .115))
+    for x in SPOT["hangs"]: hang(x, r.uniform(.35, .75), .066)
     for x, y in w.pipes:      # 물 빠지는 관
         p, n = np.array(w.place(x, y, 0.)[0], float), np.array(w.place(x, y, 0.)[1], float); p = p - n * .06; d = unit(n - up3 * .12); a = np.cross(up3, d); a = unit(a); b = np.cross(d, a); q = p + d * (.10 + max(at(hmap, x, y), at(hmap, x, y + .03), at(hmap, x, y - .04)) + .03); R = .034; N = 10
         for k in range(N):
             c0, c1 = (a * math.cos(6.2832 * j / N) + b * math.sin(6.2832 * j / N) for j in (k, k + 1)); g.quad([q + c0 * R, q + c1 * R, p + c1 * R, p + c0 * R], unit(c0 + c1), "pipe", r, [(0, 0, 1, .9)] * 4)
         q = q + d * .001; g.quad([q - a * R + b * R, q + a * R + b * R, q + a * R - b * R, q - a * R - b * R], d, "mouth", r, [(0, 0, 1, .8)] * 4)
     # 고사리와 들꽃은 젖은 틈에만
-    seam = (w.e == 0) & (w.want > .12) & (w.v > .5) & (w.v < HIGH - .15) & (w.u > .3) & (w.u < WIDE - .3); ys, xs = np.nonzero(seam); done = []
+    seam = (w.e == 0) & (w.want > .12) & (w.d > .5) & (w.f > .15) & (w.u > .3) & (w.u < WIDE - .3); ys, xs = np.nonzero(seam); done = []
     for k in r.permutation(len(ys)):
         x, y = xs[k] / PPM, ys[k] / PPM - LOFT
         if all(math.hypot(x - a, y - b) > .75 for a, b in done): done.append((x, y)); fern(x, y, int(r.integers(5, 8)), r.uniform(.20, .34))
-        if len(done) > 8: break
-    dry = (w.e == 0) & (w.want < .1) & (w.v > .35) & (w.v < 2.) & (w.u > f0 + .3) & (w.u < f0 + FRONT * .62); ys, xs = np.nonzero(dry); done2 = []
+        if len(done) > 8 * w.many: break
+    dry = (w.e == 0) & (w.want < .1) & (w.d > .35) & (w.f > .5) & (w.u > .5) & (np.min([np.abs(w.u - m) for m, _, _ in SPOT["vines"]], 0) > 1.2); ys, xs = np.nonzero(dry); done2 = []
     for k in r.permutation(len(ys)):
         x, y = xs[k] / PPM, ys[k] / PPM - LOFT
         if all(math.hypot(x - a, y - b) > .8 for a, b in done2 + done): done2.append((x, y)); daisies(x, y, int(r.integers(5, 12)))
-        if len(done2) > 3: break
+        if len(done2) > 3 * w.many: break
     # 발치와 꼭대기의 풀
-    for k in range(210):
-        x = r.uniform(.1, WIDE - .1); p, n = spot(x, top(x) + .02, 0); tuft(p - n * r.uniform(.05, .45) - up3 * .05, n, r.uniform(.18, .34) * (1.45 if math.sin(x * 1.7) > .35 else 1), r.random() < .3, r.uniform(.85, 1.1))
-    for k in range(64):
+    for k in range(round(23 * WIDE)):
+        x = r.uniform(.1, WIDE - .1); p, n = spot(x, top(x) + .02, 0)
+        if w.slant[0, int(x * PPM)]: continue
+        tuft(p - n * r.uniform(.05, .45) - up3 * .05, n, r.uniform(.18, .34) * (1.45 if math.sin(x * 1.7) > .35 else 1), r.random() < .3, r.uniform(.85, 1.1))
+    for k in range(round(7 * WIDE)):
         x = r.uniform(.1, WIDE - .1)
         if math.sin(x * 2.1 + 1) + r.normal(0, .5) < .1: continue
-        p, n = spot(x, HIGH - .02, .0); p[1] = 0; tuft(p + n * r.uniform(.03, .12), n, r.uniform(.12, .30), r.random() < .15, r.uniform(.85, 1.1))
+        p, n = spot(x, float(foot(x)) - .02, .0); p[1] = TOP - foot(x); tuft(p + n * r.uniform(.03, .12), n, r.uniform(.12, .30), r.random() < .15, r.uniform(.85, 1.1))
     put(name + ".green", g.p, g.n, g.t, g.c, g.i); print("잎과 줄기", len(g.i) // 6)

@@ -34,17 +34,18 @@ func build(village: RefCounted,_spec: Dictionary) -> void:
 # 집 앞 축대. 원본(N285)처럼 평평한 앞면이 조금 뒤로 눕고, 돌계단이 앞면을 따라 비스듬히 오른다. 점은 [x,z,땅,꼭대기]
 const LEAN := .09
 func bank() -> void:
-	rock([[-76.0,-35.6,1.3,5.36],[-76.0,-32.95,1.3,5.36],[-71.3,-32.3,1.6,5.36],[-70.7,-32.24,1.7,5.36],[-67.45,-31.9,2.1,2.98]])
-	rock([[-71.25,-33.2,2.4,5.36],[-66.6,-32.85,2.1,5.36],[-66.5,-32.42,2.1,5.36],[-65.2,-32.5,2.3,5.30],[-62.5,-32.62,2.4,5.18],[-61.95,-32.9,2.4,5.14],[-61.95,-36.4,2.6,5.30]])
+	rock([[-76.0,-35.6,1.3,5.36],[-76.0,-32.95,1.3,5.36],[-71.3,-32.3,1.6,5.36],[-70.7,-32.24,1.7,5.36],[-67.45,-31.9,2.1,2.98]],"st_bank_a")
+	rock([[-71.25,-33.2,2.4,5.36],[-66.6,-32.85,2.1,5.36],[-66.5,-32.42,2.1,5.36],[-65.2,-32.5,2.3,5.30],[-62.5,-32.62,2.4,5.18],[-61.95,-32.9,2.4,5.14],[-61.95,-36.4,2.6,5.30]],"st_bank_b")
 	# 마당: 축대 위의 흙과 마른 풀
 	for q: Array in [[[-76.0,-36.4],[-76.0,-33.0],[-71.3,-32.4],[-71.25,-36.4]],[[-71.25,-36.4],[-71.25,-33.25],[-66.55,-32.9],[-66.55,-36.4]],[[-66.55,-36.4],[-66.55,-32.5],[-62.5,-32.7],[-61.95,-36.4]],[[-61.95,-36.4],[-62.5,-32.7],[-61.98,-32.95],[-61.95,-34]]]:
 		var v: Array = q.map(func(e: Array) -> Vector3: return Vector3(e[0],5.33,e[1]))
 		kit.quad("sl_earth",v,v.map(func(e: Vector3) -> Vector2: return Vector2(e.x,e.z)))
 	# 물 관: 마당에서 나와 계단을 따라 비스듬히 내려오다 길가에서 꺾인다
-	var a := Vector3(-72.2,4.95,-32.36)
-	var b := Vector3(-68.6,2.95,-31.78)
+	var out := Vector3(0,0,.13) if FileAccess.file_exists("res://pixel/art/st_bank_a.mesh") else Vector3.ZERO      # 빚은 담은 돌이 튀어나온 만큼 띄운다
+	var a := Vector3(-72.2,4.95,-32.36)+out
+	var b := Vector3(-68.6,2.95,-31.78)+out
 	kit.beam("fr_tube",a,b,.11,.11)
-	kit.beam("fr_tube",b,Vector3(-68.35,2.0,-31.72),.11,.11)
+	kit.beam("fr_tube",b,Vector3(-68.35,2.0,-31.72)+out,.11,.11)
 	for t: float in [.05,.5,.95]: kit.beam("of_alu",a.lerp(b,t)+Vector3(-.03,.01,0),a.lerp(b,t)+Vector3(.03,-.01,0),.15,.15)
 	# 녹슨 손잡이. 계단 바깥쪽을 따라 오른다
 	var foot := Vector3(-67.55,2.95,-32.02)
@@ -67,7 +68,9 @@ func bank() -> void:
 			var r := Vector3(cos(w),0,sin(w))
 			town.face(title,o-r*s.x*.5+Vector3.UP*s.y,r,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
 
-func rock(ps: Array) -> void:
+func rock(ps: Array,title: String) -> void:
+	var carved := FileAccess.file_exists("res://pixel/art/%s.mesh"%title)      # tools/pixel/stone.py 가 빚은 담. 없으면 판판한 담
+	if carved: load("res://pixel/stone/Stone.gd").stand(title,town.stage)
 	var along := 0.
 	for i in ps.size()-1:
 		var a := Vector3(ps[i][0],0,ps[i][1])
@@ -88,12 +91,13 @@ func rock(ps: Array) -> void:
 		var g1: float = ps[i+1][2]
 		var t0: float = ps[i][3]
 		var t1: float = ps[i+1][3]
-		kit.quad("fr_rock",[at.call(a,0,t0),at.call(b,1,t1),at.call(b,1,g1),at.call(a,0,g0)],[Vector2(along,6.-t0),Vector2(along+long,6.-t1),Vector2(along+long,6.-g1),Vector2(along,6.-g0)])
+		if not carved: kit.quad("fr_rock",[at.call(a,0,t0),at.call(b,1,t1),at.call(b,1,g1),at.call(a,0,g0)],[Vector2(along,6.-t0),Vector2(along+long,6.-t1),Vector2(along+long,6.-g1),Vector2(along,6.-g0)])
+		along += long
+		if carved and absf(t0-t1)<.5: continue      # 빚은 담의 평평한 꼭대기는 돌과 풀로 끝난다. 계단 옆만 시멘트로 마감
 		# 위 끝을 마감한 시멘트 띠: 앞면과 윗면
 		kit.quad("hu_conc",[at.call(a,0,t0+.05,.05),at.call(b,1,t1+.05,.05),at.call(b,1,t1-.10,.05),at.call(a,0,t0-.10,.05)],[Vector2(along,0),Vector2(along+long,0),Vector2(along+long,.15),Vector2(along,.15)])
 		kit.quad("hu_conc",[at.call(a,0,t0+.05,-.28),at.call(b,1,t1+.05,-.28),at.call(b,1,t1+.05,.05),at.call(a,0,t0+.05,.05)],[Vector2(along,.2),Vector2(along+long,.2),Vector2(along+long,.53),Vector2(along,.53)])
 		kit.quad("hu_conc",[at.call(b,1,t1+.05,-.28),at.call(a,0,t0+.05,-.28),at.call(a,0,t0-.3,-.28),at.call(b,1,t1-.3,-.28)],[Vector2(0,0),Vector2(long,0),Vector2(long,.35),Vector2(0,.35)])
-		along += long
 
 func walls() -> void:
 	kit.punched("of_cream",U0,U1,8.6,EAVE+.1,F2,UPPERS,EAVE+.1)

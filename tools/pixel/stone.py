@@ -8,11 +8,26 @@ from PIL import Image
 
 ART = Path(__file__).resolve().parents[2] / "game/pixel/art"
 PPM = 96
-SIDE, FRONT, HIGH = 1.3, 6.6, 2.55      # 옆면, 앞면, 높이(m)
-WIDE = SIDE * 2 + FRONT
+# 담이 서는 줄. line 은 꼭대기를 따라 왼쪽부터 [x, z, 땅, 꼭대기](바깥은 가는 쪽의 오른손 편, +x 로 가면 +z 를 본다), lean 은 뒤로 눕는 정도,
+# pipes 는 물 빠지는 관(줄을 따라 m, 맨 꼭대기에서 아래로 m), vines 는 쏟아지는 덩굴(줄을 따라 m, 퍼진 너비, 양), thin 은 가는 줄기
+LINES = {
+    "st_wall": dict(lean=.13, line=[[-2.97, -1.63, 0, 2.55], [-2.97, -.33, 0, 2.55], [2.97, -.33, 0, 2.55], [2.97, -1.63, 0, 2.55]], pipes=[(2.35, .98), (4.32, 1.10), (6.85, 1.22)],
+        vines=[(6.18, .62, 1.)], thin=[1.85], hangs=[2.55, 2.72, 4.2]),
+    # 시장 어귀 건너편 B2391 집 앞 축대(homes/B2391.gd 의 bank). 계단이 가 와 나 사이로 오른다
+    "st_bank_a": dict(lean=.09, big=.3, line=[[-76.0, -35.6, 1.3, 5.36], [-76.0, -32.95, 1.3, 5.36], [-71.3, -32.3, 1.6, 5.36], [-70.7, -32.24, 1.7, 5.36], [-67.45, -31.9, 2.1, 2.98]],
+        pipes=[(3.9, 2.3), (6.3, 2.2), (8.6, 2.6)], vines=[(3.3, .55, .8)], thin=[5.6], hangs=[5.2, 6.5, 6.7]),
+    "st_bank_b": dict(lean=.09, big=.3, line=[[-71.25, -33.2, 2.4, 5.36], [-66.6, -32.85, 2.1, 5.36], [-66.5, -32.42, 2.1, 5.36], [-65.2, -32.5, 2.3, 5.30], [-62.5, -32.62, 2.4, 5.18], [-61.95, -32.9, 2.4, 5.14], [-61.95, -36.4, 2.6, 5.30]],
+        pipes=[(5.9, 1.9), (7.6, 1.75), (9.2, 1.95)], vines=[(8.3, .75, 1.2)], thin=[5.5], hangs=[2.2, 5.6, 6.3, 11.]),
+}
+opts = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+NAME = next((a for a in sys.argv[1:] if not a.startswith("--")), "st_wall")
+SPOT = LINES.get(NAME, LINES["st_wall"]); LINE = np.array(SPOT["line"], float); LEAN = SPOT["lean"]
+RUN = np.r_[0, np.hypot(*np.diff(LINE[:, :2], axis=0).T).cumsum()]      # 꺾이는 곳까지의 길이
+WIDE = 9.2 if SPOT is LINES["st_wall"] else float(RUN[-1]); TOP = float(LINE[:, 3].max()); LOW = float(LINE[:, 2].min()); HIGH = TOP - LOW + (.1 if LOW else 0)
+brow = lambda u: TOP - np.interp(np.asarray(u) * RUN[-1] / WIDE, RUN, LINE[:, 3])      # 그 자리의 꼭대기와 땅(맨 꼭대기에서 아래로)
+foot = lambda u: TOP - np.interp(np.asarray(u) * RUN[-1] / WIDE, RUN, LINE[:, 2])
 LOFT = .45                              # 꼭대기 위로 비워 둔 자리
 BEND = .16                              # 모서리의 둥글기
-LEAN = .13                              # 뒤로 눕는 정도
 W, H = round(WIDE * PPM), round((HIGH + LOFT) * PPM)
 CALM = 0.
 hexes = lambda s: np.array([[int(h[j:j + 2], 16) for j in (0, 2, 4)] for h in s.split()], np.float32)
@@ -64,18 +79,20 @@ def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 class Wall:
     def __init__(self, look="field", seed=7):
         self.look, self.rng = look, np.random.default_rng(seed)
-        self.v, self.u = np.mgrid[0:H, 0:W].astype(np.float32); self.u = (self.u + .5) / PPM; self.v = (self.v + .5) / PPM - LOFT
+        self.v, self.u = np.mgrid[0:H, 0:W].astype(np.float32); self.u = (self.u + .5) / PPM; self.v = (self.v + .5) / PPM - LOFT; self.d = self.v - brow(self.u[0])[None].astype(np.float32); self.f = foot(self.u[0])[None].astype(np.float32) - self.v      # 꼭대기에서 아래로, 땅에서 위로
+        self.slant = np.abs(np.gradient(brow(self.u[0]), 1 / PPM))[None] > .3      # 계단 옆처럼 꼭대기가 기운 데: 시멘트 마감 밑으로 돌을 맞추고 이끼를 덜 둔다
+        self.many = WIDE * HIGH / 23.46
         self.stack(); self.carve(); self.moss(); self.light(); self.paint(); self.save_mesh()
 
-    pipes = ((SIDE + 1.05, .98), (SIDE + 3.02, 1.10), (SIDE + 5.55, 1.22))      # 물 빠지는 관(가로, 위에서부터 m)
+    pipes = SPOT["pipes"]
 
     # ── 돌 놓기: 큰 돌부터, 밑으로 갈수록 크게. 남은 틈에는 쐐기돌을 끼운다
     def stack(self):
         r = self.rng; self.stones = []
         for size, tries in ((.36, 60), (.275, 260), (.20, 900), (.13, 1800)):
-            for _ in range(tries):
+            for _ in range(round(tries * self.many)):
                 y = r.uniform(-.02, HIGH); x = r.uniform(-.1, WIDE + .1)
-                if size > .32 and y < HIGH * .42 or size > .25 and y < .22: continue
+                if y < brow(x) - .02 or size > SPOT.get("big", 1) or size > .32 and foot(x) - y > 1.479 or size > .25 and y - brow(x) < .22: continue
                 s = size * r.uniform(.85, 1.12); wide = r.uniform(1.05, 1.75)
                 if all(np.hypot((x - o["x"]) / 1.28, y - o["y"]) > (s + o["r"]) * .76 for o in self.stones): self.add(x, y, s, wide)
         for turn in range(5):      # 서로 밀며 자리를 잡는다
@@ -84,8 +101,8 @@ class Wall:
                 m = best == i
                 if m.any(): o["x"] += (self.u[m].mean() - o["x"]) * .7; o["y"] += (self.v[m].mean() - o["y"]) * .7
         for turn in range(2):      # 쐐기돌
-            best, g, gap = self.claim(.05); room = far((g > 1.24) & (self.v > .02), 14)
-            for _ in range(70):
+            best, g, gap = self.claim(.05); room = far((g > 1.24) & (self.d > .02), 14)
+            for _ in range(round(70 * self.many)):
                 k = int(room.argmax())
                 if room.flat[k] < 3.4: break
                 y, x = divmod(k, W); d = room[y, x] / PPM; self.add((x + .5) / PPM, (y + .5) / PPM - LOFT, d * 1.35, r.uniform(1., 1.4)); self.stones[-1]["wedge"] = True
@@ -115,7 +132,7 @@ class Wall:
         r = self.rng; best = self.best; edge = best != np.roll(best, 1, 1); edge |= best != np.roll(best, 1, 0); self.sky_ = np.zeros((H, W), bool)
         thin = noise(r, H, W, 30, 2) * .006
         solid = ~edge & (self.gap > .0055 + thin * .7) & (self.g < 1.5)
-        self.sky_ = ~np.maximum.accumulate((self.g < 1.03) & (self.v > -.34), 0)      # 맨 윗돌 위는 하늘이다
+        self.sky_ = ~np.maximum.accumulate((self.g < 1.03) & (self.d > np.where(self.slant, .0, -.34)), 0)      # 맨 윗돌 위는 하늘이다
         solid &= ~self.sky_
         self.e = far(solid, 12) / PPM; self.solid = self.e > 0
         body = np.zeros((H, W), np.float32); lump = noise(r, H, W, 26, 3); self.face = np.zeros((H, W), np.int32)
@@ -147,10 +164,10 @@ class Wall:
         r = self.rng; self.green = np.zeros((H, W), np.float32); self.kind = np.zeros((H, W), np.int32); self.tip = np.zeros((H, W), np.float32)
         if self.look == "flat": return
         gy = np.gradient(blur(self.h, 1), 1 / PPM, axis=0)      # 양이면 아래로 갈수록 튀어나옴 = 위를 보는 면
-        damp = noise(r, H, W, 120, 2) * 1.7 + .42 * smooth(HIGH - .5, HIGH, self.v) + .34 * smooth(.6, 0., self.v) - .44
+        damp = noise(r, H, W, 120, 2) * 1.7 + .42 * smooth(.5, 0., self.f) + .34 * smooth(.6, 0., self.d) - .44
         want = damp + .26 * smooth(.03, 0., self.e) + .42 * np.clip(gy, -.6, 1.2) - .20 * smooth(.02, .09, self.e) + .16 * noise(r, H, W, 9, 2)
         for x, y in self.pipes: want += .55 * smooth(.16, .03, np.abs(self.u - x)) * (self.v > y + .05) * smooth(1.1, .1, self.v - y)
-        want[(self.v < .0) & ~self.solid] = -9; self.want = want
+        want -= .6 * self.slant * smooth(.9, .2, self.d); want[(self.d < .0) & ~self.solid] = -9; self.want = want
         base = self.h.copy(); ys, xs = np.nonzero(want > .30); pick = r.permutation(len(ys))[:int(len(ys) * .16)]
         for k in pick:
             y, x = ys[k], xs[k]; rad = r.uniform(1.3, 2.7) + 3.4 * r.random() ** 2 * np.clip(want[y, x] - .35, 0, 1.); n = int(rad + 1)
@@ -178,9 +195,9 @@ class Wall:
         t = np.where(self.e < .035, blur(t, 1), t)
         t = np.where(self.solid, t, .10 + .30 * self.sky + .15 * c)
         # 빗물이 흘러내린 자리
-        streak = smooth(.35, .8, noise(r, 1, W, 13, 2)[0])[None] * smooth(1.5, .1, self.v); t -= .09 * streak * self.solid
+        streak = smooth(.35, .8, noise(r, 1, W, 13, 2)[0])[None] * smooth(1.5, .1, self.d); t -= .09 * streak * self.solid
         # 거뭇한 세월: 위에서 배어 내려오고 넓게 얼룩진다. 관 밑에는 짙은 물자국이 곧게 흐른다
-        age = noise(r, H, W, 80, 3) * .9 + .45 * smooth(1.0, 0., self.v) + .35 * (noise(r, 1, W, 20, 2)[0][None] * smooth(2.2, .2, self.v)) + grit * .10; self.age = age
+        age = noise(r, H, W, 80, 3) * .9 + .45 * smooth(1.0, 0., self.d) + .35 * (noise(r, 1, W, 20, 2)[0][None] * smooth(2.2, .2, self.d)) + grit * .10; self.age = age
         t -= (.085 * (age > .22) + .085 * (1 - .6 * c) * (age > .50)) * self.solid
         drip = np.zeros((H, W), np.float32)
         for x, y in self.pipes:
@@ -190,10 +207,10 @@ class Wall:
         lv = np.clip(np.floor(t * 7), 0, 6).astype(int); rgb = np.stack(ROCK)[self.hue, lv]
         # 지의류: 둥글게 번진 허연 얼룩
         spots = np.zeros((H, W), np.float32)
-        for _ in range(26):
+        for _ in range(round(26 * self.many)):
             x, y, q = r.uniform(0, WIDE), r.uniform(.1, HIGH * .8), r.uniform(.02, .085); d = np.hypot(self.u - x, self.v - y) / q + grit * .75 + wash * .3; spots = np.maximum(spots, np.where(d < 1, 1 - .55 * (d < .55) * (fleck > .3), 0))
         m = (spots > 0) & self.solid & (self.e > .012); k = np.clip(np.floor(t * 4 + spots * .9 - .7), 0, 3).astype(int); rgb[m] = LICHEN[k[m]] * .82 + rgb[m] * .18
-        q = self.solid & (noise(r, H, W, 48, 3) > .50) & (fleck > .72) & (self.v < 1.4); rgb[q] = RUST[np.clip((t[q] * 3).astype(int), 0, 2)]
+        q = self.solid & (noise(r, H, W, 48, 3) > .50) & (fleck > .72) & (self.d < 1.4); rgb[q] = RUST[np.clip((t[q] * 3).astype(int), 0, 2)]
         g = self.green > 0; tm = .30 + .30 * self.tip + .30 * np.clip(up, -.6, .8) + .55 * (self.sky - .8) + .10 * wash + .07 * (fleck > .8) - .06 * (fleck < .15)
         lv = np.clip(np.floor(tm * 7), 0, 6).astype(int); rgb[g] = np.stack(MOSS)[self.kind[g], lv[g]]
         # 틈은 먹색이 아니라 그늘진 흙빛이다
@@ -205,14 +222,23 @@ class Wall:
 
     # ── 모양: 앞면에서 옆으로 돌아가는 띠에 굴곡을 얹는다
     def place(self, u, v, h):
-        """그림의 자리(m)와 튀어나온 정도 → 놓일 자리와 벽의 방향. 앞은 +z, 오른쪽은 +x"""
-        u, v, h = map(np.asarray, (u, v, h)); R = BEND; arc = R * np.pi / 2; back = LEAN * (HIGH - v)
-        s = np.where(u < WIDE / 2, u, WIDE - u); sign = np.where(u < WIDE / 2, -1., 1.); t = np.clip((s - SIDE + arc / 2) / arc, 0, 1) * np.pi / 2
-        # 모서리 안쪽 길이: 옆면 → 둥근 모서리 → 앞면
-        nx, nz = np.cos(t), np.sin(t); half = FRONT / 2
-        x = half - R + R * nx - np.maximum(s - (SIDE + arc / 2), 0); z = -R + R * nz - np.maximum(SIDE - arc / 2 - s, 0)
-        o = h - LEAN * (HIGH - v)
-        return np.stack([sign * (x + nx * o), HIGH - v, z + nz * o], -1), np.stack([sign * nx, np.zeros_like(nx), nz], -1)
+        """그림의 자리(m)와 튀어나온 정도 → 놓일 자리와 벽의 방향"""
+        u, v, h = np.broadcast_arrays(*map(np.asarray, (u, v, h))); at, run, push, out = self.path(); s = np.clip(u / WIDE, 0, 1) * RUN[-1]; k = np.clip(np.searchsorted(run, s, "right") - 1, 0, len(run) - 2); t = ((s - run[k]) / (run[k + 1] - run[k]))[..., None]
+        p = at[k] * (1 - t) + at[k + 1] * t + (push[k] * (1 - t) + push[k + 1] * t) * (h + LEAN * v)[..., None]; n = out[k] * (1 - t) + out[k + 1] * t; n = n / np.linalg.norm(n, axis=-1, keepdims=True)
+        return np.stack([p[..., 0], TOP - v, p[..., 1]], -1), np.stack([n[..., 0], np.zeros_like(s), n[..., 1]], -1)
+
+    def path(self):
+        """꺾인 줄. 튀어나온 모서리는 둥글리고, 들어간 모서리는 두 면이 맞닿게 둔다. 점마다 밖으로 미는 쪽(모서리에서는 두 면이 만나게 더 민다)과 면의 방향"""
+        if hasattr(self, "way"): return self.way
+        q = LINE[:, :2]; at = [q[0]]; run = [0.]
+        for i in range(1, len(q) - 1):
+            a, b = q[i] - q[i - 1], q[i + 1] - q[i]; la, lb = np.hypot(*a), np.hypot(*b); a, b = a / la, b / lb; turn = a[0] * b[1] - a[1] * b[0]
+            if turn > -.2: at.append(q[i]); run.append(RUN[i]); continue
+            c = min(BEND, la * .4, lb * .4)
+            for t in np.linspace(0, 1, 6): at.append((q[i] - a * c) * (1 - t) ** 2 + q[i] * 2 * t * (1 - t) + (q[i] + b * c) * t * t); run.append(RUN[i] - c + 2 * c * t)
+        at = np.array(at + [q[-1]]); run = np.array(run + [RUN[-1]]); d = np.diff(at, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); o = np.stack([-d[:, 1], d[:, 0]], 1); a, b = np.r_[o[:1], o], np.r_[o, o[-1:]]
+        m = a + b; m /= np.linalg.norm(m, axis=1, keepdims=True); self.way = at, run, m / np.maximum((m * b).sum(1, keepdims=True), .5), m
+        return self.way
 
     def save_mesh(self):
         step = 2; b = self.h[:H // step * step, :W // step * step].reshape(H // step, step, W // step, step).mean((1, 3)); y, x = np.mgrid[0:H // step + 1, 0:W // step + 1]
@@ -243,8 +269,6 @@ def put(name, pos, nrm, uv, more, idx):
         np.asarray(idx, np.int32).tofile(f)
 
 
-opts = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
-NAME = next((a for a in sys.argv[1:] if not a.startswith("--")), "st_wall")
 CALM = float(opts.get("calm", 2.))
 if __name__ == "__main__":
     ART.mkdir(exist_ok=True, parents=True); w = Wall(opts.get("look", "field"), int(opts.get("seed", 7)))
