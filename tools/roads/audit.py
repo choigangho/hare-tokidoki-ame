@@ -1210,7 +1210,7 @@ def fork355_spans(by,campus):
                        np.arange(-12.,-4.,.5),2.587,(0.,.005),(0.,0.),across=True)
 
 
-def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across=False,frame=None):
+def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across=False,frame=None,skip=()):
     """Read only observed pairs. Interpolate inside the two visible runs, not beyond."""
     import csv
     u=np.array([41.66,15.77])
@@ -1222,7 +1222,7 @@ def shore_spans(banks,campus,region,names,stations,base,gradient,vertical,across
     tracks={}
     with Path(__file__).with_name(region+'.csv').open(encoding='utf8') as f:
         for n,r in enumerate(csv.DictReader(f),1):
-            if r['bank'] not in names:continue
+            if r['bank'] not in names or r['view'][:4] in skip:continue
             view=r['view']
             x,y,z,a,b,c=campus[region,view]
             # Inverse camera, incl. roll. Use local grade, drain offsets
@@ -1385,6 +1385,99 @@ def railgate_spans(banks,campus):
             # Do not interpolate a high kerb across the lowered surface.
             if 'park' in keys and -57.32<=row[3]<=-51.78:continue
             yield (keys[0],*row)
+
+
+def cross339_banks(by):
+    from curb391 import seam
+    slab=by['road57:0']
+    swept=slab['returns']
+    ring=slab['paving']
+    def sections(key):
+        edge=by[key]
+        course=edge['park_sections']
+        for j in range(course['start'],course['start']+len(course['rows'])):
+            r=edge['rows'][j]
+            yield [r[3:5]+[edge['side_heights'][j][0]],*seam(edge,j)]
+    east=list(sections('road60'))
+    west=list(sections('road58:0'))[:-1]+list(sections('road58:1'))[:-1]+list(sections('road58:2'))
+    shop=east+swept['shop'][-2:0:-1]+west
+    lines={k:[r[i] for r in shop] for i,k in enumerate(['front','shopTop','shopToe','drain'])}
+    lines.update(ramp=lines['shopToe'],gateToe=[r[5] for r in west],gateTop=[r[6] for r in west],
+                 fence=ring[4:0:-1]+[r[7] for r in west],back=by['road69:2']['paving'][10:14]+[r[7] for r in east]+[ring[11]],
+                 apron=swept['apron'][:0:-1]+[r[5] for r in west[:28]],
+                 bus=[r[5] for r in east]+swept['bay'][1:])
+    deck=by['road57:1']['rows'][1:-1]+by['road57:2']['rows']
+    join=by['R57']['rows'][-2:0:-1]
+    for k,j,corner in [('W',3,ring[4:6]),('E',5,ring[11:7:-1])]:
+        side=[r[j:j+2]+[r[2]] for r in deck]+[r[8-j:10-j]+[r[2]] for r in join]
+        lines['deck'+k]=side
+        lines['rail'+('L' if k=='W' else 'R')]=corner+side[:6]
+    return {k:np.array(a) for k,a in lines.items()}
+
+
+def cross339_spans(banks,campus):
+    import park433
+    frame=park433.ORIGIN,np.array([park433.D,park433.LATERAL])
+    for name,keys,lo,hi,h in [('gate',('gateToe','shopToe'),-69.5,-65.,0),
+                              ('zebra',('apron','ramp'),-74.5,-69.5,0),
+                              ('corner',('apron','shopToe'),-80.,-74.5,0),
+                              ('stop',('bus','shopToe'),-98.5,-92.,0),
+                              ('front',('shopTop','front'),-98.,-75.,.189),
+                              ('paved',('fence','apron'),-79.5,-70.,.05),
+                              ('track',('deckW','deckE'),13.5,23.,0)]:
+        track=name=='track'
+        for row in shore_spans(banks,campus,'cross339',keys,np.arange(lo,hi+.1,.5),
+                               3.612 if track else 2.8674,[0.,0.] if track else [-.0027,0.],
+                               [h,h],across=track,frame=frame,skip=('N321',)):
+            yield (name,*row)
+
+
+def check_cross339(by,campus):
+    import csv
+    from curb391 import seam
+    banks=cross339_banks(by)
+    check_banks('cross339.csv','cross339',banks,campus,1611,2.65)
+    ties,errors=arcade_controls('cross339',campus)
+    common,_=arcade_controls('railgate',campus)
+    assert len(ties)==6 and len(errors)==18 and max(errors)<13
+    assert all(data[0]==common[key][0] for key,data in ties.items())
+    heights=relief_groups('cross339',campus)
+    assert len(heights['lip'])==97 and .16<np.median(heights['lip'])<.19
+    assert len(heights['curb'])==184 and .2<np.median(heights['curb'])<.23
+    with Path(__file__).with_name('cross339_spans.csv').open(encoding='utf8') as f:
+        table=list(csv.reader(f))[1:]
+    spans=list(cross339_spans(banks,campus))
+    assert len(spans)==1119 and all(a[1]!='N321' for a in spans)
+    assert table==[list(map(str,r)) for r in spans]
+    for tag,site,n,tolerance in [('track','N312',130,.43),('track','N308',51,2.2),
+                                 ('zebra',None,112,.37),('stop',None,66,.63)]:
+        sub=[r for r in spans if r[0]==tag and (not site or r[1]==site)]
+        assert len(sub)==n and max(abs(r[7]-r[-1]) for r in sub)<tolerance
+    slab=by['road57:0']
+    triangles=[sh.Polygon(t) for _,t in slab['paving_panels']]
+    outline=sh.Polygon(slab['paving'])
+    assert abs(sum(t.area for t in triangles)-outline.area)<1e-7
+    assert sh.union_all(triangles).symmetric_difference(outline).area<1e-7
+    corners={tuple(p) for _,t in slab['paving_panels'] for p in t}
+    assert len({p[:2] for p in corners})==len(corners)
+    for k,j,side in [('road58:0',1,'start_points'),('road60',-2,'end_points')]:
+        e=by[k]
+        cuts=seam(e,j%len(e['rows']))
+        assert cuts==e['park_sections'][side] and all(tuple(p) in corners for p in cuts)
+        assert e['side_heights'][j]==[cuts[0][2],cuts[-1][2]]
+    for k,h in [('road58:0','road58:1'),('road58:1','road58:2')]:
+        a,b=by[k],by[h]
+        assert a['flush_end'] and b['flush_start']
+        assert a['rows'][-1]==b['rows'][0] and a['side_heights'][-1]==b['side_heights'][0]
+        assert a['park_sections']['rows'][-1]==b['park_sections']['rows'][0]
+    for key in ('road60','road58:0','road58:1','road58:2'):
+        e=by[key]
+        course=e['park_sections']
+        for j,(ratios,z) in enumerate(course['rows'],course['start']):
+            assert min(np.diff([0,*ratios,1]))>0
+            assert z[1:5]==[e['rows'][j][2]]*4
+            assert 0<=z[0]-z[1]<.2 and 0<=z[5]-z[4]<.19
+    assert by['road57:1']['rows'][-1]==by['road57:2']['rows'][0]
 
 
 def check_railgate(by,campus):
@@ -2441,6 +2534,7 @@ def check_photo_steps(by):
     check_lawn391(by,campus,observations+supplements)
     check_curb391(by,campus)
     check_railgate(by,campus)
+    check_cross339(by,campus)
     assert {(k,i) for k,i,v,n,*_ in status if k.startswith('N462:') and n}=={
         ('N462:sill',2),('N462:wood',2),('N462:wood',3)}
     assert {i for k,i in ids if k=='N455:stairs'}==set(range(3,22))
@@ -7634,7 +7728,15 @@ def check(d):
     assert not any(e['id'].split(':')[0] in ('LN008','LN063','LN122') for e in roads)
     pad=sh.union_all([sh.union_all(bands(by_id[k])) for k in ('R57','road57:1','road57:2')])
     for lane in net:
-        if lane['id'] in ('LN008','LN063','LN122'):
+        if lane['id']=='LN122':
+            # N312 045 and 090 put the first vertex on ballast. Only
+            # the initial stub may fall outside, never a middle gap.
+            line=sh.LineString(np.asarray(lane['pts'])[:,:2])
+            tail=line-pad
+            assert tail.geom_type=='LineString' and .6<tail.length<1.2
+            assert tail.covers(sh.Point(line.coords[0]))
+            assert pad.buffer(.001).covers(sh.LineString(np.asarray(lane['pts'])[2:,:2]))
+        if lane['id'] in ('LN008','LN063'):
             assert pad.buffer(.2).covers(sh.LineString(np.asarray(lane['pts'])[:,:2])),lane['id']
     tip=by_id['R47']['rows'][-1]
     assert by_id['road47']['rows'][-1][:7]==tip[:3]+tip[5:7]+tip[3:5]

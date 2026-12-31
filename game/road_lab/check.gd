@@ -230,7 +230,7 @@ func run() -> void:
 	for edge in lab.edges:
 		by_id[edge.id] = edge
 	# Walk from the shops to the grass past each pair of drain strips.
-	for street_key in ["road52:0","road58:2"]:
+	for street_key in ["road52:0","road58:2","road58:1","road58:0","road60"]:
 		var park_road: Dictionary = by_id[street_key]
 		var verges: Dictionary = park_road.park_sections
 		for offset in verges.rows.size():
@@ -406,7 +406,7 @@ func run() -> void:
 			["-w533075207-0","N460:turn","N460:through","N462:plate","N462:exit","-N458:front"],
 			["w465893695-0:0","w465893695-0:park","w465893695-0:1","w558519991-0","park:exit"],
 			["N391:east","N391:bank","-N391:west"],
-			["-w465893695-0:0","join37","road57:1","road57:2"],["w533075207-0","road53:doors","road53:2"],["w533075210-0","-road51:0","road59"]]:
+			["-w465893695-0:0","join37","road57:1","road57:2","-R57"],["w533075207-0","road53:doors","road53:2"],["w533075210-0","-road51:0","road59"]]:
 		for side in [.15,.85]:
 			var kerb := PackedVector3Array()
 			for name in route:

@@ -692,6 +692,8 @@ class Graph:
         import curb391
         curb391.fit(self.edges,nodes,houses)
         lawn391.fit(self.edges,nodes)
+        import cross339
+        cross339.fit(self.edges,nodes)
         for e in self.edges:
             key=e['id']
             if key=='LN073:0':

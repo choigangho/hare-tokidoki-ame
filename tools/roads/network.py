@@ -278,8 +278,9 @@ def consolidate(g):
     orphan={n for k in stubs for n in by_id[k]['nodes']}-{n for k in through for n in by_id[k]['nodes']}
     assert all(e['id'] in stubs or not orphan.intersection(e['nodes']) for e in g.edges)
     removed.update(stubs)
-    for key in ['LN008','LN063','LN122']:
+    for key in ['LN008','LN063']:
         g.omit.append([key,'N312 건널목 포장 안에 있어 road57에 통합'])
+    g.omit.append(['LN122','N312 철판과 겹치는 부분은 road57에 통합, 첫 약 0.82m는 선로 옆 자갈로 제외'])
     # Opposite ends meet across the pilot boundary at y=60.
     end=by_id['R57']['rows'][-1]
     arm=by_id['road57:2']
