@@ -35,6 +35,10 @@ func ask(price: int) -> void:
 	visible = true
 	ring("tick",4.)
 
+func move_to(p: Vector3) -> void:
+	home = p
+	position = p
+
 func over(g: Vector3) -> bool: return absf(g.x-home.x)<SIZE.x*.5+.06 and absf(g.z-home.z)<SIZE.y*.5+.06
 
 # 한 닢을 놓는 차례(초): 집은 동전을 내려 → 접시에 대고 → 손끝을 떼고 → 몸 쪽으로 가져가 다음 닢을 꺼내 온다

@@ -418,7 +418,7 @@ func bar() -> void:
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.DOWN,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.LEFT,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.81,1.25,z0),Vector3.RIGHT,Vector3.DOWN,Vector2(.25,.25))
-	for k: Array in [["set",-1.32],["beer",-1.72],["water",-1.98],["jug",-2.24],["set_mine",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
+	for k: Array in [["set_mine",-1.48],["water",-1.98],["jug",-2.24],["set_mine",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
 		ware(k[0],Vector3(BAR-.36+.05*sin(k[1]*9.),1.,k[1]))
 	# 턱 위: 막 나온 그릇, 포개 둔 접시, 젓가락 상자
 	ware("bowl0",Vector3(BAR-.68,1.25,-1.12))
@@ -509,9 +509,8 @@ func steps_() -> void:
 
 func aisle() -> void:
 	steps_()
-	# 들머리: 우산통, 식권 기계, 2층을 가리키는 나무패
+	# 들머리: 우산통, 2층을 가리키는 나무패
 	thing("rm_umbrellas",Vector3(1.22,0,-.3),.05)
-	box("rm_ticket","rm_ticket_side",Vector3(1.32,0,-1.35),.5,-PI*.5,.03)
 	box("mu_guide","rm_beam",Vector3(2.66,2.12,WELL+.72),.02,0.,.0)
 	for x: float in [2.35,2.97]:
 		rod(Vector3(x,2.38,WELL+.72),Vector3(x,tall,WELL+.72),.012)
@@ -803,6 +802,14 @@ func outside() -> void:
 	town.stage = big_lamp
 	town.loose("rm_chochin",Vector3(0,-1.24,0))
 	town.stage = front_
+	# 식권 기계. 문밖에 서 있고, 쉬는 중이라는 종이가 붙어 있어 자리에서 주문한다
+	town.crate("rm_ticket","rm_ticket_side",Vector3(1.34,0,.32),.5)
+	var note := Node3D.new()
+	front_.add_child(note)
+	note.position = Vector3(1.34,1.28,.575)
+	plate(note,"me_broken",town.extent("me_broken"),.001)
+	var at := to_global(Vector3(1.34,0,.32))
+	town.solid.append(Rect2(at.x-.42,at.z-.38,.84,.76))
 	small_life()
 	town.lamp(Vector3(-1.25,1.8,1.),"ff8a5c",.16,1.8)
 	town.pack()
@@ -890,6 +897,8 @@ func live(_delta: float,_at: Vector3) -> void:
 	carried()
 	if not meal: meal = load("res://pixel/Meal.gd").new(self)
 	meal.tick(_delta)
+	if not guests and folk and meal.hands and town.people.clips.has("ln_suit_rise"): guests = load("res://pixel/Guests.gd").new(self)
+	if guests: guests.tick(_delta,to_local(_at),meal)
 	orders()
 	small_moves()
 	var t := floorf(town.clock*15.)/15.
@@ -917,6 +926,7 @@ func tick(delta: float,at: Vector3) -> void:
 # 내가 시킨 것도 이 차례를 그대로 탄다. 앉아서 고르는 동안에는 한 바퀴가 끝난 데서 기다렸다가, 시키면 첫머리부터 돈다.
 var heard := -1.      # 주문 부르는 말을 들은 방문
 var meal: RefCounted  # 내 자리의 한 끼(Meal.gd)
+var guests: RefCounted      # 드나드는 손님과 줄(Guests.gd)
 var order_word := ""  # 내가 시킨 것
 var shift := 3.
 var mine_lap := -1

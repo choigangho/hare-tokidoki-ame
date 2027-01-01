@@ -5,6 +5,8 @@ extends RefCounted
 const SEATS := [-1.55,-2.3,-3.05,-3.8,-4.5]
 const SPOT := [Vector3(-1.10,0,.62),Vector3(-1.72,0,.66),Vector3(-2.34,0,.62)]      # 처마 밑. 창으로 주방이 보인다
 const DOOR := [Vector3(.02,0,1.15),Vector3(.10,0,-.55)]
+const PANE := Vector3(-1.58,0,-.56)      # 창 안쪽, 줄 선 사람이 보이는 데
+const WALK := 2.4
 const FAR := 19.
 const ME := "나"
 enum {OUT,COME,LINE,IN,SIT,HUNGRY,EAT,UP,LEAVE}
@@ -31,8 +33,10 @@ var promised := 0.           # 나를 부르고 지난 시간
 var now := 0.
 var pause := 7.              # 다음 사람이 일어날 때까지
 var calling := -1.           # 점원이 손짓하는 시각
+var called: Guest            # 손짓을 기다리는 사람
 var job: Guest               # 점원이 그릇을 내주거나 치우는 손님
 var job_t := 0.
+var glim: OmniLight3D
 var visits := 0              # 내가 먹고 간 횟수
 var been := 0.               # 내가 들어와 있은 시간
 var next := 24.              # 다음 손님이 올 때까지
@@ -57,10 +61,28 @@ func _init(shop_in: Node3D) -> void:
 		else:
 			g.node = town.actor("ln_%s_go"%k[0],Vector3(0,-9,0),0.)
 			g.node.visible = false
-		g.dish = shop.piece(Vector3(shop.BAR-.14,1.,0),func() -> void: shop.ware("bowl1",Vector3.ZERO))
+		g.dish = shop.piece(Vector3(shop.BAR-.14,1.,0),func() -> void:      # 국물만 조금 남은 그릇
+			shop.dish(Vector3.ZERO,1.)
+			shop.top("mt_soup0",Vector3(0,.040,0),.074))
 		g.dish.visible = false
 		all.append(g)
+	var layers_: int = town.lamp_layers
+	town.lamp_layers = shop.LAYER|7
+	glim = town.lamp(Vector3(-1.45,1.75,-.12),"ffcf98",0.,1.3)      # 창가로 온 점원의 얼굴을 비춘다
+	town.lamp_layers = layers_
 	town.stage = kept
+	if "--full" in OS.get_cmdline_user_args():      # 시험: 자리가 다 차고 한 사람이 기다리는 데서 시작한다
+		visits = 1
+		var coat := guest("coat")
+		coat.seat = 2
+		held[2] = "coat"
+		coat.node.visible = true
+		go(coat,EAT)
+		coat.t = 60.
+		var student := guest("student")
+		student.node.visible = true
+		student.node.position = SPOT[0]
+		go(student,LINE)
 
 func say_(words: String) -> void:
 	if log_: print("밥 ",snappedf(town.clock,.1)," 손님 ",words)
@@ -71,7 +93,11 @@ func guest(name: String) -> Guest:
 	return null
 
 # 내가 앉아도 되는 자리인가
-func open_(i: int) -> bool: return held[i]=="" and not line().size() or held[i]==ME
+func open_(i: int) -> bool: return clean(i) and (held[i]=="" and not line() or held[i]==ME)
+
+func clean(i: int) -> bool: return not all.any(func(g: Guest) -> bool: return g.dish.visible and absf(g.dish.position.z-SEATS[i])<.1)      # 앞사람 그릇이 치워졌나
+
+func working() -> bool: return calling>=0. or job!=null
 
 func full() -> bool: return "" not in held
 
@@ -105,11 +131,11 @@ func tick(delta: float,at: Vector3,meal: RefCounted) -> void:
 	pause -= delta
 	var inside := at.z<-.3
 	been = been+delta if inside and mine<0 else 0.
-	me(delta,at)
+	me(delta,at,meal.ordered>=0 and not meal.paid)
 	come(delta,at)
 	finish(at)
 	invite(meal)
-	errand(delta,meal)
+	errand(delta,meal,at)
 	for g in all: act(g,delta,at)
 	var by_door := false
 	for g in all:
@@ -119,8 +145,8 @@ func tick(delta: float,at: Vector3,meal: RefCounted) -> void:
 	set_meta("door",by_door)
 
 # 처마 밑 줄 끝에 서면 줄을 선 것이다. 멀리 벗어나면 차례를 잃는다
-func me(delta: float,at: Vector3) -> void:
-	if mine>=0: return
+func me(delta: float,at: Vector3,eating: bool) -> void:
+	if mine>=0 or eating: return
 	var under := at.z>.15 and at.z<1.75 and at.x>-3.6 and at.x<-.75
 	if queued<0. and under and (full() or line()):
 		queued = now
@@ -160,7 +186,7 @@ func finish(at: Vector3) -> void:
 		if g.state in [UP]: return
 		if g.state!=EAT: continue
 		var enough := 14. if waiting else 40. if line() else 170.
-		if g.name=="suit" and visits==0 and mine<0 and been<2.5: enough = INF      # 처음 들어가 둘러볼 때 한 사람이 일어난다
+		if g.name=="suit" and visits==0 and mine<0: enough = 0. if been>2.5 else INF      # 처음 들어가 둘러볼 때 한 사람이 일어난다
 		if g.t>enough and (not best or g.t>best.t): best = g
 	if best:
 		if best.one and best.one.turn>0.:      # 나를 보던 중이면 눈을 거둔 다음에 일어난다
@@ -174,7 +200,11 @@ func finish(at: Vector3) -> void:
 # 빈자리가 나면 먼저 온 사람을 부른다
 func invite(meal: RefCounted) -> void:
 	if calling>=0. or pause>6. or job: return
-	var i := held.find("")
+	var i := -1
+	for k in held.size():
+		if held[k]=="" and clean(k):
+			i = k
+			break
 	if i<0: return
 	var first: Guest = null
 	for g in line():
@@ -193,26 +223,46 @@ func invite(meal: RefCounted) -> void:
 		held[i] = first.name
 		first.seat = i
 		first.came = 0.
-		first.path = [Vector3(-.85,0,1.05),DOOR[0],DOOR[1],Vector3(.46,0,-1.1),Vector3(.44,0,SEATS[i]),Vector3(.27,0,SEATS[i])]
-		go(first,IN)
+		if calling==0.: called = first
+		else: enter(first)
+
+func enter(first: Guest) -> void:
+	var i := first.seat
+	first.path = [Vector3(-.85,0,1.05),DOOR[0],DOOR[1],Vector3(.46,0,-1.1),Vector3(.44,0,SEATS[i]),Vector3(.27,0,SEATS[i])]
+	go(first,IN)
 
 # 점원의 손짓, 그릇 내주기, 빈 그릇 치우기. 내 일을 보는 동안에는 하지 않는다
-func errand(delta: float,meal: RefCounted) -> void:
+func errand(delta: float,meal: RefCounted,at: Vector3) -> void:
 	var mate: MeshInstance3D = shop.greeter
-	if calling>=0.:
+	if calling>=0.:      # 창가로 와서 유리를 두 번 두드리고, 손짓한 뒤 빈자리를 가리킨다
 		if calling==0.: meal.lend("mate",true)
+		var was_ := calling
 		calling += delta
-		var h := atan2(1.,.42)
-		if ME in held: h = PI*.5-.35
-		meal.pose(mate,meal.HOME,lerp_angle(PI*.5,h,smoothstep(0.,.3,calling)),"ln_mate_call",minf(calling,1.95))
-		if calling>2.:
+		var keep_: float = meal.cook_t
+		meal.cook_t = calling
+		if calling<WALK: meal.walk(mate,meal.HOME,PANE,0.,WALK,"me_mate_side",0.)
+		elif calling<WALK+2.6:
+			var u := calling-WALK
+			var to: Vector3 = (at if ME in held and not called else SPOT[0])-PANE
+			var facing := clampf(atan2(to.x,to.z),-1.,.6)
+			glim.light_energy = 1.6*smoothstep(0.,.3,u)*(1.-smoothstep(2.2,2.6,u))
+			for k: float in [.25,.45]:
+				if was_-WALK<k and u>=k: meal.ring(PANE+Vector3(0,1.3,.5),"tick",7.)
+			meal.pose(mate,PANE,facing,"ln_mate_call",clampf(u-.5,0.,1.95))
+			if u>.9 and called:
+				enter(called)
+				called = null
+		elif calling<WALK*2.+2.6: meal.walk(mate,PANE,meal.HOME,WALK+2.6,WALK*2.+2.6,"me_mate_side")
+		else:
 			calling = -1.
+			mate.position = meal.HOME
 			meal.lend("mate",false)
+		meal.cook_t = keep_
 		return
 	if not job:
 		if meal.busy_mate: return
 		for g in all:
-			if g.state==HUNGRY and g.t>9. or g.dish.visible and g.t>7. and g.state in [LEAVE,OUT]: job = g; break
+			if g.state==HUNGRY and g.t>9. or g.dish.visible and g.t>1.5 and g.state in [LEAVE,OUT]: job = g; break
 		if not job: return
 		job_t = 0.
 		meal.lend("mate",true)

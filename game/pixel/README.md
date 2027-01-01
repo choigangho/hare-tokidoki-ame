@@ -218,3 +218,10 @@
 - 소리는 `python3 tools/pixel/sound_meal.py`.
 - 몰아 보기: `godot --headless --path game --fixed-fps 30 --script $PWD/tools/pixel/play.gd -- --plan=meal --meal-log`(20초). 단계마다 장 번호가 나오니, `--out=폴더 --at=1175,1297` 로 그 장만 찍는다(클라우드 한 장 10초쯤). `--no-village` 를 붙이면 가볍다.
 - **램이 작은 컴퓨터에서 켜기**: `python3 tools/pixel/rows.py` 로 사람 그림을 방향마다 잘라 `art/rows/` 를 만들면 지금 보이는 방향만 읽는다(라멘집 둘레에서 그래픽 메모리 6.5GB → 1.4GB). `godot --path game res://pixel/Street.tscn -- --no-village --only=Ramen,Umbrella,Tailor,Taiyaki --start=-27.0,2.2,-26.95,1.5,6` 이면 라멘집 앞에서 켜진다.
+
+### 라멘집의 손님과 줄(Guests.gd)
+- 세 사람(양복, 흰 셔츠, 학생)이 드나든다. 다 먹으면 일어나 나가고, 자리가 없으면 등롱 밑에 줄을 선다. 비면 점원이 창가로 와 유리를 두드리고 손짓한다.
+- 나도 등롱 밑에 서 있으면 온 차례대로 불린다. 불린 자리는 45초 동안 비워 둔다. 말과 글자는 없다.
+- 내가 앉을 수 있는 자리는 문 옆과 가운데 둘(`Meal.SEATS`)이다. 자리마다 차림표·고추기름·물이 따로 있고 `move_to()` 가 통째로 옮긴다.
+- 그림: `python3 tools/pixel/draw.py people ln_suit_rise …`(이름은 `tools/pixel/own/line.py` 의 CLIPS).
+- 시험: `play.gd -- --plan=line --full`(다 찬 데서 줄 서기), `--plan=seat`(문 옆자리에서 한 끼), `--plan=leave`(양복 손님이 나감).
