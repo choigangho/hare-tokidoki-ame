@@ -60,9 +60,9 @@ def build(path):
     drops = sorted((A / "story").glob("drip_*.ogg")); t = 3.4
     while t < 9.4: k = rnd.integers(0, len(drops)); hit(drops[k], "b04", t, rnd.uniform(.12, .34), rnd.uniform(-.7, .7), lo=300); t += rnd.uniform(.14, .42)
     n = int(1.6 * SR); gust = band(rnd.normal(size=(n, 2)), 90, 1100) * np.hanning(n)[:, None]; add(m, level(gust, -27), AT["b04"] + 6.4, .6, .3)      # 등 뒤로 몰아치는 바람
-    # 한 방울이 떨어지고, 같은 찰칵으로 사진관
+    # 빗소리가 잦아들고, 같은 찰칵으로 사진관
     flash = AT["b05"] + .6; m *= np.interp(X, [0, flash - .75, flash - .12, flash, flash + .6, LONG], [1, 1, .15, .3, 1, 1])[:, None]
-    hit(drops[0], "b04", 10.42, .9, 0); add(m, click, flash, 1.25)
+    add(m, click, flash, 1.25)
     w = band(rnd.normal(size=(int(.5 * SR), 2)), 60, 900); t = np.arange(len(w)) / SR; add(m, level(w * np.exp(-t * 16)[:, None], -22), flash, 1.1)      # 플래시가 터지는 낮은 숨
     n = int(1.7 * SR); t = np.arange(n) / SR; whine = np.sin(2 * np.pi * np.cumsum(2600 + 2400 * (1 - np.exp(-t * 1.6))) / SR) * np.minimum(1, t / .2) * np.clip((1.7 - t) / .5, 0, 1); add(m, level(np.stack([whine, whine], 1), -46), flash + .7, 1.)      # 다시 차오르는 플래시
     # 줄에 걸린 사진: 다가가는 사진의 소리가 커졌다 작아진다
