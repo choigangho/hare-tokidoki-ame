@@ -290,7 +290,7 @@ func games_u() -> void:
 func guide_u() -> void:
 	var plaza := preload("res://pixel/Plaza.gd")
 	var way: RefCounted = load("res://pixel/Tactile.gd").new(kit.quad,lie_u)
-	var z: float = plaza.WALK[2].y
+	var z: float = plaza.WALK[1].y
 	var last := Vector2(-15.35,z)
 	way.line(Vector2(plaza.EDGE_X,z),last-Vector2(.3,0))
 	way.stop(last,Vector2.RIGHT)

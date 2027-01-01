@@ -14,8 +14,8 @@ const FLAP_T := [Vector2(1.035,.11),Vector2(.74,.08)]  # 손님 쪽과 주인 �
 const STOVE_T := .88
 const COUNTER_T := .985
 const COOK_T := .50
-const AT_T := Vector3(-33.68,.008,-5.90)
-const WAY_T := -PI*.5+.18      # 머리는 북쪽 큰길, 손님은 서쪽. 난간과 나란히 조금 튼다
+const AT_T := Vector3(-33.80,.008,-6.25)
+const WAY_T := -PI*.5      # 머리는 북쪽 큰길, 손님은 서쪽. 곧은 난간과 나란히
 func build(life_in: RefCounted) -> void:
 	life = life_in
 	dice.seed = 1027

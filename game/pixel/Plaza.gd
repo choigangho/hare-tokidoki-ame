@@ -126,7 +126,8 @@ func ground() -> void:
 	wall("pz_curb",Vector3(-52.,-.24,-.7),Vector3(-52.,-.24,5.4),.25)
 	# 어귀 앞을 지나 큰길로 나가는 아스팔트와 그 경계의 쇠살 도랑
 	pave("pz_tar",[Vector2(-36.,-10.1),Vector2(-28.7,-10.1),Vector2(-28.7,-3.4),Vector2(-35.1,-1.8)],.006)
-	pave("pz_tar",[Vector2(-30.4,-11.75),Vector2(-28.7,-12.25),Vector2(-28.7,-10.1),Vector2(-32.05,-10.1)],.008)      # 난간을 따라 도는 모퉁이
+	pave("pz_tar",[Vector2(-32.0,-11.0),Vector2(-28.7,-11.0),Vector2(-28.7,-10.1),Vector2(-32.0,-10.1)],.008)      # 난간을 따라 도는 모퉁이
+	pave("pz_tar",[Vector2(-30.7,-12.4),Vector2(-28.7,-12.4),Vector2(-28.7,-11.0),Vector2(-32.0,-11.0)],.008)
 	var a := Vector3(-35.2,.018,-2.30)
 	var b := Vector3(-29.1,.018,-3.90)
 	var r := (b-a).normalized()
@@ -148,7 +149,7 @@ func ground() -> void:
 # 노란 점자 블록(2027-01-02 사용자: "벽에 딱 붙는 느낌이 맞나 … 제대로 설계 후 깔자"). 까는 법과 기준은 Tactile.gd.
 # 은행 앞 보도 → 어귀 기둥 안쪽에서 직각으로 꺾음 → 어귀를 가로지름 → 큰길 보도의 모퉁이 → 육교. 길의 차례는 원본 N295·N297 그대로다.
 const TURN := Vector2(-30.4,2.48)      # 전봇대에서 60cm, 어귀 기둥에서 60cm
-const WALK := [Vector2(-30.4,-4.05),Vector2(-30.4,-10.2),Vector2(-29.05,-11.5)]      # 도랑 건너 보도의 첫머리, 모퉁이 둘
+const WALK := [Vector2(-30.4,-4.05),Vector2(-30.4,-11.4)]      # 도랑 건너 보도의 첫머리, 모퉁이
 const EDGE_X := -20.05                 # 이 동쪽은 육교 밑 보도(QuietUnder.gd)가 잇는다
 func guide() -> void:
 	var way: RefCounted = load("res://pixel/Tactile.gd").new(quad,func(x: float,z: float) -> float:
@@ -160,8 +161,8 @@ func guide() -> void:
 	way.line(TURN+Vector2(0,-.3),Vector2(TURN.x,-3.02))
 	way.stop(WALK[0],Vector2.UP,2,4)                       # 보도에서 차가 드나드는 어귀로 나서는 자리
 	way.route(WALK)
-	for p: Vector2 in [WALK[1],WALK[2]]: way.stop(p,Vector2.UP if p==WALK[1] else Vector2.RIGHT)
-	way.line(WALK[2]+Vector2(.3,0),Vector2(EDGE_X,WALK[2].y))
+	way.stop(WALK[1],Vector2.UP)
+	way.line(WALK[1]+Vector2(.3,0),Vector2(EDGE_X,WALK[1].y))
 	square("fl_pit",TURN+Vector2(-.75,-.95),.5,.016)
 
 func square(title: String,mid: Vector2,wide: float,y := .023) -> void:
@@ -198,12 +199,18 @@ func bollards() -> void:
 
 # ---- 큰길 난간과 표지
 func rail() -> void:
-	var line := [Vector2(-31.98,-4.25),Vector2(-32.28,-5.5),Vector2(-32.5,-6.8),Vector2(-32.55,-8.5),Vector2(-32.0,-10.2),Vector2(-30.5,-11.75),Vector2(-28.2,-12.4),Vector2(-24.,-12.5),Vector2(-20.2,-12.45)]      # 모퉁이에서 사람과 점자 블록이 함께 지나게 원본보다 반 걸음 내어 둘렀다
-	var curve := Curve2D.new()
-	for i in line.size():
-		var t: Vector2 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)])/6.
-		curve.add_point(line[i],-t,t)
-	var pts := curve.tessellate_even_length(5,.4)
+	# 사용자가 그어 준 선(2027-01-02): 안내판 벽과 나란히 곧게, 모퉁이만 한 번 둥글게, 다시 큰길을 따라 곧게
+	const SIDE := -32.02
+	const FRONT := -12.42
+	const BEND := 1.5
+	var pts := PackedVector2Array()
+	var add := func(p: Vector2,q: Vector2) -> void:
+		var n := roundi(p.distance_to(q)/.4)
+		for i in n: pts.append(p.lerp(q,float(i)/n))
+	add.call(Vector2(SIDE,-4.25),Vector2(SIDE,FRONT+BEND))
+	for i in 10: pts.append(Vector2(SIDE+BEND,FRONT+BEND)+Vector2(-BEND,0.).rotated(PI*.5*i/10.))
+	add.call(Vector2(SIDE+BEND,FRONT),Vector2(-20.2,FRONT))
+	pts.append(Vector2(-20.2,FRONT))
 	var long := 0.
 	for i in pts.size()-1:
 		var a := Vector3(pts[i].x,.0,pts[i].y)

@@ -417,7 +417,7 @@ func gear() -> void:
 		for i in range(0,ps.size()-1,8):
 			plot.call(ps[i])
 			var part := ps.slice(i,i+9)
-			if town.quiet: part = part.filter(func(q: Vector3) -> bool: return q.x<-29. or q.x>4. or q.z<-12.3 or q.z>-9.)      # 난간 안쪽 보도 위로는 찻길 줄이 지나지 않는다
+			if town.quiet: part = part.filter(func(q: Vector3) -> bool: return q.x<-32. or q.x>4. or q.z<-12.5 or q.z>-9.)      # 난간 안쪽 보도 위로는 찻길 줄이 지나지 않는다
 			if part.size()>1: stripe(part,.15,"vg_line")
 	var kit: RefCounted = load("res://pixel/Kit.gd").new()
 	kit.town = town
