@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-136.,-110.,155.,77.)
+const AREA := Rect2(-136.,-110.,155.,83.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -20,6 +20,7 @@ const Plot := preload("res://pixel/QuietPlot.gd")
 const School := preload("res://pixel/QuietPath.gd")
 const Camphor := preload("res://pixel/QuietCamphor.gd")
 const Bank := preload("res://pixel/QuietBank.gd")
+const Seat := preload("res://pixel/QuietSeat.gd")
 const Cycle := preload("res://pixel/QuietCycle.gd")
 const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
@@ -64,6 +65,9 @@ func height(p: Vector3) -> float:
 
 # --- 바닥 -----------------------------------------------------------------
 func floor_(x: float,z: float) -> float:
+	if x>-56. and x<-47. and z>-33. and z<-27.:      # 전철 보는 자리
+		var e := Seat.step_e(x,z)
+		if not is_nan(e): return e
 	if x>-43.5 and x<-34. and z>-50. and z<-40.:      # 자전거 맡기는 집
 		var c := Cycle.step_y(x,z)
 		if not is_nan(c): return c

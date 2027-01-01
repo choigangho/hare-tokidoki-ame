@@ -400,7 +400,11 @@ func gear() -> void:
 		if ps[0].z>-42. and ps[0].z<-24. and ps[0].x>-80. and ps[0].x<0.:      # 시장 맞은편 돌축대 위의 흰 난간
 			plot.call(ps[ps.size()/2])
 			banks.append(ps)
-			load("res://pixel/Kit.gd").new().on(town).fence("fr_tube",ps,1.05,1.8)
+			var runs: Array = [ps]
+			if town.quiet:      # 전철 보는 자리(QuietSeat.gd)에서는 난간이 밖으로 돌아 나간다
+				var gap := ps.filter(func(q: Vector3) -> bool: return q.x>-54.6 and q.x<-48.6)
+				if gap.size()>1: runs = [ps.slice(0,ps.find(gap[0])+1),ps.slice(ps.find(gap[-1]))]
+			for run: Array in runs: load("res://pixel/Kit.gd").new().on(town).fence("fr_tube",run,1.05,1.8)
 			continue
 		for i in ps.size():
 			plot.call(ps[i])
