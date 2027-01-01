@@ -144,12 +144,26 @@ def cut(shop, eye, at, fov, clock, kw):
     else: c |= {"empty": True, "still": True}
     return c | {"settle": SETTLE} | kw
 FILMS = {}
-def film(shop, name, keys, zoom, **kw):
-    """가게별 영상: 길에서 정면을 보고 문으로 들어가 안쪽까지 끊지 않고. keys 는 [때, [눈], [볼 곳]]"""
-    dx = DX.get(shop, 0.); m = lambda p: [round(p[0] + dx, 3), *p[1:]]; x = m(keys[0][1])[0]
-    FILMS[name] = {"like": "one", "slice": [[0, 12.], [1, 12.]], "norain": True, "cast": [], "inside": True, "glide": True, "fov": zoom[0][1], "zoom": zoom, "take": [[k, m(e), m(q)] for k, e, q in keys], "near": [[0, .05], [1, .05]], "clock": 40.,
-        "focus": 5., "depth": 9., "blur": .008, "crowd": {"seed": 5, "n": 90, "want": [0, 4, 10], "long": keys[-1][0]}, "aisle": [[x - 2.6, x + 2.6, -3.4, 4.2]]} | kw
-film("Ramen", "f_ram", [[0, [-26.9, 2.3, -2.7], [-26.9, 3.1, 4.2]], [1.8, [-26.9, 2.2, -2.2], [-26.9, 3.0, 4.2]], [4.6, [-26.88, 1.62, 2.4], [-26.85, 1.7, 6.8]], [6.2, [-26.85, 1.6, 4.6], [-26.7, 1.5, 8.6]], [8.6, [-27.3, 1.6, 5.9], [-26.5, 1.42, 7.2]], [10.6, [-27.4, 1.6, 6.1], [-26.6, 1.48, 5.75]], [12., [-27.38, 1.58, 6.12], [-26.6, 1.46, 5.75]]], [[0, 62.], [2., 60.], [5.5, 58.], [10.6, 50.], [12., 48.]])
+def smooth(ks, t):
+    """열쇠 사이를 되튀지 않게 잇는다(단조 세제곱)"""
+    if t <= ks[0][0]: return ks[0][1]
+    if t >= ks[-1][0]: return ks[-1][1]
+    i = max(k for k in range(len(ks) - 1) if ks[k][0] <= t); g = lambda j: (ks[j + 1][1] - ks[j][1]) / (ks[j + 1][0] - ks[j][0])
+    def m(j):
+        if j in (0, len(ks) - 1): return 0.
+        a, b = g(j - 1), g(j); return 0. if a * b <= 0 else 2 * a * b / (a + b)
+    h = ks[i + 1][0] - ks[i][0]; u = (t - ks[i][0]) / h; a, b = ks[i][1], ks[i + 1][1]
+    return (2*u**3 - 3*u*u + 1) * a + (u**3 - 2*u*u + u) * h * m(i) + (3*u*u - 2*u**3) * b + (u**3 - u*u) * h * m(i + 1)
+def film(shop, name, keys, north=False, **kw):
+    """가게별 영상: 맞은편 집 속에서 정면을 보고(near 로 그 집을 잘라 냄) 문으로 들어가 안쪽까지 끊지 않고. keys 는 [때, [눈], [볼 곳], 화각]"""
+    dx = DX.get(shop, 0.); long = keys[-1][0]; T = [round(k * .2, 2) for k in range(int(long * 5 + .5) + 1)]
+    at = lambda n, a, k: round(smooth([[q[0], q[n][a]] for q in keys], k), 3)
+    take = [[k, [round(at(1, 0, k) + dx, 3), at(1, 1, k), at(1, 2, k)], [round(at(2, 0, k) + dx, 3), at(2, 1, k), at(2, 2, k)]] for k in T]
+    edge = (lambda z: z - 1.5) if north else (lambda z: -.9 - z)      # 길 가운데부터 보이게
+    FILMS[name] = {"like": "one", "slice": [[0, 12.], [1, 12.]], "norain": True, "cast": [], "inside": True, "glide": True, "fov": keys[0][3], "zoom": [[k, round(smooth([[q[0], q[3]] for q in keys], k), 2)] for k in T], "take": take,
+        "near": [[k, round(max(.05, edge(e[2])), 3)] for k, e, _ in take], "clock": 40., "focus": 6., "depth": 20., "blur": .004, "crowd": {"seed": 5, "n": 90, "want": [0, 4, 10], "long": long}, "clear": [-3.6, 4.3, 3.4]} | kw
+film("Ramen", "f_ram", [[0, [-26.75, 3.0, -8.2], [-26.75, 3.2, 4.2], 35.5], [1.6, [-26.75, 3.0, -8.0], [-26.75, 3.2, 4.2], 35.5], [4.4, [-26.86, 1.75, .6], [-26.85, 2.0, 5.2], 52], [6.2, [-26.85, 1.6, 4.5], [-26.7, 1.5, 8.6], 60],
+    [8.6, [-27.3, 1.6, 5.9], [-26.5, 1.42, 7.2], 56], [10.6, [-27.4, 1.6, 6.1], [-26.6, 1.48, 5.75], 50], [12., [-27.38, 1.58, 6.12], [-26.6, 1.46, 5.75], 48]])
 if __name__ == "__main__":
     (Path(__file__).resolve().parents[2] / "game/pixel/edit_stills.json").write_text(json.dumps({"cuts": {k: cut(*v) for k, v in S.items()} | FILMS}, ensure_ascii=False))
     import sys; print(" ".join(f"{k}:0" for k, v in S.items() if any(k.startswith(a) for a in sys.argv[1:])))
