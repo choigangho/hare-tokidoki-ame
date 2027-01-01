@@ -36,6 +36,8 @@ var calling := -1.           # 점원이 손짓하는 시각
 var called: Guest            # 손짓을 기다리는 사람
 var job: Guest               # 점원이 그릇을 내주거나 치우는 손님
 var job_t := 0.
+var job_z := 0.
+var giving := false
 var glim: OmniLight3D
 var visits := 0              # 내가 먹고 간 횟수
 var been := 0.               # 내가 들어와 있은 시간
@@ -265,13 +267,12 @@ func errand(delta: float,meal: RefCounted,at: Vector3) -> void:
 			if g.state==HUNGRY and g.t>9. or g.dish.visible and g.t>1.5 and g.state in [LEAVE,OUT]: job = g; break
 		if not job: return
 		job_t = 0.
+		job_z = SEATS[job.seat] if job.state==HUNGRY else job.dish.position.z
+		giving = job.state==HUNGRY
 		meal.lend("mate",true)
 	var was := job_t
 	job_t += delta
-	var give := job.state==HUNGRY
-	var z: float = job.dish.position.z if job.dish.visible and not give else SEATS[job.seat]
-	if job_t<4.5: job.set_meta("z",z)
-	z = job.get_meta("z",z)
+	var z := job_z      # 치우는 동안 손님은 이미 자리를 떠났으니 처음 잡은 자리를 끝까지 쓴다
 	var to := Vector3(-1.72,0,z)
 	var far: float = maxf(.25,absf(z-meal.HOME.z)/1.1)
 	var keep: float = meal.cook_t
@@ -279,9 +280,9 @@ func errand(delta: float,meal: RefCounted,at: Vector3) -> void:
 	if job_t<far: meal.walk(mate,meal.HOME,to,0.,far,"me_mate_side")
 	elif job_t<far+1.25:
 		var u := job_t-far
-		meal.pose(mate,to,PI*.5,"me_mate_lay",u if give else maxf(0.,1.25-u))
+		meal.pose(mate,to,PI*.5,"me_mate_lay",u if giving else maxf(0.,1.25-u))
 		if was-far<.5 and u>=.5:
-			if give:
+			if giving:
 				meal.ring(Vector3(-1.2,1.2,z),"bowl",-3.)
 				go(job,EAT)
 			else:
@@ -321,7 +322,10 @@ func go(g: Guest,s: int) -> void:
 				g.one.node.set_meta("heading",-PI*.5)
 				g.one.bowl.position.z = SEATS[g.seat]
 			town.play(g.node,g.eats)
+		IN: ready(g,["go"],[PI*.5,PI,0.,-PI*.5])
+		SIT: g.remove_meta("soon")
 		UP:
+			ready(g,["go"],[PI*.5,0.])
 			g.dish.position.z = SEATS[g.seat]
 			g.dish.visible = true
 		LEAVE:
@@ -332,11 +336,17 @@ func go(g: Guest,s: int) -> void:
 			g.seat = -1
 		OUT: g.node.visible = false
 
+# 다음 동작의 그림을 미리 읽어 둔다. 늦으면 선 채로 미끄러진다
+func ready(g: Guest,clips: Array,ways: Array) -> void:
+	var at: Vector3 = Vector3(.27,0,SEATS[g.seat]) if g.seat>=0 and g.state!=IN else g.node.position
+	town.foresee(clips.map(func(k: String) -> String: return "ln_%s_%s"%[g.name,k]),shop.to_global(at),ways.map(func(h: float) -> float: return h+shop.global_rotation.y))
+
 func act(g: Guest,delta: float,at: Vector3) -> void:
 	g.t += delta
 	var still: String = "ln_%s_wait"%g.name if g.name!="suit" else "ln_suit_rise"
 	match g.state:
 		COME,LINE:
+			if g.state==COME and g.t<delta*1.5 and g.name!="suit": ready(g,["wait"],[PI*.5+.35])
 			var k := line().find(g)
 			if queued>=0. and queued<g.came: k += 1      # 내가 먼저면 한 자리 비켜 선다
 			var to: Vector3 = SPOT[clampi(k,0,2)]
@@ -349,6 +359,9 @@ func act(g: Guest,delta: float,at: Vector3) -> void:
 				if g.name=="suit": town.play(g.node,still,13.5/town.people.clips[still][2])
 				else: town.play(g.node,still)
 		IN,LEAVE:
+			if g.state==IN and g.path.size()==2 and not g.has_meta("soon"):
+				g.set_meta("soon",true)
+				ready(g,["rise"],[-PI*.5])
 			if g.path and walk(g,g.path[0],delta,at,1.0): g.path.pop_front()
 			if not g.path: go(g,SIT if g.state==IN else OUT)
 		SIT,UP:      # 일어서는 그림을 거꾸로 돌리면 앉는다

@@ -356,7 +356,9 @@ def body(yaw, t, who, pose):
     if who.get("hat", "cap") != "cap": people.hat(f, who["hat"], chin, crown, look, hw + .006, face)
     if who.get("bag"):
         a = chest + out(-.10, .035, 0); b = hip + out(.22, -.02, .02)
-        for s0 in (1, -1): f.limb(a + V(0, .02, s0 * .06), b + V(0, .1, s0 * .05), .009, .009, "bag", push=.05)
+        for s0 in (1, -1):      # 끈은 가슴과 등을 둥글게 감아 옷에 묻히지 않는다
+            at = [a + (b + V(0, .05, 0) - a) * (i / 6) + V(0, .02 * (1 - i / 6), 0) + out(0, 0, s0 * (.050 + .078 * max(0, math.sin(math.pi * (.12 + i / 6 * .86))) ** .6)) for i in range(7)]
+            for u, v in zip(at, at[1:]): f.limb(u, v, .010, .010, "bag", push=.05)
         f.stack(b + V(0, -.17, 0), b + V(0, .06, 0), [(0, .058, .120), (.9, .060, .128), (1, .05, .12)], "bag", .10, 3)
     brow = who["colors"]["hair"]; brow = "a8a4a0" if who.get("old") else ("6e4a3c" if fem else brow if isinstance(brow, str) else "2a2028")
     colors = {"inner": who.get("inner", "26262b"), "sole": "2a2630", "trim": "e8dcc4", "sock": who["colors"].get("sock", who["colors"]["skin"]), "lip": who.get("lip", "b0645a" if fem else "a86a58"), "dark": "3a1a1c", "belt": who["colors"].get("belt", who["colors"].get("over", "888888")), "tie": who.get("tie", "7a2a30"), "brow": brow, "lash": "17110f", "white": "e9e2d8", "iris": who.get("iris", "4a2e22"), "frame": who.get("glasses", "30303c"), "lens": "e9eef6", "wire": "b9bcc4", "strap": "4a3226", "dial": "e6e1d2", "lace": "e4dfd2", "sole2": "a39c8e", "sock2": "8b8f98", **people.THINGS, **who["colors"]}

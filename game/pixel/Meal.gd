@@ -62,6 +62,7 @@ var eaten := 0
 var paid := false
 var task: Array = []      # 일꾼이 할 일
 var cook_t := -1.
+var pace := 1.
 var did := {}
 var stare := -1.
 var nudge := 0.
@@ -433,7 +434,7 @@ func walk(node: MeshInstance3D,a: Vector3,b: Vector3,t0: float,t1: float,clip: S
 	var way := b-a
 	var h := atan2(way.x,way.z)
 	node.set_meta("heading",lerp_angle(h,end_heading,smoothstep(.75,1.,u)) if u>.2 else lerp_angle(node.get_meta("heading"),h,.25))
-	town.play(node,clip,cook_t-t0)
+	town.play(node,clip,(cook_t-t0)/pace)
 
 # ---- 만드는 차례. 점원이 적고(0) → 줄에 집고 → 그릇을 놓고 → 국물을 두 번 붓고, 주방장이 면을 털어 담고 고명을 얹어 내민다
 const LAY := 4.3
@@ -449,7 +450,11 @@ func work(delta: float) -> void:
 	if cook_t<0.: return
 	if state==BILL or did.has("bill"):
 		return
-	cook_t += delta
+	pace = 1.      # 문 옆자리는 국물 솥에서 멀다. 점원이 오가는 동안만 차례를 늦춰 걸음이 미끄러지지 않게 한다
+	if SEAT.z>-2.:
+		for leg: Vector3 in [Vector3(3.7,LAY,.38),Vector3(LAY+1.27,DIP1,.45),Vector3(DIP1+1.3,POUR1+.1,.28),Vector3(POUR1+1.55,DIP2,.30),Vector3(DIP2+1.3,POUR2+.1,.28)]:
+			if cook_t>=leg.x and cook_t<leg.y: pace = leg.z
+	cook_t += delta*pace
 	var mate: MeshInstance3D = shop.greeter
 	var chef: MeshInstance3D = shop.chef
 	var t := cook_t
@@ -536,6 +541,9 @@ func pose(node: MeshInstance3D,p: Vector3,h: float,clip: String,t: float) -> voi
 
 # 국자를 든 채 돌아선다
 func turn(node: MeshInstance3D,a: Vector3,b: Vector3,t0: float,t1: float) -> void:
+	if pace<1.:      # 먼 자리로는 걸어간다
+		walk(node,a,b,t0,t1,"me_mate_side")
+		return
 	var u := smoothstep(t0,t1,cook_t)
 	pose(node,a.lerp(b,u),lerpf(-PI*.5,PI*.5,u) ,"me_mate_dip",1.25)
 
