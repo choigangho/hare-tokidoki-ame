@@ -8,7 +8,6 @@ const U0 := -2.65
 const U1 := 2.50
 const DEEP_Y := 4.9
 const MID_Y := 7.30
-const EAVE_Y := 10.35
 const RAMP := 1.55
 static func flat_(u: float,d: float) -> Vector2:      # 집 자리를 세상 자리로
 	return Vector2(O_Y.x,O_Y.z)+Vector2(cos(WAY),-sin(WAY))*u+Vector2(-sin(WAY),-cos(WAY))*d
@@ -41,6 +40,8 @@ func build(life_in: RefCounted) -> void:
 	inside_y()
 	yard_y()
 	town.pack()
+	home_()
+	hung_y(node)
 	for k: Node in node.get_children():
 		if k.name=="hu_conc": (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	town.stage = was[0]
@@ -63,45 +64,42 @@ func front_y() -> void:
 		kit.box("wb_pine",g[0],g[1],FL_Y+g[2],FL_Y+g[2]+.06,.14,.28)
 
 # --- 집의 겉 --------------------------------------------------------------
-# 2층 오른쪽은 바퀴를 거는 창고다. 큰 창 한 칸에 바퀴가 하나씩 걸려 저녁이면 안의 등에 비친다. 왼쪽 회벽에는 첫 주인이 타던 자전거를 올려 두었다.
-const LOFT_Y := Rect2(-.62,8.36,2.95,1.56)
+# 터가 좁아 위로 쌓은 집이다. 굵은 기둥만 세우고 앞을 튼 3층 나무 탑. 층마다 맡은 자전거가 서 있고, 박공 끝의 도르래로 끌어 올린다.
 const SHOW_Y := [-2.47,-1.24]      # 진열창
 const BOOTH_Y := [1.02,2.32]       # 표를 내주는 창구
 const DADO_Y := FL_Y+.86
+const F2_Y := 7.52                 # 2층 마루
+const F3_Y := 10.12                # 3층 마루. 한 걸음 안으로 물러나 있다
+const IN_Y := .42
+const TOP_Y := 12.62               # 3층 처마
+const PEAK_Y := 15.35
 func house_y() -> void:
 	var mouth := Rect2(U0+.16,FL_Y,U1-U0-.32,2.34)
-	kit.punched("kh_char",U0,U1,4.0,8.05,.0,[mouth],8.05)
-	kit.punched("hu_cream",U0,U1,8.05,EAVE_Y,.0,[LOFT_Y],EAVE_Y)
+	kit.punched("kh_char",U0,U1,4.0,F2_Y+.1,.0,[mouth],F2_Y+.1)
 	for k: Array in [[U0,-1.],[U1,1.]]:
-		kit.flank("hu_cream",k[0],MID_Y+.3,EAVE_Y,0.,DEEP_Y,k[1])
-		kit.flank("kh_char",k[0],3.6,MID_Y+.3,0.,DEEP_Y,k[1])
+		kit.flank("kh_char",k[0],3.6,F3_Y-.1,0.,DEEP_Y,k[1])
 		kit.flank("of_plank",k[0]-k[1]*.10,FL_Y,MID_Y-.22,0.,DEEP_Y,-k[1])      # 안벽
-	# 뼈대: 굵은 기둥과 들보가 벽보다 나와 있다
-	for u: float in [U0-.02,U1-.16]: kit.box("cf_beam",u,u+.18,FL_Y-.1,EAVE_Y,-.09,.08)
-	for u: float in [SHOW_Y[1],BOOTH_Y[0]-.14]: kit.box("cf_beam",u,u+.14,FL_Y-.06,7.0,-.10,.06)
-	kit.box("cf_beam",U0-.10,U1+.10,6.96,7.20,-.13,.10)
-	for y: float in [8.10,10.06]: kit.box("cf_beam",U0-.03,U1+.03,y,y+.14,-.07,.0)
-	kit.box("cf_beam",LOFT_Y.position.x-.17,LOFT_Y.position.x-.03,8.1,EAVE_Y,-.07,.0)
+		kit.flank("of_plank",k[0]-k[1]*.10,F2_Y,F3_Y-.25,0.,DEEP_Y,-k[1])
+		kit.flank("kh_char",k[0]-k[1]*IN_Y,F3_Y-.1,TOP_Y+.1,0.,DEEP_Y,k[1])
+		kit.flank("of_plank",k[0]-k[1]*(IN_Y+.10),F3_Y,TOP_Y,0.,DEEP_Y,-k[1])
 	go(kit.p(U1,0.,DEEP_Y),-kit.right)
-	kit.punched("hu_cream",0.,U1-U0,MID_Y,EAVE_Y,.0,[],EAVE_Y)
+	kit.punched("kh_char",0.,U1-U0,MID_Y,F3_Y,.0,[],F3_Y)
+	kit.punched("kh_char",IN_Y,U1-U0-IN_Y,F3_Y-.1,TOP_Y+.1,.0,[],TOP_Y+.1)
 	home_()
+	timber_y()
 	west_y()
-	gable("mw_tileb",U0,U1,DEEP_Y,EAVE_Y,12.05,.62,"hu_cream",.38)
-	aerial(1.5,11.5,2.4,1.5)
-	# 기와를 인 처마와 그 앞의 쇠 간판
-	brow("mw_tileb",U0-.18,U1+.18,8.02,1.12,.46)
-	for i in 22:      # 처마 끝의 둥근 막새
-		var u := lerpf(U0-.10,U1+.10,i/21.)
-		kit.beam("hu_post",kit.p(u,7.60,-1.15),kit.p(u,7.635,-1.02),.11,.09)
+	store_y()
+	crown_y()
+	# 아래층 처마와 쇠 간판
+	skirt_(U0,U1,0.,DEEP_Y,F2_Y+.46,1.12,.50,[1.12,.0,.0])
 	kit.box("cf_iron",-2.24,2.09,7.24,7.98,-1.27,-1.21)
 	board("cy_big",Rect2(-2.20,7.27,4.25,.6875),-1.275)
 	for u: float in [-1.9,-.1,1.75]:
-		stick("cf_iron",kit.p(u,7.98,-1.24),kit.p(u,7.70,-.60),.03)
-		stick("cf_iron",kit.p(u,7.96,-1.24),kit.p(u,8.18,-1.40),.022)
-		stick("cf_iron",kit.p(u,8.18,-1.40),kit.p(u,8.14,-1.66),.022)
-		kit.turn("gk_paint1",kit.p(u,8.02,-1.70),[[.13,.0],[.11,.05],[.03,.12],[.0,.13]],10)
-		kit.turn("cf_bulb",kit.p(u,7.99,-1.70),[[.05,.0],[.04,.04],[.0,.0]],8)
-	for u: float in [-1.2,1.1]: town.lamp(kit.p(u,7.86,-1.85),"ffd9a0",.9,2.0)
+		stick("cf_iron",kit.p(u,7.96,-1.24),kit.p(u,8.16,-1.40),.022)
+		stick("cf_iron",kit.p(u,8.16,-1.40),kit.p(u,8.12,-1.66),.022)
+		kit.turn("gk_paint1",kit.p(u,8.00,-1.70),[[.13,.0],[.11,.05],[.03,.12],[.0,.13]],10)
+		kit.turn("cf_bulb",kit.p(u,7.97,-1.70),[[.05,.0],[.04,.04],[.0,.0]],8)
+	for u: float in [-1.2,1.1]: town.lamp(kit.p(u,7.84,-1.85),"ffd9a0",.9,2.0)
 	# 처마 밑에 줄줄이 건 새 타이어
 	stick("cf_iron",kit.p(U0+.05,7.40,-.62),kit.p(U1-.05,7.40,-.62),.03)
 	for i in 7:
@@ -111,67 +109,153 @@ func house_y() -> void:
 		stick("cf_iron",c+Vector3.UP*.27,c+Vector3.UP*.39,.016)
 	for u: float in [-1.85,-.1,1.7]: town.lamp(kit.p(u,7.18,-.42),"ffcf92",.75,2.2)
 	town.lamp(kit.p(-.3,6.7,-1.0),"ffcf92",.8,3.2)
-	loft_y()
-	old_y()
 	show_y()
 	booth_y()
-	# 홈통과 문패, 처마 위의 돌출 간판
-	kit.pipe("sl_grey",U1+.06,-.08,foot_(U1),EAVE_Y-.1,.038)
-	stick("cf_iron",kit.p(U0+.07,9.98,-.05),kit.p(U0+.07,9.98,-.98),.03)
-	stick("cf_iron",kit.p(U0+.07,9.45,-.05),kit.p(U0+.07,9.94,-.70),.02)
-	wheel("cf_iron",kit.p(U0+.07,9.60,-.62),kit.deep,Vector3.UP,.345,.035,0)
-	for s: float in [-1.,1.]: town.face("cy_disc",kit.p(U0+.07+.012*s,9.91,-.62-.31*s),kit.deep*s,Vector3.DOWN,Vector2(.62,.62),Vector2.ZERO,null,Vector2i.ONE,true)
+	kit.pipe("sl_grey",U1+.06,-.08,foot_(U1),F3_Y-.3,.038)
 
-# 서쪽 옆벽: 큰길에서 올 때 먼저 보이는 세로 간판, 부엌 창
+# 굵은 기둥과 들보, 가새. 앞면은 이 뼈대가 전부다
+func timber_y() -> void:
+	for u: float in [U0-.02,U1-.18]: kit.box("cf_beam",u,u+.20,FL_Y-.1,F3_Y,-.10,.10)
+	for u: float in [SHOW_Y[1],BOOTH_Y[0]-.14]: kit.box("cf_beam",u,u+.14,FL_Y-.06,7.0,-.10,.06)
+	kit.box("cf_beam",U0-.14,U1+.14,6.96,7.22,-.15,.10)
+	kit.box("cf_beam",U0-.14,U1+.14,F2_Y-.02,F2_Y+.16,-.13,.10)
+	kit.box("cf_beam",U0-.14,U1+.14,F3_Y-.44,F3_Y-.20,-.13,.10)
+	kit.box("cf_beam",-.10,.08,F2_Y,F3_Y-.2,-.08,.10)
+	for s: Array in [[U0+.16,.62],[-.08,-.62],[.06,.62],[U1-.16,-.62]]: stick("cf_beam",kit.p(s[0],F3_Y-1.02,.0),kit.p(s[0]+s[1],F3_Y-.42,.0),.11)
+	# 3층
+	var a := U0+IN_Y
+	var b := U1-IN_Y
+	for u: float in [a-.02,b-.18]: kit.box("cf_beam",u,u+.20,F3_Y-.2,TOP_Y+.1,-.10,.10)
+	kit.box("cf_beam",a-.12,b+.12,F3_Y-.02,F3_Y+.16,-.13,.10)
+	kit.box("cf_beam",a-.16,b+.16,TOP_Y-.16,TOP_Y+.10,-.14,.10)
+	for s: Array in [[a+.16,.55],[b-.16,-.55]]: stick("cf_beam",kit.p(s[0],TOP_Y-.72,.0),kit.p(s[0]+s[1],TOP_Y-.16,.0),.10)
+	# 층마다 난간
+	for r: Array in [[U0+.18,U1-.18,F2_Y+.16],[a+.18,b-.18,F3_Y+.16]]:
+		for y: float in [.20,.44]: stick("cf_iron",kit.p(r[0],r[2]+y,-.04),kit.p(r[1],r[2]+y,-.04),.030)
+		for i in 9: stick("cf_iron",kit.p(lerpf(r[0],r[1],i/8.),r[2],-.04),kit.p(lerpf(r[0],r[1],i/8.),r[2]+.44,-.04),.022)
+
+# 네 모서리를 접은 기와 치마. 위는 (u0..u1, d0..d1), 아래로 갈수록 앞(out[0])·서·동으로 벌어진다
+func skirt_(u0: float,u1: float,d0: float,d1: float,y: float,_wide: float,fall: float,out: Array,tile := "mw_tileb") -> void:
+	var a := u0-float(out[1])
+	var b := u1+float(out[2])
+	var f := d0-float(out[0])
+	var z := y-fall
+	kit.quad(tile,[kit.p(u0,y,d0),kit.p(u1,y,d0),kit.p(b,z,f),kit.p(a,z,f)],[Vector2(u0+9.,0),Vector2(u1+9.,0),Vector2(b+9.,out[0]),Vector2(a+9.,out[0])])
+	kit.quad("of_plank",[kit.p(a,z-.05,f),kit.p(b,z-.05,f),kit.p(u1,y-.05,d0),kit.p(u0,y-.05,d0)],[Vector2(0,0),Vector2(b-a,0),Vector2(b-a,1),Vector2(0,1)])
+	if out[1]>.01:
+		kit.quad(tile,[kit.p(u0,y,d1),kit.p(u0,y,d0),kit.p(a,z,f),kit.p(a,z,d1)],[Vector2(0,0),Vector2(d1-d0,0),Vector2(d1-f,out[1]),Vector2(0,out[1])])
+		stick("hu_post",kit.p(u0,y+.03,d0),kit.p(a,z+.03,f),.10)
+		kit.box("cf_beam",a-.02,a+.02,z-.08,z+.01,f,d1)
+	if out[2]>.01:
+		kit.quad(tile,[kit.p(u1,y,d0),kit.p(u1,y,d1),kit.p(b,z,d1),kit.p(b,z,f)],[Vector2(0,0),Vector2(d1-d0,0),Vector2(d1-d0,out[2]),Vector2(d0-f,out[2])])
+		stick("hu_post",kit.p(u1,y+.03,d0),kit.p(b,z+.03,f),.10)
+		kit.box("cf_beam",b-.02,b+.02,z-.08,z+.01,f,d1)
+	kit.box("cf_beam",a,b,z-.08,z+.01,f-.02,f+.02)
+	var n := roundi((b-a)/.235)
+	for i in n+1:      # 처마 끝의 둥근 막새
+		var u := lerpf(a+.06,b-.06,float(i)/n)
+		kit.beam("hu_post",kit.p(u,z+.03,f-.03),kit.p(u,z+.065,f+.10),.11,.09)
+	for i in 5:
+		var u := lerpf(u0+.1,u1-.1,i/4.)
+		kit.beam("cf_beam",kit.p(u,z-.36,d0),kit.p(u,z-.05,f+.08),.07,.07)
+
+# 서쪽 옆벽: 큰길에서 올 때 먼저 보이는 쪽
 func west_y() -> void:
 	go(kit.p(U0,0.,DEEP_Y),-kit.deep)
-	for y: float in [7.56,10.06]: kit.box("cf_beam",0.,DEEP_Y,y,y+.14,-.05,.0)
-	for u: float in [0.,1.6,3.3]: kit.box("cf_beam",u,u+.13,7.6,EAVE_Y,-.05,.0)
-	kit.box("cf_iron",4.02,4.62,7.96,9.98,-.13,-.05)
-	board("cy_vert",Rect2(4.055,7.99,.53,1.94),-.135)
-	pane(Rect2(1.98,8.5,1.1,.95),true,-.02)
-	brow("wr_roof",1.84,3.22,9.72,.42,.13)
+	for y: float in [7.50,F3_Y-.44]: kit.box("cf_beam",0.,DEEP_Y,y,y+.16,-.06,.0)
+	for u: float in [0.,1.6,3.3]: kit.box("cf_beam",u,u+.14,7.6,F3_Y-.3,-.06,.0)
+	pane(Rect2(1.92,8.05,1.2,1.05),true,-.02)
+	brow("wr_roof",1.78,3.26,9.38,.42,.13)
 	home_()
+	# 두 층 높이의 세로 간판. 길과 직각으로 서서 양쪽에서 보인다
+	var u := U0-.10
+	kit.box("cf_iron",u-.045,u+.045,7.98+.35,11.36,-1.06,-.24)
+	for y: float in [8.7,11.0]: stick("cf_iron",kit.p(u,y,-.26),kit.p(u,y,.02),.05)
+	for s: float in [-1.,1.]: town.face("cy_vert",kit.p(u+.052*s,11.33,-.65-.39*s),kit.deep*s,Vector3.DOWN,Vector2(.78,2.96),Vector2.ZERO,null,Vector2i.ONE,true)
+	for s: float in [-1.,1.]: town.lamp(kit.p(u+.75*s,10.6,-.8),"ffd9a0",.55,2.0)
 
-# 2층 바퀴 창고
-func loft_y() -> void:
-	var h := LOFT_Y
-	const B := 1.55
-	for s: float in [1.,-1.]: kit.flank("of_plank",h.position.x-.2 if s>0. else h.end.x+.06,8.2,10.14,.03,B,s)
-	kit.flat("of_plank",h.position.x-.2,h.end.x+.06,.03,B,8.24)
-	kit.flat("of_plank",h.position.x-.2,h.end.x+.06,.03,B,10.12,true)
-	board("cy_loft",Rect2(h.position.x-.2,8.24,h.size.x+.26,1.88),B-.02)
-	for s: float in [1.,-1.]: kit.flank("cf_beam",h.position.x if s>0. else h.end.x,h.position.y,h.end.y,.0,.12,s)
-	kit.flat("cf_beam",h.position.x,h.end.x,.0,.12,h.position.y)
-	kit.casing("cf_beam",h,.02,Vector2i(5,2),.07,.13,.034)
-	kit.box("cf_beam",h.position.x-.10,h.end.x+.08,h.position.y-.09,h.position.y,-.20,.02)
-	var w := (h.size.x-.14)/5.
+# 2층은 옆으로 나란히, 3층은 앞바퀴를 들보에 걸어 세로로 매달았다
+func store_y() -> void:
+	kit.flat("of_plank",U0+.1,U1-.1,.0,DEEP_Y-.1,F2_Y+.02)
+	kit.flat("of_plank",U0+.1,U1-.1,.0,DEEP_Y-.1,F3_Y-.22,true)
+	kit.box("hu_cream",U0+.1,U1-.1,F2_Y,F3_Y-.2,2.30,2.36)      # 밝은 뒷벽. 자전거가 그림자처럼 떠 보인다
+	for d: float in [.9,1.9]: kit.box("cf_beam",U0+.1,U1-.1,F3_Y-.42,F3_Y-.22,d-.07,d+.07)
+	# 두 단 자전거 선반. 위 단이 길에서 보인다
+	const UP_Y := F2_Y+1.10
 	for j in 2:
-		stick("cf_iron",kit.p(h.position.x,h.position.y+.74+j*.72,.42),kit.p(h.end.x,h.position.y+.74+j*.72,.42),.022)
-		for i in 5:
-			var c: Vector3 = kit.p(h.position.x+.07+w*(i+.5),h.position.y+.42+j*.71,.42)
-			var x: Vector3 = (kit.right+kit.deep*([.0,.25,-.2,.12,-.3][(i+j*2)%5])).normalized()
-			wheel("pk_tire",c,x,Vector3.UP,.255,.034,0)
-			wheel(["ot_tin","ot_tin","cf_red","ot_tin","cf_brass"][(i*2+j)%5],c,x,Vector3.UP,.228,.018,6)
-			stick("cf_iron",c+Vector3.UP*.25,c+Vector3.UP*.33,.014)
-	for u: float in [.15,1.6]:
-		stick("cf_iron",kit.p(u,10.12,1.0),kit.p(u,9.86,1.0),.014)
-		kit.turn("gk_paint1",kit.p(u,9.74,1.0),[[.14,.0],[.12,.05],[.04,.13],[.0,.14]],10)
-		kit.turn("br_globe",kit.p(u,9.70,1.0),[[.06,.0],[.05,.03],[.0,.035],[-.03,.0]],8)
-		town.lamp(kit.p(u,9.45,.95),"ffc983",1.9,2.4)
+		var d := .52+j*.86
+		for e: float in [-.10,.10]: kit.box("cf_iron",U0+.14,U1-.14,UP_Y-.05,UP_Y,d+e-.025,d+e+.025)
+		for u: float in [U0+.20,-.03,U1-.24]: kit.box("cf_iron",u,u+.05,F2_Y,F3_Y-.3,d+.16,d+.21)
+		for i in 2:
+			cycle_(kit.p([-1.40,1.24][i],UP_Y,d),(kit.right if (j+i)%2 else -kit.right)+kit.deep*.04,[1,0,3,4][j*2+i],true)
+			if j==0: cycle_(kit.p([-1.34,1.16][i],F2_Y+.02,d),(-kit.right if i else kit.right)+kit.deep*.04,[2,3][i],true)
+	for u: float in [-1.3,-.02,1.25]: shade_(u,F3_Y-.16,1.15+.5*absf(u),2.0)
+	var a := U0+IN_Y
+	var b := U1-IN_Y
+	kit.flat("of_plank",a+.1,b-.1,.0,DEEP_Y-.1,F3_Y+.02)
+	kit.flat("of_plank",a+.1,b-.1,.0,DEEP_Y-.1,TOP_Y+.02,true)
+	kit.box("hu_cream",a+.1,b-.1,F3_Y,TOP_Y,2.05,2.10)
+	kit.box("cf_beam",a+.1,b-.1,TOP_Y-.36,TOP_Y-.20,.62,.76)
+	for u: float in [-1.1,.95]: shade_(u,TOP_Y-.02,1.35,2.6)
+	stick("wb_pine",kit.p(b-.55,F3_Y,1.95),kit.p(b-.55,TOP_Y,1.5),.06)      # 다락 사다리
+	stick("wb_pine",kit.p(b-.20,F3_Y,1.95),kit.p(b-.20,TOP_Y,1.5),.06)
+	for i in 7: stick("wb_pine",kit.p(b-.55,lerpf(F3_Y,TOP_Y,(i+.5)/7.),lerpf(1.95,1.5,(i+.5)/7.)),kit.p(b-.20,lerpf(F3_Y,TOP_Y,(i+.5)/7.),lerpf(1.95,1.5,(i+.5)/7.)),.04)
+	for i in 5:
+		stick("cf_iron",kit.p(a+.50+i*.80,TOP_Y-.20,.69),kit.p(a+.50+i*.80,TOP_Y-.46,.66),.03)
+func shade_(u: float,y: float,d: float,power: float) -> void:      # 천장에서 늘인 갓등
+	stick("cf_iron",kit.p(u,y,d),kit.p(u,y-.22,d),.014)
+	kit.turn("gk_paint1",kit.p(u,y-.36,d),[[.15,.0],[.13,.05],[.04,.16],[.02,.17]],12)
+	kit.turn("br_globe",kit.p(u,y-.40,d),[[.06,.0],[.05,.03],[.0,.035],[-.03,.0]],8)
+	town.lamp(kit.p(u,y-.62,d-.1),"ffc983",power,3.6)
 
-# 처마 위의 옛 자전거
-func old_y() -> void:
-	const M := -1.66
-	for u: float in [M-.56,M+.56]:
-		kit.box("cf_iron",u-.02,u+.02,8.42,8.46,-.66,.0)
-		stick("cf_iron",kit.p(u,8.44,-.62),kit.p(u,8.20,-.02),.026)
-	for d: float in [-.50,-.34]: kit.box("cf_iron",M-.95,M+.95,8.46,8.485,d-.02,d+.02)
-	cycle_(kit.p(M,8.485,-.42),kit.right,4)
-	stick("cf_iron",kit.p(M,9.28,-.42),kit.p(M,9.35,.0),.016)
-	stick("cf_iron",kit.p(M,10.0,-.02),kit.p(M,10.06,-.62),.02)
-	kit.turn("gk_paint1",kit.p(M,9.93,-.66),[[.13,.0],[.11,.05],[.03,.12],[.0,.13]],10)
-	town.lamp(kit.p(M,9.78,-.78),"ffd9a0",1.1,1.9)
+# 가파른 박공과 도르래
+func crown_y() -> void:
+	skirt_(U0+IN_Y,U1-IN_Y,0.,DEEP_Y,F3_Y+.02,.8,.42,[.78,IN_Y+.34,IN_Y+.34])
+	var w := U1-U0-IN_Y*2.
+	go(kit.p(U1-IN_Y,0.,0.),kit.deep)
+	gable("mw_tileb",0.,DEEP_Y,w,TOP_Y,PEAK_Y,.50,"kh_char",1.05)
+	home_()
+	var m := (U0+U1)*.5
+	# 박공의 널과 짐 들이는 문. 안에 불이 켜져 있다
+	var h := Rect2(m-.62,TOP_Y+.14,1.24,1.42)
+	board("cy_loft",Rect2(h.position.x,h.position.y,1.24,1.42),-.03)
+	kit.casing("cf_beam",h,-.13,Vector2i(1,1),.10,.24)
+	for s: float in [-1.,1.]:      # 양옆으로 젖힌 널문
+		var q: Vector3 = kit.p(m+s*.62,h.position.y+.05,-.20)
+		var e: Vector3 = (kit.right*s*.86-kit.deep*.5).normalized()*.58
+		var v := [q+Vector3.UP*1.32,q+e+Vector3.UP*1.32,q+e,q]
+		if s<0.: v = [v[1],v[0],v[3],v[2]]
+		kit.quad("bw_dark",v,[Vector2(0,0),Vector2(.58,0),Vector2(.58,1.32),Vector2(0,1.32)])
+		kit.quad("cf_beam",[v[1],v[0],v[3],v[2]],[Vector2(0,0),Vector2(.58,0),Vector2(.58,1.32),Vector2(0,1.32)])
+	town.lamp(kit.p(m,h.position.y+.9,-.35),"ffc983",1.3,1.8)
+	# 들보 끝의 도르래와 밧줄
+	kit.box("cf_beam",m-.09,m+.09,PEAK_Y-.98,PEAK_Y-.76,-1.95,.4)
+	stick("cf_beam",kit.p(m,PEAK_Y-1.62,-.05),kit.p(m,PEAK_Y-.94,-1.0),.10)
+	var c: Vector3 = kit.p(m,PEAK_Y-1.22,-1.76)
+	stick("cf_iron",c,c+Vector3.UP*.26,.05)
+	wheel("cf_iron",c,kit.deep,Vector3.UP,.17,.05,4)
+	stick("wb_pine",c-kit.deep*.17,kit.p(m,13.72,-1.93),.032)
+	stick("wb_pine",c+kit.deep*.17,kit.p(m+.05,F3_Y+.9,-.06),.026)
+	for s: float in [-.52,.42]: stick("wb_pine",kit.p(m,13.72,-1.93),kit.p(m+s,13.18,-1.93),.022)
+
+# 세로로 건 자전거와 도르래에 매달린 자전거. 한 대를 지어 돌려 쓴다
+func hung_y(node: Node3D) -> void:
+	var back := [town.stage,town.bins]
+	for i in 6:
+		var n := Node3D.new()
+		node.add_child(n)
+		town.stage = n
+		town.bins = {}
+		cycle_(Vector3.ZERO,Vector3.RIGHT,[1,0,3,2,4,1][i],i<5)
+		town.pack()
+		if i<5:
+			n.basis = Basis(kit.right,Vector3.UP,-kit.deep)*Basis(Vector3.BACK,PI*.5)*Basis(Vector3.RIGHT,[.3,-.25,.2,.35,-.2][i])
+			n.position = kit.p(U0+IN_Y+.50+i*.80+.34,TOP_Y-1.36,.66)
+		else:
+			n.basis = Basis(kit.right,Vector3.UP,-kit.deep)*Basis(Vector3.BACK,.10)
+			n.position = kit.p((U0+U1)*.5-.02,12.36,-1.93)
+	town.stage = back[0]
+	town.bins = back[1]
 
 # 콩알 타일 허리벽. 앞으로 조금 나오고 위에 나무 턱이 놓인다
 func dado_(u0: float,u1: float,out: float) -> void:

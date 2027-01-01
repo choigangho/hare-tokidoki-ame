@@ -73,7 +73,8 @@ func build(quiet_in: RefCounted) -> void:
 	load("res://pixel/QuietGate.gd").new().build(self)      # 육교를 건너면 나오는 돌마당
 	load("res://pixel/QuietPark.gd").new().build(self)      # 그 아래 비탈 사람들의 주차장
 	load("res://pixel/QuietCycle.gd").new().build(self)      # 주차장 서쪽의 자전거 맡기는 집
-	load("res://pixel/QuietSoroban.gd").new().build(self)      # 그 옆 노란 건물 2층의 주산 교실
+	load("res://pixel/QuietBread.gd").new().build(self)      # 둥근 화덕 모양의 빵집
+	load("res://pixel/QuietSoroban.gd").new().build(self)      # 그 옆 모퉁이의 주산 교실
 	load("res://pixel/QuietSeat.gd").new().build(self)      # 벽돌집 앞의 전철 보는 자리
 	load("res://pixel/QuietSpring.gd").new().build(self)      # 계단 골목 어귀의 샘물과 돌부처
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리

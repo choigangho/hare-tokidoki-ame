@@ -1,7 +1,7 @@
 extends "res://pixel/QuietKoshi.gd"
 # 계단 골목 양옆의 살림집 두 채(QuietLife.gd 가 부른다). 들어가지 않는 집이라 네거리와 골목에서 보이는 면만 짓는다.
 # 서쪽: 남색 기와에 바랜 푸른 널벽의 이층집(옛 B2383.2). 동쪽 아래: 갈색 널벽의 집(옛 B2395).
-# 더 아래: 옛 두 집(B2391, B2397)의 민짜 벽에 널과 기둥, 창을 입힌다. 큰길 쪽 앞면은 그대로다.
+# 더 아래: 옛 집(B2391)의 민짜 벽에 널과 기둥, 창을 입힌다. 큰길 쪽 앞면은 그대로다.
 # 면마다 [구멍, 창에 비치는 것]. 벽은 돌 밑동, 널, 회벽의 세 켜로 나누고 회벽은 비워 쉬게 한다.
 
 func build(life_in: RefCounted) -> void:
@@ -12,7 +12,6 @@ func build(life_in: RefCounted) -> void:
 	east_house()
 	shelf()
 	lower_west()
-	lower_east()
 	beds()
 	mouth()
 
@@ -194,17 +193,6 @@ func street_lamp(z: float) -> void:
 	kit.turn("cf_bulb",e,[[.02,.0],[.0,.06],[-.07,.065],[-.12,.0]],10)
 	town.lamp(e+Vector3.DOWN*.25,"ffc478",1.5,5.5)
 
-func lower_east() -> void:
-	var a := Vector3(cos(.267),0.,-sin(.267))
-	var b := Vector3(a.z,0.,-a.x)
-	var o := Vector3(-57.186,0.,-33.105)
-	side_(o+a*15.5+b*5.36,-a,15.5,[2.4,7.0,7.85,8.7,11.7],["kh_char","mn_rest","mn_rest"],[[Rect2(1.4,9.6,1.65,1.1),"mn_night"],[Rect2(5.2,9.6,1.65,1.1),"of_lace"],[Rect2(8.9,9.6,1.65,1.1),"of_drape1"],[Rect2(12.7,9.6,1.65,1.1),"of_lace"]])
-	dry_(8.6,10.9,10.95,[["bw_wash1",.44],["kh_tee1",.46],["kh_shorts",.42]])
-	kit.pipe("mw_pipe",15.2,-.10,5.,11.6,.034)
-	board("mn_drip",Rect2(15.0,7.3,.42,1.4),-.012)
-	# 골목에 붙은 옆벽: 벽돌 위의 흰 벽
-	thin(o-a*.015+b*5.2,-b,0.,6.17,[7.19,7.75,10.0],[[Rect2(.7,8.35,1.1,.85),"of_lace"],[Rect2(3.6,8.35,1.1,.85),"mn_night"]])
-
 # 돌로 받친 담 한 토막. a 에서 b 로, 보는 쪽에서 왼쪽이 a
 func dike(a: Vector2,b: Vector2,y0: float,y1: float,art := "kh_stone") -> void:
 	var way := (b-a).normalized()
@@ -257,6 +245,6 @@ func mouth() -> void:
 	dike(e.call(-32.8),corner,1.6,BED)
 	dike(corner,Vector2(-57.0,-33.3),1.6,BED)
 	earth([e.call(-32.8),corner,Vector2(-57.0,-33.4),e.call(-38.2)],BED-.02,8)
-	# 내려온 이를 맞는 수국. 벽돌집 사람이 심었다
+	# 내려온 이를 맞는 수국. 빵집 사람이 심었다
 	for k: Array in [[-57.55,-33.0,.44,"ot_fl_blue",9],[-58.35,-33.35,.36,"ot_fl_violet",7],[-58.2,-34.6,.40,"ot_fl_blue",8],[-58.6,-36.1,.27,"ot_fl_pink",5]]:
 		hydra(Vector3(k[0],BED,k[1]),k[2],k[2]*1.7,k[3],k[4])
