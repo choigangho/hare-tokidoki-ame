@@ -50,6 +50,63 @@ def house():
     c = Canvas(20, 20, None, 1716, scale=S); c.ring(10, 10, 9.7, "s3", "b4"); c.ring(10, 10, 8.8, "b3", "b2"); [c.ring(x, y, r, "b5", None, None, .3) for x, y, r in ((8, 9, 1), (9.6, 7.6, .6), (11, 10.4, .8), (7.4, 11, .5))]; c.line(4, 7, 9, 4, "v4", None, .7); c.save("cy_water", .3)
 
 
+def face():
+    """건물 얼굴: 콩알 타일, 쇠 간판, 바퀴 창고의 뒷벽, 진열창, 서랍 벽"""
+    c = Canvas(48, 50, "k1", 1730, scale=S); d = c.d      # 지름 2.6 cm 둥근 타일을 벌집처럼 붙인 허리벽
+    for j in range(20):
+        for i in range(-1, 18):
+            x = i * 3 + (j % 2) * 1.5 + 1; y = j * 2.5 + 1; k = d.choice(("b2", "b2", "b3", "b2", "b1", "t2", "b3"))
+            c.ring(x, y, 1.02, k, k); c.rect(x - .6, y - .7, .6, .4, f"{k[0]}{min(5, int(k[1]) + 2)}")
+    for _ in range(14): c.shift(d.uniform(0, 46), d.uniform(0, 46), d.uniform(.8, 2), d.uniform(2, 9), -1)
+    c.save("cy_dot", .3)
+    c = Canvas(136, 22, "b1", 1731, scale=S); d = c.d      # 처마 위에 비스듬히 세운 쇠 간판. 짙은 남빛 바탕에 크림 글자
+    c.fade(0, 0, 136, 22, 1, .5, 0); c.edge(0, 0, 136, 22, "b3", "k0", .8); c.edge(1.6, 1.6, 132.8, 18.8, "o3", "o2", .5)
+    c.text("木村自転車", 47, 11.4, 13.4, "k0"); c.text("木村自転車", 46.4, 10.8, 13.4, "s6", 60)
+    c.rect(91, 3.6, 41.4, 14.8, "r3"); c.edge(91, 3.6, 41.4, 14.8, "r4", "r1", .5); c.text("お あ ず か り", 111.7, 8.2, 5.2, "s6", 50); c.text("パンク なおします", 111.7, 14.5, 4, "o5", 40)
+    for x in (4, 132.4):
+        for y in (4, 18): c.ring(x, y, .6, "s5", "s4")
+    c.drips(0, 2, 136, 18, 12, -1)
+    for _ in range(9): x = d.choice((d.uniform(0, 12), d.uniform(120, 134))); c.specks(x, d.choice((0, 18)), 4, 4, 3, -1)
+    c.save("cy_big", .4)
+    c = Canvas(17, 62, "s6", 1732, scale=S); d = c.d; c.edge(0, 0, 17, 62, "w4", "w1", 1); c.edge(1.4, 1.4, 14.2, 59.2, "b2", "b2", .5)      # 옆벽의 세로 간판
+    for i, q in enumerate("自転車"): c.text(q, 8.5, 9.6 + i * 13.6, 11.6, "b1")
+    c.ring(8.5, 51.5, 5.4, "r3", "r3"); c.text("輪", 8.5, 51.6, 7, "s6"); c.drips(1, 1, 15, 8, 20, -1); c.save("cy_vert", .4)
+    c = Canvas(20, 20, None, 1733, scale=S); c.ring(10, 10, 9.7, "b1", "b1"); c.ring(10, 10, 8.4, "o3", "s6", 30); c.text("輪", 10, 10.3, 12, "b1"); c.save("cy_disc", .2)
+    c = Canvas(30, 46, "s6", 1737, scale=S); d = c.d; c.rect(0, 0, 30, 30, "o4"); c.edge(0, 0, 30, 46, "s6", "k2", .8)      # 골목 어귀 벽의 법랑 간판: 이 안쪽에 자전거집
+    c.ring(9, 20, 5.2, "b1", None, None, 1); c.ring(21.4, 20, 5.2, "b1", None, None, 1); [c.line(*q, "r2", None, 1) for q in ((9, 20, 12.6, 12), (12.6, 12, 19, 12), (19, 12, 14.6, 20), (14.6, 20, 9, 20), (12.6, 12, 14.6, 20), (21.4, 20, 18.4, 10), (18.4, 10, 20.8, 9), (11.2, 10.6, 14.4, 10.6))]
+    c.text("自転車", 15, 5, 6, "b1"); c.text("おあずかり", 15, 34, 4.8, "b1"); c.text("この奥", 11, 40.8, 4.4, "r3"); c.line(18, 41, 26, 41, "r3", None, 1); c.line(23.4, 38.6, 26.2, 41, "r3", None, 1); c.line(23.4, 43.4, 26.2, 41, "r3", None, 1)
+    for x, y in ((0, 0), (27, 43), (26, 1), (1, 42)): c.specks(x, y, 3, 3, 4, -1)
+    for x, y, r in ((1.6, 29, 1.1), (28.2, 14, .9), (15, 1.4, .7)): c.ring(x, y, r, "w2", "w1"); c.drips(x - .5, y, 1, 2, 7, -1)
+    c.save("cy_way", .3)
+    # 2층 바퀴 창고의 뒷벽: 널벽, 선반 두 단에 상자와 안장, 테
+    c = Canvas(104, 56, "w4", 1734, scale=S); d = c.d
+    for x in range(0, 104, 6): c.rect(x, 0, 6, 56, d.choice(("w4", "w4", "w5"))); c.rect(x, 0, .4, 56, "w2")
+    for _ in range(50): c.shift(d.uniform(0, 100), d.uniform(0, 50), .4, d.uniform(3, 14), d.choice((-1, 1)))
+    for y in (22, 40):
+        x = 1.5
+        while x < 100:
+            w = d.uniform(5, 10); h = d.uniform(6, 12.5); k = d.choice(("r3", "b2", "o3", "s5", "g3", "w5", "b3", "s5")); t = f"{k[0]}{min(5, int(k[1]) + 1)}"
+            if d.random() < .22:
+                for n in range(3): c.ring(x + 4 + n * .9, y - 5, 4.8, "k1", None, None, .8)
+                x += 12; continue
+            c.slab(x, y - h, w, h, k, t, f"{k[0]}{max(0, int(k[1]) - 2)}"); c.rect(x + .8, y - h * .66, w - 1.6, h * .34, "s6"); c.text(d.choice(("26", "24", "27", "虫ゴム", "球", "鈴", "泥除")), x + w / 2, y - h * .48, min(2.6, w * .34), "k2"); x += w + d.uniform(.2, 1.4)
+        c.rect(0, y, 104, 1.5, "w5"); c.rect(0, y + 1.5, 104, .9, "w1"); c.fade(0, y + 2.4, 104, 5, -1, .7, 0)
+    c.save("cy_loft", .4)
+    # 아래층 진열창의 뒤: 종, 등, 반사판, 기름통을 판에 박아 걸었다
+    c = Canvas(44, 42, "r1", 1735, scale=S); d = c.d; c.fade(0, 0, 44, 42, 1, .5, 0)
+    for i in range(5): x = 5 + i * 8.4; c.ring(x, 7, 2.9, "s5", "s4"); c.ring(x - .6, 6.2, 1.1, "s6", "s6"); c.rect(x + 2, 9, 2.4, .7, "s3"); c.rect(x - 2, 11, 4, 1.5, "s6")
+    for i in range(6): x = 4.4 + i * 7; c.ring(x, 18, 2.2, ("r3", "o3", "r3", "o4", "r3", "o3")[i], ("r4", "o4", "r4", "o5", "r4", "o4")[i], 50); c.rect(x - 2, 21, 4, 1.3, "s6")
+    for i in range(5): x = 3 + i * 8.4; c.slab(x, 26, 5, 8, ("g3", "b3", "r3", "o3", "b2")[i], "s5", "k2"); c.rect(x + .5, 28.4, 4, 3, "s6"); c.text(("油", "糊", "布", "球", "油")[i], x + 2.5, 30, 2.4, "k1"); c.rect(x + 1.6, 24.4, 1.8, 1.6, "s4")
+    c.rect(0, 34.2, 44, 1.2, "w5"); c.rect(0, 35.4, 44, 6.6, "w2"); c.text("ベル 二百八十円より", 22, 38.8, 2.9, "o5"); c.save("cy_show", .3)
+    # 안쪽 벽을 메운 부품 서랍. 손때 묻은 놋쇠 고리와 이름표
+    c = Canvas(64, 32, "w2", 1736, scale=S); d = c.d; num = ("球", "虫", "座", "輪", "爪", "鈴", "弁", "線", "釘", "軸", "環", "止")
+    for j in range(5):
+        for i in range(8):
+            x, y = i * 8, j * 6.4; c.slab(x + .3, y + .3, 7.4, 5.8, d.choice(("w4", "w4", "w3", "w5")), "w5", "w1"); c.rect(x + 2, y + 1.2, 4, 2, "s6"); c.text(d.choice(num), x + 4, y + 2.2, 1.9, "k1"); c.ring(x + 4, y + 4.5, .7, "o4", "o3")
+            if d.random() < .12: c.rect(x + .3, y + .3, 7.4, .9, "k0"); c.rect(x + 1.4, y + .2, 4, .8, "s4")
+    c.save("cy_draw", .4)
+
+
 # --- 사람
 KIT = dict(tube="1c1a20", tag="d8c39a", cord="a23f2b", bag="2c3a52", bagl="c8c2b0")
 def patch_(t):
@@ -73,4 +130,6 @@ CAST = {
 CLIPS = {"cy_owner_patch": ("cy_owner", patch_, 48, 6, 16), "cy_girl_wait": ("cy_girl", wait_, 48, 7, 16)}
 
 
-def draw(): house()
+def draw():
+    house()
+    face()

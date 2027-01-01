@@ -223,7 +223,7 @@ func sides() -> void:
 	kit.flank("of_side",0.,2.25,5.10,WALL,BACK,-1.)
 	kit.flank("of_brick",0.,-1.03,2.25,BRICK,BACK,-1.)
 	kit.flank("of_base",0.,-2.6,-1.03,BRICK,BACK,-1.)
-	kit.flank("of_side",LONG,-1.0,5.10,WALL,BACK,1.)
+	if not town.quiet: kit.flank("of_side",LONG,-1.0,5.10,WALL,BACK,1.)      # --quiet 에서는 QuietSoroban.gd 가 주산 교실의 벽을 짓는다
 	kit.flank("of_base",LONG,-2.6,-1.0,WALL-.02,BACK,1.)
 	for e: Array in [[0.,-1.],[LONG,1.]]: kit.flat("hu_conc",e[0]-.01,e[0]+.01,WALL,BACK,2.25)
 	kit.quad("of_side",[kit.p(LONG,6.8,BACK),kit.p(0,6.8,BACK),kit.p(0,-2.4,BACK),kit.p(LONG,-2.4,BACK)],[Vector2(0,0),Vector2(LONG,0),Vector2(LONG,9.2),Vector2(0,9.2)])
@@ -266,9 +266,10 @@ func clutter() -> void:
 	ac(14.55,2.62)
 	ac(6.72,2.52)
 	# 계량기와 전선관
-	kit.box("ot_box",14.72,15.02,.35,.80,WALL-.16,WALL)
-	kit.pipe("cf_iron",14.87,WALL-.05,.80,2.25,.014)
-	kit.box("ot_meter",14.32,14.56,.42,.76,WALL-.12,WALL)
+	var m := 1.38 if town.quiet else .0      # --quiet 에서는 그 밑에 골목 안 가게들의 쇠판이 걸린다
+	kit.box("ot_box",14.72,15.02,.35+m,.80+m,WALL-.16,WALL)
+	kit.pipe("cf_iron",14.87,WALL-.05,.80+m,2.25,.014)
+	kit.box("ot_meter",14.32,14.56,.42+m,.76+m,WALL-.12,WALL)
 	# 전선이 들어오는 애자와 관
 	kit.box("cf_iron",.52,.56,4.9,5.6,WALL-.16,WALL-.12)
 	for y: float in [5.0,5.25,5.5]: kit.turn("pz_ivory",kit.p(.54,y,WALL-.18),[[.07,.0],[.07,.03],[.0,.035],[.0,.0]],7)
