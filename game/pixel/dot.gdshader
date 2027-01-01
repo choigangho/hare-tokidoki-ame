@@ -28,6 +28,12 @@ uniform float open_sky = 1.;
 uniform float blink = 0.;
 // 같은 집을 한 번 더 세울 때 덧입히는 색(Longer.gd)
 uniform vec3 tint = vec3(1.);
+// 물갈기한 돌의 윤기: 0보다 크면 낮게 볼수록 노을 하늘이 길게 비친다. slab 은 돌 한 장의 크기(m)로, 장마다 조금씩 달리 비친다
+uniform float gloss = 0.;
+uniform vec2 slab = vec2(0.);
+// 난간 사이의 바닥(육교): 가운데 x, 반너비, 바닥 높이, 켬. 난간이 트인 z 둘과 지붕이 덮인 z 둘
+uniform vec4 hall = vec4(0.);
+uniform vec4 hall_z = vec4(0.);
 varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
@@ -73,6 +79,20 @@ void vertex() {
 	}
 }
 
+// 비친 하늘. 구름은 뭉개져 빛깔만 남는다(sky.gdshader 의 낮은 해와 같은 색)
+vec3 glossy_sky(vec3 r) {
+	vec3 sun = normalize(px_low.xyz + vec3(0., 1e-4, 0.));
+	float up = max(r.y, 0.), near = max(dot(r, sun), 0.);
+	vec3 c = mix(vec3(.98, .56, .20), vec3(.60, .24, .20), smoothstep(.0, .30, up));
+	c = mix(c, vec3(.26, .12, .21), smoothstep(.20, .70, up));
+	c = mix(c, vec3(.085, .055, .125), smoothstep(.55, 1.3, up));
+	c = mix(c * vec3(.62, .60, .84), c, smoothstep(-.6, .7, dot(r, sun)));
+	// 해는 돌의 잔결에 세로로 길게 늘어진다
+	float side = max(dot(normalize(r.xz + 1e-4), normalize(sun.xz + 1e-4)), 0.);
+	c += vec3(1., .62, .24) * (pow(near, 10.) * .45 + pow(side, 90.) * exp(-abs(r.y - sun.y) * 2.2) * .9);
+	return mix(c, vec3(.16, .19, .25), px_gloom);
+}
+
 void fragment() {
 	// 점 가운데의 색만 읽고, 고운 화면에서는 점과 점의 경계만 화면 한 점 너비로 잇는다.
 	vec2 q = UV * dots;
@@ -115,6 +135,26 @@ void fragment() {
 	if (blink > 0.) g *= step(.12, fract(sin(floor(TIME * 11.) * 12.99) * 437.5)) * .75 + .25;
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * shade(open_sky, (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y) * (fold.w < -1.5 ? fold.z : 1.) + c.rgb * g * shine;
+	if (gloss > 0.) {
+		vec3 n_ = normalize((INV_VIEW_MATRIX * vec4(FRONT_FACING ? NORMAL : -NORMAL, 0.)).xyz), v_ = normalize(snapped - CAMERA_POSITION_WORLD);
+		vec2 id = slab.x > 0. ? floor(UV * dots / ppm / slab) : vec2(0.);
+		float one = hash(id + 1.7), dust = hash(cell);
+		vec3 r_ = normalize(reflect(v_, normalize(n_ + (vec3(one, .5, hash(id + 9.1)) - .5) * .014 + (vec3(dust, .5, hash(cell + 5.)) - .5) * .007)));
+		vec3 seen = glossy_sky(r_);
+		if (hall.w > 0. && r_.y > 0.) {
+			float way = sign(r_.x), t_ = (hall.x + way * hall.y - snapped.x) / (abs(r_.x) < 1e-3 ? 1e-3 * way + 1e-5 : r_.x);
+			vec3 h_ = snapped + r_ * max(t_, 0.); float high = h_.y - hall.z;
+			if (high < 1.12 && !(h_.z > hall_z.x && h_.z < hall_z.y)) seen = mix(seen, high > .98 ? vec3(.10, .085, .085) : vec3(.035, .020, .018), high > .98 || high < .12 ? .9 : .66);
+			vec3 k_ = snapped + r_ * max(t_ + 1.2 / max(abs(r_.x), 1e-3), 0.);
+			if (high >= 1.12 && k_.y - hall.z > 2.4 && k_.z > hall_z.z && k_.z < hall_z.w) seen = vec3(.20, .105, .055);
+		}
+		const vec3 LUM = vec3(.3, .55, .15);
+		float joint = clamp(1. - (dot(textureLod(art, uv, 4.5).rgb, LUM) - dot(c.rgb, LUM)) * 7., .25, 1.);      // 줄눈과 팬 점에서 윤기가 끊긴다
+		float low_ = pow(1. - clamp(dot(-v_, n_), 0., 1.), 2.2);
+		float amount = gloss * mix(.06, 1.30, low_) * mix(1., joint, smoothstep(14., 4., length(VERTEX))) * (.86 + .28 * one) * smoothstep(-.02, .06, r_.y);
+		EMISSION += seen * amount * .80;
+		ALBEDO *= 1. - .60 * min(amount, 1.);
+	}
 	// 스스로 빛나는 점은 둘레 등불을 덜 받는다. 안 그러면 그림이 하얗게 날아간다.
 	ALBEDO *= 1. - g * .8;
 	// 멀어질수록 노을빛 공기가 몇 단으로 끼운다.
@@ -142,4 +182,5 @@ void light() {
 	a = sqrt(min(max(a, 0.), 2.5));
 	a = mix(floor(a * 6. + mix(.5, many > .7 ? grid4(FRAGCOORD.xy) : grid4(cell), .7)) / 6., a, fine);
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
+	if (gloss > 0.) SPECULAR_LIGHT += pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.), 60.) * step(0., dot(NORMAL, LIGHT)) * (.6 + .5 * hash(cell)) * gloss * .9 * ATTENUATION * LIGHT_COLOR / PI;
 }

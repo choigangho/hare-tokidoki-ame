@@ -26,16 +26,16 @@ def surf():
         n = mottle(H, W, .9, .9, seed + 1); c.a[(n > .90)] = STEP[lo]; c.a[(n < .05)] = STEP[hi]
         for q in cuts: q(c)
         c.save(name, rough); return c
-    c = Canvas(128, 128, "s4", 1501, scale=S); d = c.d; H, W = c.a.shape
+    c = Canvas(128, 128, "s3", 1501, scale=S); d = c.d; H, W = c.a.shape
     for j in range(16):
-        for i in range(-1, 6): x = 33 + i * 15.5 + (j % 2) * 7.75; c.rect(x + .25, j * 8 + .25, 15.25, 7.75, "s4"); c.rect(x, j * 8, .25, 8, "s3")
-        c.rect(0, j * 8, 128, .25, "s3")
+        for i in range(-1, 6): x = 33 + i * 15.5 + (j % 2) * 7.75; c.rect(x + .25, j * 8 + .25, 15.25, 7.75, "s3"); c.rect(x, j * 8, .25, 8, "s2")
+        c.rect(0, j * 8, 128, .25, "s2")
     for g in (-1, 1):
         at = lambda a, b: (64 + a if g > 0 else 64 - b, b - a)
-        for a, b, k in ((31, 64, "s4"), (30.4, 38.4, "s2")): x, w = at(a, b); c.rect(x, 0, w, 128, k)
-        for j in range(4): x, w = at(38.4, 64); c.rect(x, j * 32, w, .25, "s3"); x, w = at(30.4, 38.4); c.rect(x, j * 32 + 16, w, .25, "s1")
+        for a, b, k in ((31, 64, "s3"), (30.4, 38.4, "s1")): x, w = at(a, b); c.rect(x, 0, w, 128, k)
+        for j in range(4): x, w = at(38.4, 64); c.rect(x, j * 32, w, .25, "s2"); x, w = at(30.4, 38.4); c.rect(x, j * 32 + 16, w, .25, "s0")
         x, w = at(29.7, 30.4); c.rect(x, 0, w, 128, "o3")      # 놋쇠 줄
-    n = mottle(H, W, .9, .9, 1502); g_ = c.a == STEP["s4"]; c.a[g_ & (n > .80)] = STEP["s3"]; c.a[g_ & (n < .13)] = STEP["s5"]; g_ = c.a == STEP["s2"]; c.a[g_ & (n < .16)] = STEP["s3"]
+    n = mottle(H, W, .9, .9, 1502); g_ = c.a == STEP["s3"]; c.a[g_ & (n > .93)] = STEP["s2"]; c.a[g_ & (n < .05)] = STEP["s4"]; g_ = c.a == STEP["s1"]; c.a[g_ & (n < .16)] = STEP["s2"]
     c.save("br_deck", .18)
     def joint(c): c.rect(0, 0, .35, 30, "s1"); c.rect(.35, 0, .3, 30, "s5")
     granite("br_cap", 48, 21, 1521, "s3", "s4", "s2", (joint,))      # 손잡이 돌: 짙은 잿빛, 1.5 m 마다 가는 이음
@@ -48,6 +48,11 @@ def surf():
     c = Canvas(160, 128, "w4", 1527, scale=S); d = c.d      # 지붕 밑의 널 천장
     for y in np.arange(0, 128, 4): [c.shift(d.uniform(0, 156), y + d.uniform(.4, 3.6), d.uniform(4, 22), .2, d.choice([-1, 1])) for _ in range(20)]; c.rect(0, y, 160, .3, "w2")
     c.save("br_ceil", .5)
+    c = gray("br_slab", 128, 96, 1530, False, None, "s4", "s3"); [c.rect(0, y, 128, .25, "s3") for y in np.arange(0, 96, 28.8)]; [c.rect(x, 0, .25, 96, "s3") for x in np.arange(0, 128, 57.6)]; c.save("br_slab", .2)      # 바닥판의 시멘트 밑면: 거푸집 자국
+    c = Canvas(20, 11, "b3", 1529, scale=S); c.edge(0, 0, 20, 11, "b4", "b1", .3); c.rect(9.9, 0, .2, 11, "b1")      # 보를 이은 덧판과 볼트
+    for x in (2, 5, 8, 12, 15, 18):
+        for y in (2, 5.5, 9): c.ring(x, y, .38, "b2", "b4")
+    c.save("br_bolt", .2)
     c = Canvas(40, 128, "b2", 1528, scale=S); d = c.d      # 골마다 이음을 세워 접은 쇠지붕
     for x in (0, 13.33, 26.67): c.rect(x, 0, .8, 128, "b3"); c.rect(x + .8, 0, .7, 128, "b1")
     c.drips(0, 30, 40, 10, 40, 1); c.save("br_roof", .3)
