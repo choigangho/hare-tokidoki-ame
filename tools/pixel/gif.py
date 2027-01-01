@@ -7,7 +7,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 FADE = 8; SKIP = 7; LONG = 60      # SKIP: 밝기가 자리 잡기 전의 첫 장들은 버린다(남은 차이는 고르게 맞춘다). LONG: 한 바퀴 60장(4초)
 # 네모(x, y, x, y)와 그 사람의 되풀이 장 수. None 은 재서 찾고, 0 은 등과 풍경처럼 흔들리는 것이라 갔다가 그대로 되돌아온다
-PART = {}
+PART = dict(h_tai=[((254, 738, 356, 880), None)],
+    h_ram=[((352, 836, 452, 960), None), ((450, 836, 500, 930), None), ((240, 372, 298, 420), None), ((398, 372, 538, 420), None), ((238, 714, 326, 806), 0), ((596, 712, 628, 772), 0)])
+PART["h_gol"] = [(b, 0) for b in ((30, 490, 124, 612), (124, 500, 222, 622), (222, 510, 332, 640), (864, 480, 952, 605), (952, 500, 1042, 625))]
+CROP = dict(h_ram=(8, 0, 912, 1080), h_tai=(0, 0, 668, 1080), h_gol=(24, 0, 1060, 1080))      # 옆에 걸친 표지판과 이웃집은 잘라 낸다
 def best(c, w, n=255):
     """무게 둔 색들을 n 개로: 멀리 떨어진 색부터 골라 시작하고 무게 둔 평균으로 다듬는다"""
     if len(c) <= n: return np.concatenate([c, np.repeat(c[:1], n - len(c), 0)])
@@ -66,5 +69,5 @@ def calm(G, tiny=5):
     for f in A: f = np.where(m[..., None], f, still); o.append(f if not o else np.where((np.abs(f.astype(np.int16) - o[-1]).max(-1) > tiny)[..., None], f, o[-1]))
     return o
 if __name__ == "__main__":
-    d, out, cut = sys.argv[1:]; F = level([np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(f"{d}/{cut}_*.png"))[SKIP:]]); C = calm(loop(F, PART.get(cut, [])))
+    d, out, cut = sys.argv[1:]; F = level([np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(f"{d}/{cut}_*.png"))[SKIP:]]); x, y, X, Y = CROP.get(cut, (0, 0, *F[0].shape[1::-1])); C = calm([f[y:Y, x:X] for f in loop(F, PART.get(cut, []))])
     write_gif(C, out); print(Path(out).name, "%.1fMB" % (Path(out).stat().st_size / 1e6), len(C) / 15, "초", C[0].shape[1::-1])
