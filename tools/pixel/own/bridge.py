@@ -39,8 +39,11 @@ def surf():
         for q in (x, x + 76): c.rect(q, y, .3, 3.8, "w1"); [c.rect(q + e, y + f, .35, .35, "w1") for e in (-.9, .9) for f in (1.1, 2.9)]
     c.save("br_plank", .7)
     c = Canvas(64, 32, "w3", 1507, scale=S); [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 32), c.d.uniform(4, 20), .2, c.d.choice([-1, 1])) for _ in range(70)]; c.save("br_wood", .7)
-    c = Canvas(56, 56, "s4", 1508, scale=S)      # 지붕의 골함석. 난간과 같은 바랜 칠
-    for x in np.arange(0, 56, 2.4): c.rect(x, 0, .7, 56, "s3"); c.rect(x + 1.2, 0, .6, 56, "s5")
+    c = Canvas(96, 8, "w4", 1509, scale=S); d = c.d      # 손때로 반들거리는 나무 손잡이
+    for _ in range(60): c.shift(d.uniform(0, 90), d.uniform(0, 8), d.uniform(6, 26), .2, d.choice([-1, 1, 1]))
+    c.save("br_hand", .4)
+    c = Canvas(56, 56, "b3", 1508, scale=S)      # 지붕의 골함석. 몸통과 같은 칠
+    for x in np.arange(0, 56, 2.4): c.rect(x, 0, .7, 56, "b2"); c.rect(x + 1.2, 0, .6, 56, "b4")
     c.drips(0, 40, 56, 16, 14, -1); c.save("br_tin", .5)
 
 
@@ -52,7 +55,7 @@ def paint():
             for _ in range(int(4 * rust)): q = x + d.uniform(-1, 1.4); c.rect(q, d.uniform(0, h * .5), .3, d.uniform(1, h * .4), d.choice(["w5", "w4", "s4"]))
         for _ in range(int(w * h / 130 * rust)): x, y = d.uniform(0, w), d.uniform(0, h); c.rect(x, y, d.uniform(.2, .7), d.uniform(.2, .4), "w4"); c.rect(x + .1, y + .3, .18, d.uniform(.4, 2.2), "w5")
         c.save(name, .5 if seam < 60 else .25)
-    coat("br_rail", 64, 16, "b5", "b4", 47, 1410, .8); coat("br_rim", 64, 8, "b5", "b4", 47, 1411, .5); coat("br_side", 192, 256, "s6", "s5", 64, 1412, .28, (.16, .010), .09); coat("br_soffit", 192, 128, "s5", "s4", 62, 1413, .5, cut=.06)
+    coat("br_rail", 64, 40, "b2", "b1", 70, 1410, .2); coat("br_rim", 64, 8, "b3", "b2", 70, 1411, .1); coat("br_side", 192, 256, "b3", "b2", 64, 1412, .28, (.16, .010), .09); coat("br_soffit", 192, 128, "b3", "b2", 62, 1413, .5, cut=.06)
     c = Canvas(64, 16, "s3", 1414, scale=S); d = c.d      # 볕에 바래 잿빛이 된 나무 살
     for _ in range(90): c.shift(d.uniform(0, 60), d.uniform(0, 16), d.uniform(4, 22), d.uniform(.15, .5), d.choice([-1, 1, 1]))
     [c.rect(d.uniform(0, 62), d.uniform(0, 15), .5, .4, "s1") for _ in range(14)]; c.save("br_slat", .9)
