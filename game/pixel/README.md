@@ -200,3 +200,10 @@
 - **어귀의 젖은 바닥**: `wet.gdshader` 의 `mouth`(지붕이 시작되는 x, 깊이, 양쪽 끝 z). 얼룩, 튄 자국, 신발 자국(`prints()`)이 안으로 갈수록 마른다. 값은 `Reel.gd` 의 `MOUTH`, 볼 때는 `door` 컷. `kin` 은 지붕 밖 돌을 안쪽 돌과 같은 밝기로 맞춘다.
 - **우산의 물**: `Brolly.gd` 의 우산이면 배우든 행인이든 가까운 여덟 개에 저절로 입힌다(`wear()`). 천의 모양 식은 `rain.gdshader` 의 `cloth()` 와 `Brolly.gd` 의 `canopy()` 가 같아야 한다. 컷은 `brolly`.
 - 컷마다 `"wind":Vector4(…)` 를 적으면 바람이 바뀐다.
+
+## 직접 플레이하는 모습 찍기(tools/pixel/play.gd)
+
+- 카메라를 옮기지 않고 자판·마우스 입력만 넣는다. 걷기, 부딪힘, 문의 천, 말 걸기는 모두 놀 때의 코드가 한다. 길은 `game/pixel/play.json`, 켜는 법은 파일 맨 위.
+- 길과 말의 때는 `--headless` 로 15초면 본다. 그림과 소리는 따로 받아도 맞는다.
+- 클라우드는 640x360 한 장에 2~3초, 램 12GB 까지 쓰니 한 벌씩만. 가게 안은 `--only=Ramen,Umbrella,Tailor,Taiyaki` 로 가볍게.
+- 가게 사람은 0.5초 넘게 바라봐야 말을 건다(`Folk.gd` 의 `drawn`).
