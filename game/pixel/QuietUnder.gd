@@ -1,12 +1,12 @@
-extends "res://pixel/QuietCycle.gd"
+extends "res://pixel/QuietTruck.gd"
 # 육교 밑(QuietLife.gd 가 부른다). 사진처럼 시장 쪽에 넓은 보도와 흰 가드레일을 두고, 철길 쪽 보도는 육교에 가까워지며 넓어진다.
 # 차로: 시장 어귀 앞은 셋(철길 쪽 둘, 시장 쪽 하나)이고, 바깥 차로가 좁아져 육교 밑부터 둘이 된다. 찻길 안에는 기둥이 없다.
-# 계단 밑은 비를 맞지 않는 데라 해가 기울면 라멘 수레가 선다. 양옆은 붕어빵집과 오락실의 뒤: 밀가루 포대와 팥 깡통, 고치다 만 오락기.
+# 계단 밑은 비를 맞지 않는 데라 해가 기울면 라멘 트럭(QuietTruck.gd)이 선다. 양옆은 붕어빵집과 오락실의 뒤: 밀가루 포대와 팥 깡통, 고치다 만 오락기.
 const CURB_U := [[-20.05,-12.3],[-20.5,-13.6],[-20.3,-15.2],[-19.5,-16.4],[-18.0,-17.3],[-13.3,-18.5],[-8.,-19.55],[-4.,-20.1],[-1.6,-19.9],[.6,-18.9],[2.6,-17.4],[4.1,-16.1]]
 const BACK_U := [[3.6,-15.65],[-3.9,-14.35],[-3.9,-10.0],[-20.05,-10.0]]
 const Bridge := preload("res://pixel/QuietBridge.gd")
 const SEA_U := -10.2      # 이보다 남쪽은 상점가의 땅
-const AT_U := Vector2(-13.3,-14.55)      # 수레 앞판의 한가운데. 손님은 길을 등진다
+const AT_U := Vector2(-13.2,-13.6)      # 트럭의 가운데. 머리는 동쪽, 손님은 길을 등진다
 static var low_u := {}
 static func ring_u() -> PackedVector2Array: return PackedVector2Array((CURB_U+BACK_U).map(func(k: Array) -> Vector2: return Vector2(k[0],k[1])))
 static func old_u(x: float,z: float) -> float:      # 재어 둔 옛 땅
@@ -54,7 +54,7 @@ func build(life_in: RefCounted) -> void:
 	guard_u()
 	north_n()
 	pier_u()
-	cart_u()
+	truck_t(Vector3(AT_U.x,lie_u(AT_U.x,AT_U.y),AT_U.y))
 	sweet_u()
 	games_u()
 	bikes_u()
@@ -198,127 +198,6 @@ func pier_u() -> void:
 	for k: Vector2 in Bridge.LEGS:
 		kit.stand(Vector3(k.x,lie_u(k.x,k.y),k.y),PI)
 		board("ub_num",Rect2(-.13,1.72,.26,.26),-.292)
-
-# --- 라멘 수레 -------------------------------------------------------------
-func cart_u() -> void:
-	var g := lie_u(AT_U.x,AT_U.y)
-	var o := Vector3(AT_U.x,g,AT_U.y)
-	kit.stand(o,PI)      # 앞은 길 쪽, u 는 서쪽으로 는다
-	# 바퀴 둘과 받침
-	for e: float in [-.98,.98]:
-		wheel("wb_pine",kit.p(e,.36,.52),kit.deep,Vector3.UP,.33,.05,4)
-		wheel("pk_tire",kit.p(e,.36,.52),kit.deep,Vector3.UP,.36,.03,0)
-		for d: float in [.10,.92]: kit.box("wb_pine",e*.86-.035,e*.86+.035,-.02,.66,d-.035,d+.035)
-	stick("cf_iron",kit.p(-1.0,.36,.52),kit.p(1.0,.36,.52),.04)
-	# 몸통: 앞판, 옆판, 조리대
-	kit.box("wb_pine",-.92,.92,.30,.72,.02,.98)
-	board("ub_front",Rect2(-.90,.10,1.80,.66),-.005)
-	kit.box("bw_dark",-.90,.90,.10,.76,.0,.05)
-	kit.box("wb_pine",-1.06,1.06,.76,.80,-.30,.14)      # 손님 쪽 상
-	kit.box("sl_ivory",-.94,.94,.72,.745,.14,1.02)
-	for e: float in [-.90,.90]: kit.box("wb_pine",e-.03,e+.03,.72,1.98,.10,.16)
-	for e: float in [-.90,.90]: kit.box("wb_pine",e-.03,e+.03,.72,2.10,.94,1.0)
-	# 지붕: 함석 맞배
-	var y := 2.14
-	for side: float in [-1.,1.]:
-		var a: Vector3 = kit.p(-1.18,y+.26,.50)
-		var b: Vector3 = kit.p(1.18,y+.26,.50)
-		var d: float = .50+side*.98
-		var v := [a,b,kit.p(1.18,y-.10,d),kit.p(-1.18,y-.10,d)]
-		if side>0.: v = [b,a,v[3],v[2]]
-		var t := [Vector2(0,0),Vector2(2.36,0),Vector2(2.36,1.04),Vector2(0,1.04)]
-		kit.quad("pk_tin",v,t)
-		kit.quad("wb_pine",[v[1]+Vector3.DOWN*.03,v[0]+Vector3.DOWN*.03,v[3]+Vector3.DOWN*.03,v[2]+Vector3.DOWN*.03],t)
-		kit.beam("wb_pine",v[3]+Vector3.DOWN*.02,v[2]+Vector3.DOWN*.02,.06,.03)
-	for e: float in [-1.0,1.0]:
-		kit.stand(o,PI)
-		for side: float in [1.,-1.]:
-			var q := [kit.p(e,y+.22,.50),kit.p(e,y-.08,1.36),kit.p(e,y-.08,-.36)]
-			if side<0.: q = [q[0],q[2],q[1]]
-			kit._tri("wb_pine",q,[Vector2(.9,0),Vector2(0,.3),Vector2(1.8,.3)],kit.right*side*signf(e)*(1. if e<0. else -1.))
-	kit.box("wb_pine",-1.06,1.06,y-.12,y-.06,-.36,-.30)
-	kit.box("wb_pine",-.96,.96,y-.14,y-.08,.10,.16)
-	# 포렴: 다섯 폭이 저마다 조금씩 흔들려 있다
-	for i in 5:
-		var u := -.845+i*.338
-		var lean := (dice.randf()-.5)*.10
-		for side: float in [1.,-1.]:
-			var v := [kit.p(u,y-.12,-.34),kit.p(u+.332,y-.12,-.34),kit.p(u+.332,y-.50,-.34-lean),kit.p(u,y-.50,-.34-lean*.6)]
-			var t := [Vector2(i*.3375,0),Vector2(i*.3375+.3375,0),Vector2(i*.3375+.3375,.344),Vector2(i*.3375,.344)]
-			kit.quad("ub_noren",v if side>0. else [v[1],v[0],v[3],v[2]],t if side>0. else [t[1],t[0],t[3],t[2]])
-	# 초롱과 전구
-	for e: float in [-1.22,1.22]:
-		var c: Vector3 = kit.p(e,y-.46,-.30)
-		stick("bw_dark",kit.p(e,y-.06,-.30),kit.p(e,y-.16,-.30),.012)
-		stick("wb_pine",kit.p(e*.80,y-.08,-.30),kit.p(e*1.03,y-.06,-.30),.03)
-		lantern_u(c)
-		town.lamp(c-kit.deep*.25,"ff8a5a",1.1,2.6)
-	for u: float in [-.38,.42]:
-		stick("bw_dark",kit.p(u,y+.06,.42),kit.p(u,y-.16,.42),.012)
-		kit.turn("br_globe",kit.p(u,y-.24,.42),[[.09,.0],[.07,.03],[.0,.05],[-.05,.0]],9)
-	town.lamp(kit.p(.0,y-.34,.34),"ffd08c",3.2,5.2)
-	pots_u(y)
-	# 손님과 주인
-	for k: Array in [[-.56,0],[.10,1],[.72,2]]: stool_u(k[0],-.74)
-	life.later.append(["ub_man_slurp",kit.p(-.56,.0,-.70),0.])
-	life.later.append(["ub_uncle_sake",kit.p(.10,.0,-.70),0.])
-	for i in 5: kit.box("wb_pine",-.80,.80,.0,.045,1.16+i*.13,1.27+i*.13)
-	life.later.append(["ub_cook_boil",kit.p(.16,.045,1.42),PI])
-	# 곁에 둔 것: 물통, 가스통, 빈 병 상자, 벗어 둔 윗도리와 가방
-	kit.turn("sl_grey",kit.p(-1.36,.0,1.02),[[1.02,.0],[1.02,.05],[.96,.06],[.92,.15],[.08,.155],[.0,.12]],12)
-	kit.turn("cf_iron",kit.p(-1.36,.0,1.02),[[1.10,.0],[1.10,.07],[1.02,.07]],8)
-	stick("pz_red",kit.p(-1.30,1.0,.98),kit.p(-.90,.62,.86),.022)
-	for k: Array in [[1.34,.96],[1.34,1.36]]: pail_u(kit.p(k[0],.0,k[1]))
-	for j in 2: kit.box("pk_mikan" if j else "gd_crate",1.16,1.60,j*.28,.02+j*.28+.24,.12,.50)
-	for i in 6: kit.turn("gk_paint1" if i%3 else "gk_paint3",kit.p(1.23+.11*(i%4),.50,.22+.16*(i/4)),[[.22,.0],[.22,.014],[.16,.016],[.11,.034],[.0,.034]],8)
-	town.loose("br_bag",kit.p(-.98,.0,-.86))
-	life.vents.append([kit.p(.44,.98,.58),12,1.5,.16,.55])
-
-func lantern_u(c: Vector3) -> void:
-	var r := [[.22,.07],[.18,.12],[.10,.155],[.0,.165],[-.10,.155],[-.18,.12],[-.22,.07]]
-	var n := 16
-	for j in r.size()-1:
-		for i in n:
-			var a := TAU*i/n
-			var b := TAU*(i+1)/n
-			var at := func(q: float,k: Array) -> Vector3: return c+(kit.right*-cos(q)-kit.deep*sin(q))*k[1]+Vector3.UP*k[0]
-			var t := func(q: int,k: Array) -> Vector2: return Vector2(fposmod(q*2./n,1.0001)*.6875 if q%8 or q==0 else (.6875 if q==i+1 else 0.),(.22-k[0])/.44*.625)
-			kit.quad("ub_lamp",[at.call(a,r[j]),at.call(b,r[j]),at.call(b,r[j+1]),at.call(a,r[j+1])],[t.call(i,r[j]),t.call(i+1,r[j]),t.call(i+1,r[j+1]),t.call(i,r[j+1])])
-	for k: float in [.22,-.25]: kit.turn("bw_dark",c+Vector3.UP*k,[[.03,.0],[.03,.075],[.0,.075],[.0,.0]],12)
-
-func stool_u(u: float,d: float) -> void:
-	kit.turn("pz_red",kit.p(u,.0,d),[[.50,.0],[.50,.15],[.48,.165],[.44,.16],[.44,.0]],14)
-	for i in 4:
-		var w: Vector3 = (kit.right*cos(PI*.25+PI*.5*i)+kit.deep*sin(PI*.25+PI*.5*i))
-		stick("ot_tin",kit.p(u,.45,d)+w*.10,kit.p(u,.0,d)+w*.17,.022)
-func pail_u(o: Vector3) -> void:
-	kit.turn("gk_paint3",o,[[.05,.0],[.05,.12],[.30,.15],[.30,.16],[.0,.12]],12)
-	kit.turn("kg_water0",o,[[.24,.0],[.24,.143]],12)
-func bowl_u(u: float,d: float,full: bool) -> void:
-	var o: Vector3 = kit.p(u,.80,d)
-	kit.turn("pz_ivory",o,[[.07,.10],[.03,.07],[.0,.045]],12)
-	if full: town.face("ub_soup",o+Vector3.UP*.058-kit.right*.09+kit.deep*.09,kit.right,-kit.deep,Vector2(.18,.18),Vector2.ZERO,null,Vector2i.ONE,true)
-func pots_u(y: float) -> void:
-	# 국수 솥과 국물 솥, 오뎅 냄비
-	for k: Array in [[.44,.58,.21,.26],[-.02,.66,.17,.20]]:
-		var o: Vector3 = kit.p(k[0],.745,k[1])
-		kit.turn("sl_grey",o,[[k[3],k[2]+.01],[k[3]-.02,k[2]],[.0,k[2]-.02]],16)
-		kit.turn("ub_soup" if false else "kg_water0",o,[[k[3]-.04,.0],[k[3]-.04,k[2]-.01]],16)
-	kit.box("sl_grey",-.84,-.26,.745,.86,.40,.78)
-	town.face("ub_oden",kit.p(-.83,.862,.77),kit.right,-kit.deep,Vector2(.56,.36),Vector2.ZERO,null,Vector2i.ONE,true)
-	# 상 위: 그릇, 젓가락 통, 양념
-	bowl_u(.72,-.10,true)
-	for k: Array in [[-.14,-.02],[.42,-.02]]:
-		kit.turn("bs_bamboo",kit.p(k[0],.80,k[1]),[[.11,.0],[.11,.035],[.0,.035]],9)
-		for i in 5: stick("wb_pine",kit.p(k[0]-.02+i*.01,.88,k[1]),kit.p(k[0]-.035+i*.018,1.0,k[1]+.01),.007)
-	for i in 3: kit.turn(["pz_red","gk_paint3","bw_dark"][i],kit.p(-.02+i*.07,.80,.04),[[.12,.0],[.12,.012],[.08,.022],[.0,.024]],8)
-	kit.turn("gk_paint1",kit.p(.26,.80,.02),[[.34,.0],[.34,.018],[.25,.022],[.20,.045],[.0,.045]],10)      # 큰 술병
-	for i in 5: kit.turn("pz_ivory",kit.p(.80,.745+i*.045,.34),[[.07,.095],[.0,.05]],12)
-	# 값 적은 종이. 들보에 나란히
-	for i in 4:
-		for e: float in [1.,-1.]:
-			var u := -.62+i*.36
-			if e>0.: board("ub_menu%d"%i,Rect2(u,y-.60,.15,.45),.09)
 
 # --- 붕어빵집의 뒤 ------------------------------------------------------------
 func sweet_u() -> void:

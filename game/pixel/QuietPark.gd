@@ -173,7 +173,8 @@ func hull_(rings: Array,tail: float,skins: Array,top: float,front: float,half: f
 	var z0: float = -rings[1][1]+.12
 	var z1: float = rings[1][2]*tail-.12 if tail>0. else -.44
 	for s: float in [-1.,1.]: flat_c("pk_tire",[Vector3(s*.50,.86,z0),Vector3(s*.50,.86,z1),Vector3(s*.50,.20,z1),Vector3(s*.50,.20,z0)])
-	flat_c("pk_tire",[Vector3(-.70,.26,z0),Vector3(.70,.26,z0),Vector3(.70,.26,z1),Vector3(-.70,.26,z1)])
+	var wide: float = rings[1][3]-.02
+	flat_c("pk_tire",[Vector3(-wide,.26,z0),Vector3(wide,.26,z0),Vector3(wide,.26,z1),Vector3(-wide,.26,z1)])
 func skin_(title: String,v: Array,uv: Array,n: Array) -> void:
 	if title not in town.bins:
 		town.bins[title] = SurfaceTool.new()
