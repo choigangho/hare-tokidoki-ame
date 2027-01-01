@@ -186,7 +186,7 @@ only("Goldfish", "h_gol", 26.6, 32.9, -.35, 5.95, True, expose=[[0, 1.3], [1, 1.
 only("Goldfish", "h_gol1", 26.74, 32.78, -.3, 3.65, True, expose=[[0, 1.3], [1, 1.3]])      # 지붕 위도 빼고
 # 나머지 가게. x 는 옮긴 뒤의 게임 좌표. 2층을 쓰거나 2층까지 봐야 예쁜 집만 높게, 아니면 간판까지만(사용자)
 for shop, name, x0, x1, y1, north in [("Pharmacy", "pha", 1.35, 6.35, 6.3, True), ("Oden", "ode", 4.35, 8.95, 6.8, False), ("Barber", "bar", 6.45, 11.35, 6.3, True), ("Press", "pre", 52.35, 56.6, 6.35, False),
-        ("Umbrella", "umb", -29.05, -20.2, 6.5, True), ("Bag", "bag", -11.5, -4.6, 3.6, False), ("Book", "boo", 11.5, 16.3, 6.5, True), ("Butcher", "but", 48.5, 53.75, 6.2, True), ("Camera", "cam", 27.1, 31.4, 5.3, False),
+        ("Umbrella", "umb", -28.85, -20.5, 6.5, True), ("Bag", "bag", -11.25, -4.7, 3.6, False), ("Book", "boo", 11.5, 16.3, 6.5, True), ("Butcher", "but", 48.5, 53.75, 6.2, True), ("Camera", "cam", 27.1, 31.4, 5.3, False),
         ("Clock", "clo", .35, 4.5, 6.7, False), ("Curio", "cur", 45.3, 52.25, 6.4, False), ("Dagashi", "dag", 8.8, 14.85, 3.85, False), ("Flower", "flo", -16.7, -11.5, 4.5, False), ("Record", "rec", 16.5, 22.4, 4.05, True),
         ("Sake", "sak", -4.35, .2, 4.65, False), ("Shoe", "sho", 20.45, 25.2, 6.4, False), ("Skewer", "ske", 14.9, 20.5, 6.7, False), ("Studio", "stu", 35.5, 41.4, 5.8, True), ("Tailor", "tlr", -23.55, -20.45, 4.7, False),
         ("Tea", "tea", 22., 26.85, 5.45, True), ("Toy", "toy", -4.2, 1.7, 7.05, True), ("Arcade", "arc", -9.85, -4.1, 6.35, True)]:
@@ -195,7 +195,7 @@ for shop, name, x0, x1, y1, north in [("Pharmacy", "pha", 1.35, 6.35, 6.3, True)
 def side(shop, name, z0, z1, y0, y1, eye, wall, near, **kw):
     gif(shop, name, 0, True, 0, round(2 * math.degrees(math.atan((y1 - y0) / 2 / (wall - eye))), 2), **kw); y, z = (y0 + y1) / 2, (z0 + z1) / 2
     FILMS[name] |= {"hop": 2, "take": [[k, [eye, y, z], [wall, y, z]] for k in (0, 8.)], "near": [[0, near], [1, near]]}; w = (z1 - z0) / (y1 - y0); h = min(1080, 1280 / w); SIZE[name] = (round(h * w / 2) * 2, round(h / 2) * 2)
-side("Uta", "h_uta", 18., 26., -.3, 6.8, -29.5, -17.6, 9.4, expose=[[0, 1.6], [1, 1.6]])
+side("Uta", "h_uta", 19., 26.4, -1.15, 6.75, -29.5, -17.6, 9.4, expose=[[0, 2.1], [1, 2.1]])
 if __name__ == "__main__":
     (Path(__file__).resolve().parents[2] / "game/pixel/edit_stills.json").write_text(json.dumps({"cuts": {k: cut(*v) for k, v in S.items()} | FILMS}, ensure_ascii=False))
     import sys; print(" ".join(f"{k}:0" for k, v in S.items() if any(k.startswith(a) for a in sys.argv[1:])))
