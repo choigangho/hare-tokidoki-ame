@@ -207,8 +207,9 @@ func front() -> void:
 	town.lamp(Vector3(2.2,2.15,-1.2),"ffc987",1.5,4.8)
 	bit("bw_hood",Vector3(2.2,2.20,-1.5),Vector3(.34,.14,.34))
 	for k: Array in [["plant0",3.6,-.75],["plant2",3.75,-1.4],["plant1",.75,-.7],["bw_bush0",4.6,-1.1],["bw_bush1",6.6,-1.05]]:
+		if town.quiet and k[1]>3.5: continue      # 유리 수조의 자리
 		town.loose(k[0],Vector3(k[1],.0,k[2]))
-	town.loose("bike_b",Vector3(3.95,0,-1.75),false).rotation.y = .2
+	town.loose("bike_b",Vector3(6.6 if town.quiet else 3.95,0,-1.75),false).rotation.y = .2
 	town.lamp(Vector3(5.4,1.5,-1.),"ffcf8c",.9,3.4)
 	town.lamp(Vector3(2.1,4.3,-.7),"ffbf74",.6,3.)
 
@@ -238,12 +239,14 @@ func flanks() -> void:
 	bit("bw_dark",Vector3(-3.17,2.42,-5.3),Vector3(4.1,.08,.12),PI*.5)
 
 func yard() -> void:
-	town.loose("bw_pine",Vector3(-3.5,-.05,1.35))
-	town.loose("bw_pine2",Vector3(4.6,-.05,2.75))
-	for k: Array in [[0,-1.9,2.7,1.],[1,-.5,2.75,.9],[0,.25,1.9,.7],[1,3.1,1.0,.75],[0,3.2,2.3,.9],[1,-4.6,-1.0,.9],[0,6.7,2.8,1.],[1,-4.7,-8.6,1.1]]:
+	if not town.quiet:      # 한적한 자리의 마당은 QuietWhite.gd 가 꾸민다
+		town.loose("bw_pine",Vector3(-3.5,-.05,1.35))
+		town.loose("bw_pine2",Vector3(4.6,-.05,2.75))
+	for k: Array in [] if town.quiet else [[0,-1.9,2.7,1.],[1,-.5,2.75,.9],[0,.25,1.9,.7],[1,3.1,1.0,.75],[0,3.2,2.3,.9],[1,-4.6,-1.0,.9],[0,6.7,2.8,1.],[1,-4.7,-8.6,1.1]]:
 		town.loose("bw_bush%d"%k[0],Vector3(k[1],-.03,k[2])).scale = Vector3.ONE*k[3]
-	town.loose("al_toro",Vector3(-2.2,0,1.3))
-	town.lamp(Vector3(-2.1,1.1,1.6),"ffb860",.7,2.6)
+	var toro := Vector3(-4.5,0,1.9) if town.quiet else Vector3(-2.2,0,1.3)
+	town.loose("al_toro",toro)
+	town.lamp(toro+Vector3(.1,1.1,.3),"ffb860",.7,2.6)
 	town.loose("ch_basin",Vector3(-4.6,0,-3.4))
 	for k: Array in [[1.75,-.35,.1,1.25],[.7,-1.0,.5,1.1],[-.2,-1.45,1.1,1.2],[-1.2,-1.75,.2,1.1],[-2.2,-1.9,.8,1.2],[-3.2,-2.2,.4,1.1],[-4.2,-2.9,1.2,1.2],[-4.4,-3.9,.3,1.1],[-4.35,-4.8,.9,1.1]]:
 		lay("ch_stone",Vector3(k[0],.025,k[1]),k[2],k[3])

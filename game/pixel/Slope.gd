@@ -206,6 +206,7 @@ func arch(u: float,y: float,wide: float,high: float,tone: String) -> void:
 # 비탈의 풀과 덤불: 축대를 덮은 풀, 집 뒤의 나무
 func green(lines: Array) -> void:
 	dice.seed = 77
+	var white: GDScript = load("res://pixel/QuietWhite.gd")
 	var piles := {"sl_dry":[],"sl_lush":[],"sl_scrub":[],"vg_bush":[],"vg_tree0":[],"vg_tree1":[]}
 	for ps: Array in lines:      # 난간이 선 축대 끝에서 철길까지 흘러내린다
 		for i in ps.size()-1:
@@ -246,7 +247,8 @@ func green(lines: Array) -> void:
 		many.instance_count = piles[title].size()
 		for i in many.instance_count:
 			var k: Array = piles[title][i]
-			many.set_instance_transform(i,Transform3D(Basis(Vector3.UP,dice.randf()*TAU).scaled(Vector3.ONE*k[1]),k[0]))
+			var big: float = .001 if town.quiet and white.covers(k[0].x,k[0].z) else k[1]      # 한적한 자리에서 새로 지은 길과 마당
+			many.set_instance_transform(i,Transform3D(Basis(Vector3.UP,dice.randf()*TAU).scaled(Vector3.ONE*big),k[0]))
 		var node := MultiMeshInstance3D.new()
 		node.name = "slope_"+title
 		node.multimesh = many

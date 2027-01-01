@@ -18,7 +18,7 @@ var glow_: OmniLight3D
 
 func furnish() -> void:
 	ways = FLOORS
-	blocks = STUFF
+	blocks = STUFF+[[-3.2,-.9,.1,1.4],[-.7,.2,.9,1.8],[-.35,.45,2.05,2.9],[-1.65,-.65,1.8,2.9],[-2.8,-1.9,2.1,2.9],[-4.9,-4.,-1.,-.1],[-4.8,-4.2,-4.9,-3.4],[3.6,5.05,-1.7,-1.1]] if town.quiet else STUFF
 	shell_()
 	entry()
 	parlour()
@@ -123,9 +123,13 @@ func parlour() -> void:
 		bit(k[0],Vector3(k[1],F,k[2]),Vector3(.52,.045,.52))
 		town.face(k[0],Vector3(k[1]-.26,F+.047,k[2]-.26),Vector3.RIGHT,Vector3.BACK,Vector2(.52,.52))
 	town.actor("whitegramps_watch",Vector3(-.45,F+.045,-5.10),PI+.55,0.)
-	town.actor("whitegran_shell",Vector3(-1.98,F+.045,-4.35),-PI*.5+.25,.3)
-	town.loose("bw_beans",Vector3(-2.02,F,-3.92))
-	town.loose("bw_bowl",Vector3(-2.38,F,-4.25))
+	town.actor("whitegran_poi" if town.quiet else "whitegran_shell",Vector3(-1.98,F+.045,-4.35),-PI*.5+.25,.3)
+	if town.quiet:      # 축제에 쓸 뜰채(포이)에 종이를 붙인다(QuietWhite.gd)
+		town.crate("of_plank","of_plank",Vector3(-2.36,F,-3.86),.34,PI*.5,true,Vector2(.5,.03))
+		for i in 6: lay("gf_poi%d"%(i%3),Vector3(-2.50+.13*(i%3),F+.035+.002*i,-4.0+.2*(i/3)),.3*sin(i*2.))
+	else:
+		town.loose("bw_beans",Vector3(-2.02,F,-3.92))
+		town.loose("bw_bowl",Vector3(-2.38,F,-4.25))
 	town.actor("cat_loaf",Vector3(-2.72,F,-6.95),.5,0.)
 	hanging()
 	# 창가의 화분과 달력

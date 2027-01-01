@@ -18,6 +18,7 @@ var dye: RefCounted        # 서쪽 끝의 염색집(QuietDye.gd)
 var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
 var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
 var vents: Array = []      # 김이 더 나는 자리(steam 의 줄과 같은 꼴)
+var white: RefCounted
 var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
 var node: Node3D
@@ -58,6 +59,8 @@ func build(quiet_in: RefCounted) -> void:
 	shop = load("res://pixel/QuietSchool.gd").new()
 	shop.build(self)      # 학교 앞 구멍가게
 	load("res://pixel/QuietPath.gd").new().build(self)      # 그 앞을 지나 교문까지 오르는 길
+	white = load("res://pixel/QuietWhite.gd").new()
+	white.build(self)      # 텃밭 길 끝의 흰 이층집과 그 앞길
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -151,6 +154,10 @@ func hut(o: Vector3,way: float,wide: float,deep_: float,high: float,k: int) -> v
 		if deep_>3.: town.face("sl_pair" if dice.randf()<.7 else "bw_bay",side.p(-deep_*.5-.6,high-.7-floor_*2.7,-.03),side.right,Vector3.DOWN,Vector2(1.2,1.),Vector2.ZERO,null,Vector2i.ONE,true)
 	if k%2==0: aerial(wide*.6,high+deep_*.2,deep_*.5,1.8)
 
+# 흰 이층집(homes/B2396.gd)과 큰 계단, 녹나무 쉼터의 둘레. 마을의 제집이 서 있어 멀리 겹친 집을 또 세우면 벽을 뚫고 나온다
+const OPEN := Rect2(-41.,-92.,37.,50.)
+func near_(x: float,z: float,w: float) -> bool: return OPEN.intersects(Rect2(x,z-6.,w,7.))
+
 func hillside() -> void:
 	# 바다 쪽: 지붕이 아래로 층층이 내려간다
 	for r in 6:
@@ -161,7 +168,7 @@ func hillside() -> void:
 		while x<-2.:
 			var w := dice.randf_range(5.,8.5)
 			var kept: Dictionary = town.bins
-			if r<2 and x<-38. or midway.blocks(x,z,w*.5+1.5) or midway.crowds(x,z,w): town.bins = {}      # 네거리와 계단 골목을 막던 집은 세우지 않는다(주사위는 그대로 굴려 다른 집이 옮겨 가지 않는다)
+			if r<2 and x<-38. or near_(x,z,w) or midway.blocks(x,z,w*.5+1.5) or midway.crowds(x,z,w): town.bins = {}      # 네거리와 계단 골목을 막던 집은 세우지 않는다(주사위는 그대로 굴려 다른 집이 옮겨 가지 않는다)
 			hut(Vector3(x,top-3.1,z+dice.randfn()*.8),PI*0.+dice.randfn()*.10,w,dice.randf_range(4.5,6.),2.6+dice.randf()*.9,dice.randi())
 			town.bins = kept
 			x += w+dice.randf_range(1.2,3.2)
@@ -171,7 +178,7 @@ func hillside() -> void:
 		while x<-14.:
 			var w := dice.randf_range(5.5,8.)
 			var kept: Dictionary = town.bins
-			if x<-33.5 and x+w>-63.5: town.bins = {}      # 학교로 오르는 길 위에 떠 있던 집은 세우지 않는다
+			if x<-33.5 and x+w>-63.5 or near_(x,-84.-r*8.5,w): town.bins = {}      # 학교로 오르는 길 위에 떠 있던 집은 세우지 않는다
 			hut(Vector3(x,20.5+r*4.3+dice.randfn()*.4,-84.-r*8.5+dice.randfn()),dice.randfn()*.12,w,5.5,3.0+(2.6 if dice.randf()<.4 else 0.),dice.randi())
 			town.bins = kept
 			x += w+dice.randf_range(1.6,4.5)
@@ -222,6 +229,7 @@ func tick(now: float) -> void:
 	tofu.tick(now)
 	dye.tick(now)
 	plot.tick(now)
+	white.tick(now)
 	for s: Array in souls:
 		var gone: float = (now-20.)*absf(s[3])
 		var x: float = s[1]+signf(s[3])*fposmod(gone,s[4])

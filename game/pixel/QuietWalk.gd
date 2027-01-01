@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-136.,-110.,102.,77.)
+const AREA := Rect2(-136.,-110.,126.,77.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -18,6 +18,7 @@ const Print := preload("res://pixel/QuietPrint.gd")
 const Dye := preload("res://pixel/QuietDye.gd")
 const Plot := preload("res://pixel/QuietPlot.gd")
 const School := preload("res://pixel/QuietPath.gd")
+const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
 var midway: GDScript = load("res://pixel/Midway1.gd")
@@ -63,6 +64,9 @@ func floor_(x: float,z: float) -> float:
 	if z<-73.6 and x>-72.5:      # 학교 앞길: 구멍가게, 돌담 뒤의 비탈, 교문의 돌계단
 		var s := School.step_g(x,z)
 		if not is_nan(s): return s
+	if x>-35.1:      # 텃밭 길 끝에서 큰길까지
+		var w := White.step_g(x,z)
+		if not is_nan(w): return w
 	if z<-77. and x<-55. and x>-114.: return NAN
 	if x>Plot.X0-1.8 and z<-68.8:      # 의원 동쪽의 텃밭과 앞길
 		var y := Plot.step_g(x,z)
