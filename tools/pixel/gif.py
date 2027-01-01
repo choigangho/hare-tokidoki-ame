@@ -13,6 +13,9 @@ PART["h_gol"] = [(b, 0) for b in ((30, 490, 124, 612), (124, 500, 222, 622), (22
 PART["h_tai1"] = []
 PART["h_gol1"] = [(b, 0) for b in ((8, 90, 126, 234), (122, 110, 248, 260), (250, 120, 372, 280), (1046, 100, 1152, 236), (1152, 110, 1274, 260))]
 PART["h_umb"] = [((98, 655, 470, 932), 0), ((60, 190, 604, 528), 0)]
+PART["h_bag"] = [((288, 718, 393, 854), 0)]
+PART["h_toy"] = [((358, 680, 812, 750), 0)]
+LONGER = dict(h_toy=74)      # 기차가 다 지나갈 만큼 더 길게
 CROP = dict(h_ram=(8, 0, 912, 1080), h_tai=(0, 0, 668, 1080), h_gol=(24, 0, 1060, 1080))      # 옆에 걸친 표지판과 이웃집은 잘라 낸다
 def best(c, w, n=255):
     """무게 둔 색들을 n 개로: 멀리 떨어진 색부터 골라 시작하고 무게 둔 평균으로 다듬는다"""
@@ -88,5 +91,5 @@ def calm(G, tiny=5):
     for f in A: f = np.where(m[..., None], f, still); o.append(f if not o else np.where((np.abs(f.astype(np.int16) - o[-1]).max(-1) > tiny)[..., None], f, o[-1]))
     return o
 if __name__ == "__main__":
-    d, out, cut = sys.argv[1:]; F = level([np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(f"{d}/{cut}_*.png"))[SKIP:]]); x, y, X, Y = CROP.get(cut, (0, 0, *F[0].shape[1::-1])); C = calm([f[y:Y, x:X] for f in loop(F, PART.get(cut, []))])
+    d, out, cut = sys.argv[1:]; F = level([np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(f"{d}/{cut}_*.png"))[SKIP:]]); x, y, X, Y = CROP.get(cut, (0, 0, *F[0].shape[1::-1])); C = calm([f[y:Y, x:X] for f in loop(F, PART.get(cut, []), LONGER.get(cut, LONG))])
     write_gif(C, out); print(Path(out).name, "%.1fMB" % (Path(out).stat().st_size / 1e6), len(C) / 15, "초", C[0].shape[1::-1])

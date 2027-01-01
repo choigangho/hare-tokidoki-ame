@@ -186,11 +186,12 @@ only("Goldfish", "h_gol", 26.6, 32.9, -.35, 5.95, True, expose=[[0, 1.3], [1, 1.
 only("Goldfish", "h_gol1", 26.74, 32.78, -.3, 3.65, True, expose=[[0, 1.3], [1, 1.3]])      # 지붕 위도 빼고
 # 나머지 가게. x 는 옮긴 뒤의 게임 좌표. 2층을 쓰거나 2층까지 봐야 예쁜 집만 높게, 아니면 간판까지만(사용자)
 for shop, name, x0, x1, y1, north in [("Pharmacy", "pha", 1.35, 6.35, 6.3, True), ("Oden", "ode", 4.35, 8.95, 6.8, False), ("Barber", "bar", 6.45, 11.35, 6.3, True), ("Press", "pre", 52.35, 56.6, 6.35, False),
-        ("Umbrella", "umb", -28.85, -20.5, 6.5, True), ("Bag", "bag", -11.25, -4.7, 3.6, False), ("Book", "boo", 11.5, 16.3, 6.5, True), ("Butcher", "but", 48.5, 53.75, 6.2, True), ("Camera", "cam", 27.1, 31.4, 5.3, False),
-        ("Clock", "clo", .35, 4.5, 6.7, False), ("Curio", "cur", 45.3, 52.25, 6.4, False), ("Dagashi", "dag", 8.8, 14.85, 3.85, False), ("Flower", "flo", -16.7, -11.5, 4.5, False), ("Record", "rec", 16.5, 22.4, 4.05, True),
-        ("Sake", "sak", -4.35, .2, 4.65, False), ("Shoe", "sho", 20.45, 25.2, 6.4, False), ("Skewer", "ske", 14.9, 20.5, 6.7, False), ("Studio", "stu", 35.5, 41.4, 5.8, True), ("Tailor", "tlr", -23.55, -20.45, 4.7, False),
+        ("Umbrella", "umb", -28.85, -20.5, 6.5, True), ("Bag", "bag", -11.4, -4.65, 6.5, False), ("Book", "boo", 11.5, 16.3, 6.5, True), ("Butcher", "but", 48.5, 53.75, 6.2, True), ("Camera", "cam", 27.1, 31.4, 5.3, False),
+        ("Clock", "clo", .35, 4.5, 6.7, False), ("Curio", "cur", 45.3, 52.25, 6.4, False), ("Dagashi", "dag", 8.8, 14.85, 4.75, False), ("Flower", "flo", -16.7, -11.5, 4.5, False), ("Record", "rec", 16.5, 22.4, 4.55, True),
+        ("Sake", "sak", -4.35, .2, 6.5, False), ("Shoe", "sho", 20.45, 25.2, 6.4, False), ("Skewer", "ske", 14.9, 20.5, 6.7, False), ("Studio", "stu", 35.5, 41.4, 5.8, True), ("Tailor", "tlr", -23.55, -20.45, 4.7, False),
         ("Tea", "tea", 22., 26.85, 5.45, True), ("Toy", "toy", -4.2, 1.7, 7.05, True), ("Arcade", "arc", -9.85, -4.1, 6.35, True)]:
     dx = DX.get(shop, 0.); e = S[name + "_a"][5].get("expose"); only(shop, "h_" + name, x0 - dx, x1 - dx, -.3, y1, north, None if y1 < 5 else 2.5, **({"expose": e} if e else {}))
+FILMS["h_toy"]["clock"] = 38.1      # 둥근 창에 장난감 기차가 처음부터 끝까지 한 번 지나가게(0~180장)
 # 음악다방은 뒷골목에서 서쪽을 보는 집이라 맞은편 집 속에서 동쪽으로 본다
 def side(shop, name, z0, z1, y0, y1, eye, wall, near, **kw):
     gif(shop, name, 0, True, 0, round(2 * math.degrees(math.atan((y1 - y0) / 2 / (wall - eye))), 2), **kw); y, z = (y0 + y1) / 2, (z0 + z1) / 2
