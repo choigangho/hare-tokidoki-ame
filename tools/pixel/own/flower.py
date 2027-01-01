@@ -168,9 +168,9 @@ def water(t):
 
 GEAR = dict(paper="d8c8a4", bloom="b8483c", bloom2="e8dcc8", bloom3="d89a4a", leaf="4e6a42", steel="b8bcbc", can="6c8088", drop="c8d8dc")
 CAST = {
-    "florist": dict(colors=C("dfa988", "4a3026", "d4c8b0", "3e4a42", "3a2e28", over="3e5a44", trim="c8b890", **GEAR), top="shirt", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", tall=.97, seed=91),
+    "florist": dict(colors=C("dfa988", "4a3026", "6c849c", "3e4a42", "3a2e28", over="3e5a44", trim="c8b890", **GEAR), top="shirt", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", tall=.97, seed=91),
     "strayer": dict(colors=C("cf9b7a", "8e8a86", "d8d0c0", "4a4a52", "2e2622", over="6e6450", hat="5a5446", **GEAR), top="shirt", low="pants", over="jacket", hair="side", hat="cap", old=1, tall=.95, seed=92),
-    "helper": dict(colors=C("e4b090", "2a2022", "b86a4a", "3c4660", "5a6a5a", over="4a6650", trim="c8b890", **GEAR), top="tee", low="pants", over="apron", hair="bob", fem=True, sleeve="roll", tall=.92, fat=.94, seed=93),
+    "helper": dict(colors=C("e4b090", "2a2022", "5c7690", "3c4660", "5a6a5a", over="4a6650", trim="c8b890", **GEAR), top="tee", low="pants", over="apron", hair="bob", fem=True, sleeve="roll", tall=.92, fat=.94, seed=93),
 }
 CLIPS = {"florist_arrange": ("florist", arrange, 64, 8, 16), "strayer_savour": ("strayer", savour, 48, 7, 16), "helper_water": ("helper", water, 48, 8, 16)}
 
