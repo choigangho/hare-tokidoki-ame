@@ -164,6 +164,14 @@ def film(shop, name, keys, north=False, **kw):
         "near": [[k, round(max(.05, edge(e[2])), 3)] for k, e, _ in take], "clock": 40., "focus": 6., "depth": 20., "blur": .004, "crowd": {"seed": 5, "n": 90, "want": [0, 4, 10], "long": long}, "clear": [-3.6, 4.3, 3.4]} | kw
 film("Ramen", "f_ram", [[0, [-26.75, 3.0, -8.2], [-26.75, 3.2, 4.2], 35.5], [1.6, [-26.75, 3.0, -8.0], [-26.75, 3.2, 4.2], 35.5], [4.4, [-26.86, 1.75, .6], [-26.85, 2.0, 5.2], 52], [6.2, [-26.85, 1.6, 4.5], [-26.7, 1.5, 8.6], 60],
 [7.9, [-26.72, 1.62, 5.15], [-26.0, 1.42, 8.0], 60], [10.3, [-26.0, 1.52, 4.64], [-24.98, 1.35, 5.75], 55], [12., [-25.95, 1.5, 4.62], [-24.95, 1.34, 5.75], 52]])
+def gif(shop, name, x, north, y, fov, long=8., **kw):
+    """제자리에서 도는 짧은 GIF: 카메라를 고정하고 가게 앞만 가까이. 지나가는 사람은 빼서 처음과 끝이 이어지게"""
+    x += DX.get(shop, 0.); e, w, n = ([x, 2.0, 8.9], -3.4, 7.6) if north else ([x, 2.0, -8.2], 4.2, 7.3)
+    FILMS[name] = {"like": "one", "slice": [[0, 12.], [1, 12.]], "norain": True, "cast": [], "empty": True, "glide": True, "fov": fov, "zoom": [[0, fov], [1, fov]], "take": [[0, e, [x, y, w]], [long, e, [x, y, w]]], "near": [[0, n], [1, n]], "clock": 40., "focus": 12.3, "depth": 20., "blur": .004, "settle": 3} | kw
+gif("Ramen", "g_ram", -26.95, False, 1.95, 20)
+gif("Taiyaki", "g_tai", -18.45, True, 1.72, 16.6)
+gif("Goldfish", "g_gol", 29.75, True, 1.72, 17.5, expose=[[0, 1.3], [1, 1.3]])
+FILMS["g_gol2"] = cut(*S["gol_d"]) | {"take": [[k, *cut(*S["gol_d"])["take"][0][1:]] for k in (0, 8.)]}      # 큰 어항. 정면 뒤에 붙인다
 if __name__ == "__main__":
     (Path(__file__).resolve().parents[2] / "game/pixel/edit_stills.json").write_text(json.dumps({"cuts": {k: cut(*v) for k, v in S.items()} | FILMS}, ensure_ascii=False))
     import sys; print(" ".join(f"{k}:0" for k, v in S.items() if any(k.startswith(a) for a in sys.argv[1:])))
