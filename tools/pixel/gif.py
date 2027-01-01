@@ -6,10 +6,11 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
 FADE = 8; SKIP = 7; LONG = 60      # SKIP: 밝기가 자리 잡기 전의 첫 장들은 버린다(남은 차이는 고르게 맞춘다). LONG: 한 바퀴 60장(4초)
-# 네모(x, y, x, y)와 그 사람의 되풀이 장 수. None 은 재서 찾고, 0 은 등과 풍경처럼 흔들리는 것이라 갔다가 그대로 되돌아온다
+# 네모(x, y, x, y)와 그 사람의 되풀이 장 수. None 은 재서 찾고(안 적은 것도 스스로 찾아 재 본다), 0 은 등과 풍경처럼 흔들리는 것이라 갔다가 그대로 되돌아온다
 PART = dict(h_tai=[((254, 738, 356, 880), None)],
     h_ram=[((352, 836, 452, 960), None), ((450, 836, 500, 930), None), ((240, 372, 298, 420), None), ((398, 372, 538, 420), None), ((238, 714, 326, 806), 0), ((596, 712, 628, 772), 0)])
 PART["h_gol"] = [(b, 0) for b in ((30, 490, 124, 612), (124, 500, 222, 622), (222, 510, 332, 640), (864, 480, 952, 605), (952, 500, 1042, 625))]
+PART["h_tai1"] = []
 CROP = dict(h_ram=(8, 0, 912, 1080), h_tai=(0, 0, 668, 1080), h_gol=(24, 0, 1060, 1080))      # 옆에 걸친 표지판과 이웃집은 잘라 낸다
 def best(c, w, n=255):
     """무게 둔 색들을 n 개로: 멀리 떨어진 색부터 골라 시작하고 무게 둔 평균으로 다듬는다"""
@@ -48,15 +49,31 @@ def write_gif(C, to, amp=5., cs=(7, 7, 6)):
 def level(l):
     m = [f.mean() for f in l]; to = np.median(m); return [np.uint8((f * (to / k)).clip(0, 255) + .5) if abs(to / k - 1) > .001 else f for f, k in zip(l, m)]
 gap = lambda a, b: np.abs(a.astype(np.int16) - b).mean()
+def blobs(F, a, n, big=34):
+    """이음새에서 서로 많이 다른 자리들을 네모로. 사람이면 제 되풀이가 있고, 김이면 없다"""
+    d = np.max([np.abs(F[a + k].astype(np.int16) - F[a + n + k]).max(-1) for k in range(0, FADE, 2)], 0); h, w = (v // 4 for v in d.shape); d = d[:h * 4, :w * 4].reshape(h, 4, w, 4).mean((1, 3)) > big
+    d = np.asarray(Image.fromarray(np.uint8(d) * 255).filter(ImageFilter.MaxFilter(5))) > 0; seen = np.zeros_like(d); o = []
+    for y, x in zip(*np.where(d)):
+        if seen[y, x]: continue
+        st = [(y, x)]; seen[y, x] = 1; P = []
+        while st:
+            v, u = st.pop(); P.append((v, u))
+            for q, r in ((v + 1, u), (v - 1, u), (v, u + 1), (v, u - 1)):
+                if 0 <= q < h and 0 <= r < w and d[q, r] and not seen[q, r]: seen[q, r] = 1; st.append((q, r))
+        v, u = np.array(P).T
+        if len(P) > 40: o.append((max(0, int(u.min()) * 4 - 14), max(0, int(v.min()) * 4 - 14), min(w * 4, int(u.max()) * 4 + 18), min(h * 4, int(v.max()) * 4 + 18)))
+    return o
 def loop(F, parts, n=LONG):
     S = [np.asarray(Image.fromarray(f).resize((240, 240), 3)) for f in F]; a = min(range(len(F) - FADE - n + 1), key=lambda a: sum(gap(S[a + k], S[a + n + k]) for k in range(0, FADE, 2)))
     print("처음 %d장, 이음새 차이 %.2f, 이웃한 장 차이 %.2f" % (a, gap(S[a], S[a + n]), np.mean([gap(x, y) for x, y in zip(S, S[1:])])))
     G = [F[a + k].copy() if k >= FADE else np.uint8(F[a + n + k] * (1 - (u := (k + 1) / (FADE + 1))) + F[a + k] * u + .5) for k in range(n)]
+    parts = [(b, None) for b in blobs(F, a, n) if not any(b[0] < q[2] and q[0] < b[2] and b[1] < q[3] and q[1] < b[3] for q, _ in parts)] + list(parts)
     for (x, y, X, Y), long in parts:
         m = np.zeros(F[0].shape[:2], np.uint8); m[y + 3:Y - 3, x + 3:X - 3] = 255; m = np.asarray(Image.fromarray(m).filter(ImageFilter.BoxBlur(3)))[y:Y, x:X, None] / 255.; R = [f[y:Y, x:X] for f in F]
         v = [gap(p, q) for p, q in zip(R, R[1:])]; step = np.mean(v)
         if long is None:
-            e = {k: np.mean([gap(R[i], R[i + k]) for i in range(0, len(R) - k)]) for k in range(20, 66)}; long = min(e, key=e.get); ok = e[long] < step * 1.9; print((x, y, X, Y), "되풀이 %d장 차이 %.2f 이웃 %.2f" % (long, e[long], step), "" if ok else "-> 되돌아오기"); long = long if ok else 0
+            e = {k: np.mean([gap(R[i], R[i + k]) for i in range(0, len(R) - k)]) for k in range(20, 66)}; long = min(e, key=e.get); ok = e[long] < step * 1.9; print((x, y, X, Y), "되풀이 %d장 차이 %.2f 이웃 %.2f" % (long, e[long], step), "" if ok else "-> 녹인 채로 둠")
+            if not ok or long == n: continue      # 한 바퀴와 같으면 녹여도 몸이 겹치지 않고 김도 안 튄다
         if not long: h = n // 2; b = min(range(1, len(v) - h), key=lambda k: max(v[k - 1], v[k], v[k + h - 1], v[k + h])); W = [b + h - abs(k - h) for k in range(n)]
         else: b = min(range(len(F) - long), key=lambda k: gap(R[k], R[k + long])); c = max(1, round(n / long)); W = [b + int(k * long * c / n) % long for k in range(n)]
         for k in range(n): G[k][y:Y, x:X] = np.uint8(G[k][y:Y, x:X] * (1 - m) + R[W[k]] * m + .5)
