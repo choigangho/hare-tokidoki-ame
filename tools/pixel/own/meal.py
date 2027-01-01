@@ -1,5 +1,4 @@
-"""라멘집에서 먹는 내 손과 상 위의 것(Meal.gd, Hands.gd, Bowl.gd). 코앞에서 보는 그림이라 1 m 에 512점으로 찍는다.
-손은 figure.cpp 로 빚은 덩이다. 그림 위쪽(+y)이 팔에서 손끝으로 뻗는 쪽, 보는 이 쪽이 +z 다. 네 장이 한 벌이고, 쥘수록 뒤 장이다."""
+"""라멘집 상 위의 것(Meal.gd, Bowl.gd)과 점원·주방장의 손일. 코앞에서 보는 그림이라 1 m 에 512점으로 찍는다. 내 손은 hand3d.py."""
 import ctypes, functools, math
 
 import numpy as np
@@ -10,106 +9,7 @@ from figure import Clay, lib, unit
 from people import V, C, S_, keys
 
 PPM = 512
-WIDE, LONG, WRIST = .36, .70, .40      # 그림 한 장의 너비와 높이(m), 손목의 높이
-SKIN = {"skin": "c98d69", "nail": "e0b498", "stick": "b98a52", "coin": "b9b4a6", "gold": "c8a24a"}
 X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
-
-
-def arm(c, wr, lean=V(0, 0, 0)):
-    """아래팔과 손목. lean 은 팔꿈치가 비켜난 만큼"""
-    e = V(.020, -.05, -.03) + lean; m = V(.012, WRIST - .24, -.004) + lean * .55
-    c.part(); c.rod(e, m, .054, .046, "skin"); c.rod(e + V(-.030, .05, .03), m + V(-.014, .09, .008), .034, .018, "skin", .06); c.rod(e + V(.018, .07, .028), m + V(.008, .08, .006), .030, .020, "skin", .03)
-    c.rod(m, wr, .044, .0265, "skin", .02, flat=(Z, .86)); c.rod(wr + V(.019, -.024, .012), wr + V(.019, -.019, .012), .009, .009, "skin", .012)
-    for a, b in ((V(-.010, -.16, .029), V(-.004, -.036, .020)), (V(.010, -.19, .034), V(.007, -.056, .022))): c.rod(wr + a + lean * .5, wr + b, .0030, .0026, "skin", .018)
-
-
-def finger(c, q, L, r, out, bends, twist=0.):
-    """마디 셋. bends 는 마디마다 접힌 각(누적이 아니라 그 마디의 각), twist 는 접히는 면이 옆으로 도는 만큼. 손끝의 자리를 돌려준다"""
-    a = 0.; o = out
-    for m, part in enumerate((.46, .30, .26)):
-        a += bends[m]; down = V(math.sin(twist), 0, -math.cos(twist)); f = V(math.sin(o), math.cos(o), 0); u = unit(f * math.cos(a) + down * math.sin(a)); e = q + u * L * part; up = unit(-down * math.cos(a) + f * math.sin(a))
-        c.rod(q, e, r * (1 - .07 * m), r * (.93 - .08 * m), "skin", .006)
-        if m < 2: c.rod(e + up * .0012, e + up * .0016, r * .80, r * .80, "skin", .008)
-        else: c.part(); c.rod(e - u * .0065 + up * r * .42, e + u * .0035 + up * r * .34, r * .60, r * .56, "nail", flat=(up, .7)); c.part()
-        q = e
-    return q
-
-
-ROOTS = [V(-.0265, .076, .006), V(-.0085, .081, .009), V(.0095, .077, .008), V(.0265, .068, .003)]
-LENS, FAT = (.092, .104, .097, .074), (.0112, .0116, .0112, .0098)
-
-
-def back(c, wr, arch=0.):
-    """손등. arch 는 새끼 쪽이 말려 내려간 만큼"""
-    roots = [wr + q + V(0, -.004 * k * arch, -.010 * k * arch) for k, q in enumerate(ROOTS)]
-    for q in roots: d = q - wr; c.rod(wr + V(d[0] * .55, .006, 0), q, .0180, .0152, "skin", .018, flat=(Z, .85))
-    c.rod(wr + V(.0, .03, -.006), wr + V(.0, .058, -.006), .030, .034, "skin", .02, flat=(Z, .55))
-    for q in roots: c.rod(q + V(0, -.002, .004), q + V(0, .002, .004), .0105, .0105, "skin", .012)
-    for q in roots: d = q - wr; c.rod(wr + V(d[0] * .4, .020, .0155), q + V(0, -.014, .012), .0028, .0032, "skin", .010)
-    return roots
-
-
-def thumb(c, wr, pts, nail=Z):
-    """엄지. pts 는 첫 마디 끝, 둘째 마디 끝, 손끝"""
-    b, e, g = (wr + p for p in pts); c.part(); c.rod(wr + V(-.006, .012, -.004), b, .0185, .0130, "skin"); c.rod(b, e, .0125, .0110, "skin", .008); c.rod(e, g, .0110, .0088, "skin", .006); c.rod(wr + V(-.014, .03, -.006), wr + ROOTS[0] + V(0, -.022, -.008), .010, .012, "skin", .03)
-    u = unit(g - e); n = unit(nail - u * np.dot(nail, u)); c.part(); c.rod(g - u * .006 + n * .0055, g + u * .002 + n * .0050, .0064, .0058, "nail", flat=(n, .7)); return g
-
-
-# 젓가락 끝의 자리(그림 기준). Hands.gd 의 TIP 과 같아야 한다
-TIP = V(-.030, WRIST + .262, -.075)
-
-
-def sticks(c, t):
-    """t 0 벌림 → 1 집음. 아래 젓가락은 그대로 있고 위의 것만 검지와 가운뎃손가락이 민다"""
-    wr = V(0, WRIST, 0); arm(c, wr, V(.05, 0, -.02)); r = back(c, wr, .6); g = 1 - t
-    lo0, lo1 = wr + V(-.012, -.012, .036), TIP + V(.0035, 0, 0); up0, up1 = wr + V(-.022, -.022, .050), TIP + V(-.0035 - .030 * g, .002, .004)
-    for a, b in ((lo0, lo1), (up0, up1)): c.part(); c.rod(a, b, .0042, .0026, "stick")
-    finger(c, r[0], LENS[0], FAT[0], -.05 - .10 * g, (.50 - .22 * g, .52 - .1 * g, .34)); finger(c, r[1], LENS[1], FAT[1], -.10 - .05 * g, (.62 - .12 * g, .74, .50)); finger(c, r[2], LENS[2], FAT[2], -.14, (.92, 1.15, .70)); finger(c, r[3], LENS[3], FAT[3], -.10, (1.02, 1.22, .75))
-    thumb(c, wr, (V(-.040, .040, .010), V(-.040, .078, .016), V(-.030, .104, .012)), V(-.3, 0, 1))
-
-
-def grip(c, t):
-    """그릇의 옆을 감싸 쥔 손을 위에서 본 것. 엄지는 테두리 위에 얹고 나머지는 그릇 밖으로 돌아 밑으로 든다. 그릇은 그림의 왼쪽(-x)에 있다"""
-    wr = V(0, WRIST, 0); arm(c, wr, V(.03, 0, -.03)); r = back(c, wr, -.2)
-    for i in range(4): finger(c, r[i], LENS[i], FAT[i], (-.16, -.05, .03, .12)[i] * (1.5 - t) - .10 * t, (.16 + .40 * t + .05 * i, .20 + .34 * t, .16 + .22 * t), .30 * t)
-    thumb(c, wr, (V(-.040 - .006 * t, .034, .006), V(-.066 - .004 * t, .060, .010 - .002 * t), V(-.082, .082 - .004 * t, .008 - .006 * t)), Z)
-
-
-def point(c, t):
-    """주문할 것을 가리키는 손가락. 가운뎃손가락부터는 말아 쥔다"""
-    wr = V(0, WRIST, 0); arm(c, wr, V(.05, 0, -.02)); r = back(c, wr, .5); k = .35 + .65 * t
-    finger(c, r[0], LENS[0], FAT[0], -.05, (.16 - .10 * t, .22 - .14 * t, .12 - .04 * t))
-    for i in (1, 2, 3): finger(c, r[i], LENS[i], FAT[i], (-.02, .0, .03)[i - 1], (1.05 * k, 1.35 * k, .8 * k))
-    thumb(c, wr, (V(-.036, .038, -.004), V(-.036 + .010 * k, .072, -.006), V(-.022 + .020 * k, .094, -.012)), V(-.4, 0, 1))
-
-
-def coin(c, t):
-    """엄지와 검지로 집은 동전을 내려놓는 손. 앞의 두 장은 집고 있고, 뒤의 두 장은 놓았다"""
-    wr = V(0, WRIST, 0); arm(c, wr, V(.05, 0, -.02)); r = back(c, wr, .4); o = max(0., (t - .34) / .66)
-    tip = finger(c, r[0], LENS[0], FAT[0], -.16 - .10 * o, (.46 - .12 * o, .52 - .16 * o, .36 - .1 * o)); finger(c, r[1], LENS[1], FAT[1], -.10, (.66, .74, .46))
-    for i in (2, 3): finger(c, r[i], LENS[i], FAT[i], (-.06, .0)[i - 2], (.84, .92, .6))
-    thumb(c, wr, (V(-.040, .036, -.004), V(-.056 - .008 * o, .070, -.016), V(-.054 - .016 * o, .100, -.034)), V(-.5, 0, 1))
-    if t < .5: c.part(); q = tip + V(-.009, .008, -.006); c.rod(q - V(0, 0, .0009), q + V(0, 0, .0009), .0128, .0128, "coin", flat=(Z, .12))
-
-
-def strip(name, pose, flip=False):
-    """네 장을 찍어 한 줄로. .norm 은 면의 방향"""
-    kept = people.W, people.H, people.FOOT, people.PPM; W, H = round(WIDE * PPM), round(LONG * PPM); people.W, people.H, people.FOOT, people.PPM = W, H, 0, PPM; A = np.zeros((H, W * 4, 4), np.uint8); B = np.zeros((H, W * 4, 3), np.uint8); dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
-    try:
-        for i in range(4):
-            c = Clay(); pose(c, i / 3); f = people.Figure(0.); P = np.array(c.p, float); Q = np.array(c.prof or [(0,) * 4], float); z = np.zeros((H, W)); n = np.zeros((H, W, 3)); mm = np.zeros((H, W), np.int32); sh = np.zeros((H, W)); sun = people.SUN.copy()
-            lib().shoot(dp(P), len(P), dp(Q), ctypes.c_double(0.), W, H, 0, ctypes.c_double(PPM), dp(sun), dp(z), dp(n), mm.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), dp(sh)); f.z, f.n, f.f = z, n, sh * .8 + .06; x_, y_ = np.meshgrid(np.arange(W) / PPM, np.arange(H) / PPM)
-            f.f += .07 * (people.noise(x_ * 60 + 3, y_ * 26 + 5) - .5) + .05 * (people.noise(x_ * 260, y_ * 200) - .5); f.soft = (z > -8, .72); mm = np.where(mm >= 0, np.array([int(q[3]) for q in c.p])[np.maximum(mm, 0)], -1)
-            for q, m in enumerate(c.mats): f.m[mm == q] = f.mat(m)
-            a, b = f.finish(SKIN, .45)
-            if flip: a = a[:, ::-1]; b = b[:, ::-1].copy(); b[..., 0] = 255 - b[..., 0]
-            A[:, i * W:i * W + W], B[:, i * W:i * W + W] = a, b
-    finally: people.W, people.H, people.FOOT, people.PPM = kept
-    Image.fromarray(A).save(ART / f"{name}.png"); Image.fromarray(B).save(ART / f"{name}.norm.png"); SIZES[name] = PPM
-
-
-def hands(): strip("me_stick", sticks); strip("me_grip", grip); strip("me_hold", grip, True); strip("me_point", point); strip("me_coin", coin)
-
 
 
 # ---- 그릇과 먹을 것. 한 점이 1/512 m 다. 색은 몇 단으로만 나눈다
@@ -286,4 +186,4 @@ CLIPS = {"me_mate_side": ("mate", side, 12, 12, 16), "me_mate_lay": ("mate", lay
 figure.FINE |= set(CLIPS)
 
 
-def draw(): hands(); food()
+def draw(): food()

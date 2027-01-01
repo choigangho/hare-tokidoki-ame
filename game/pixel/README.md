@@ -212,7 +212,7 @@
 
 - 바 자리의 빈 걸상 하나(안쪽에서 셋째)에 앉는다. 화면 글자는 없다: 바라본 것이 밝아지거나 손이 마중 나가면 누를 수 있다. 왼쪽 단추(E)로 앉기·차림표 짚기·그릇 받기·집어 먹기(누르고 있기)·고추기름·물·동전, 오른쪽 단추(Q)를 누르고 있으면 국물을 마시고, S·A·D 로 일어선다.
 - 차례는 `Meal.gd` 의 상태(`enum`) 하나다. 만드는 때는 `LAY … PUSH_` 의 초로 고친다. 점원과 주방장은 그동안 `Folk` 의 `staged` 로 빌려 오고, 주문표는 가게의 `orders()` 를 그대로 탄다(`take_order`).
-- `Hands.gd`: 어느 가게든 `reach("me_grip", 닿을 자리, 쥔 정도)` 를 장마다 부르면 손끝이 거기 닿는다. 부르지 않으면 내려간다. 손은 다섯 벌(젓가락, 그릇 오른쪽·왼쪽, 가리키기, 동전)이고 그림은 `tools/pixel/own/meal.py`. 새 손은 `strip()` 한 줄과 `TIPS` 한 줄이다.
+- `Hands.gd`: 어느 가게든 장마다 `reach("point", 닿을 자리, 쥔 정도)`(젓가락 stick, 검지 point, 동전 coin)나 `hold("bowl_r", 쥔 물건의 자리와 기울기, 쥔 정도)`(그릇 bowl_r·bowl_l, 병과 잔 cup_l)를 부른다. 부르지 않으면 물러나고, 왼손과 오른손은 하나씩이라 나중에 부른 일을 한다. 모양은 `tools/pixel/own/hand3d.py` 가 자세마다 그물로 떠 `art/hands3d.bin` 에 담는다. 물건 치수에 맞춰 손가락 점을 놓고 `python3 tools/pixel/own/hand3d.py 그림.png` 로 먼저 본다. 새 자세는 `POSES` 에 양쪽 한 줄씩이다.
 - `Till.gd`: 계산 창 없이 돈 접시에 한 닢씩 놓는다. 다른 가게 계산대에서도 `ask(값)` → `lay()` → `sweep()` 으로 쓴다.
 - `Bowl.gd`: 면 아홉 묶음(묶음마다 가닥 아홉), 고명, 국물 높이 `soup`, 식은 정도 `heat`, 분 정도 `soft`, 고추기름 `red`. 집은 면은 마디 스무 개의 줄 여덟 가닥으로 풀어 셈하고 `food.gdshader` 가 둥글게 세운다. 국물은 `soup.gdshader` 가 늘 눕히고 그릇 안벽까지만 그려, 그릇을 기울이면 저절로 쏠린다.
 - 소리는 `python3 tools/pixel/sound_meal.py`.

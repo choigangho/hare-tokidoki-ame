@@ -95,14 +95,18 @@ func furnish() -> void:
 	hands = load("res://pixel/Hands.gd").new()
 	shop.add_child(hands)
 	hands.make(town,8)
+	hands.floor_ = 1.07
 	board = Node3D.new()
 	board.position = BOARD
 	board.transform.basis = Basis(Vector3.UP,PI*.5)*Basis(Vector3.RIGHT,-.20)
 	shop.add_child(board)
 	shop.plate(board,"me_menu",Vector2(.344,.225),.008)
+	var kept: Node3D = town.stage      # piece() 는 지금 무대에 붙인다. 가게 안의 것이 되게 가게를 무대로 둔다
+	town.stage = shop
 	oil = shop.piece(CHILI,func() -> void:
 		shop.lathe("mt_chili",Vector3.ZERO,[[0.,.026],[.055,.026],[.062,.018],[.075,.018],[.076,0.]],shop.BAR))
 	cup = shop.piece(WATER,func() -> void: shop.ware("water",Vector3.ZERO))
+	town.stage = kept
 	tray = load("res://pixel/Till.gd").new()
 	tray.position = TRAY
 	shop.add_child(tray)
@@ -316,7 +320,7 @@ func pick(_delta: float) -> void:
 	glow(board,.5 if on else .0)
 	if on:
 		var f := e+d*t+n*(.006 if press else .028)
-		hands.reach("me_point",f,1. if press else .7,22.)
+		hands.reach("point",f,1. if press else .7,22.)
 		if tap:
 			ordered = aim
 			ring(BOARD,"tick",6.)
@@ -456,18 +460,23 @@ func wait(_delta: float) -> void:
 		return
 	var seen := near_(bowl.position+Vector3(0,.05,0),.16)
 	if seen:
-		hands.reach("me_grip",bowl.position+Vector3(.09,.075,-.10),0.,9.)
-		hands.reach("me_hold",bowl.position+Vector3(.09,.075,.10),0.,9.)
+		near_bowl()
 	if seen and tap:
 		from = bowl.position
 		go(TAKE)
 
 # 두 손이 그릇의 양옆 테두리를 잡는다. 오른손은 −z, 왼손은 +z
 func carry(shut: float,quick := 40.) -> void:
-	var b: Transform3D = bowl.transform
-	var yaw := Basis(Vector3.UP,-bowl.rotation.y)
-	hands.reach("me_grip",b*(yaw*Vector3(.014,.074,-.101)),shut,quick,.05)
-	hands.reach("me_hold",b*(yaw*Vector3(.014,.074,.101)),shut,quick,.05)
+	hands.hold("bowl_r",held_bowl(),shut,quick,.05)
+	hands.hold("bowl_l",held_bowl(),shut,quick,.05)
+
+# 그릇은 제 축으로 돌려 놓았을 수 있다. 손은 그릇의 기울기만 따른다
+func held_bowl() -> Transform3D: return Transform3D(Basis(Vector3.BACK,-tilt),bowl.position)
+
+# 누르면 들게 된다는 뜻으로 두 손이 그릇 곁에 마중 나가 있다
+func near_bowl() -> void:
+	hands.hold("bowl_r",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.05,.004,-.03)),0.,9.)
+	hands.hold("bowl_l",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.05,.004,.03)),0.,9.)
 
 func take(_delta: float) -> void:
 	board.visible = false
@@ -487,14 +496,14 @@ func take(_delta: float) -> void:
 func stick(_delta: float) -> void:
 	var t := since
 	if t<.15: carry(0.)
-	elif t<.30: hands.reach("me_stick",HERE+Vector3(.06,.27,-.10),.9,14.)      # 그릇 위로 넘겨 뻗는다
-	elif t<.62: hands.reach("me_stick",CUP+Vector3(.02,.19,0),.9,11.)
-	elif t<1.15: hands.reach("me_stick",HERE+Vector3(.10,.20,-.02),1.,9.)
-	else: hands.reach("me_stick",HERE+Vector3(.08,.15,-.03),maxf(0.,1.-(t-1.15)*9.),14.)
+	elif t<.30: hands.reach("stick",HERE+Vector3(.06,.27,-.10),.9,14.)      # 그릇 위로 넘겨 뻗는다
+	elif t<.62: hands.reach("stick",CUP+Vector3(.02,.19,0),.9,11.)
+	elif t<1.15: hands.reach("stick",HERE+Vector3(.10,.20,-.02),1.,9.)
+	else: hands.reach("stick",HERE+Vector3(.08,.15,-.03),maxf(0.,1.-(t-1.15)*9.),14.)
 	if t>.52 and not did.has("pull"): did["pull"] = true; ring(CUP,"tick",4.)
 	if t>1.15 and not did.has("sticks"): did["sticks"] = true; mine_("snap",-2.)
 	if t>1.5:
-		tip = hands.where("me_stick")
+		tip = hands.where("stick")
 		go(EAT)
 
 # ---- 먹기
@@ -508,8 +517,7 @@ func eat(delta: float) -> void:
 	var over := Vector2(g.x,g.z).length()<.135 and g.x>-.5
 	if bite=="":
 		if near_(PASS+Vector3(0,.03,0),.20) and ray().y>-.55:      # 턱을 보면 그릇을 올려 놓는다
-			hands.reach("me_grip",bowl.position+Vector3(.09,.10,-.16),0.,8.)
-			hands.reach("me_hold",bowl.position+Vector3(.09,.10,.16),0.,8.)
+			near_bowl()
 			if tap:
 				from = bowl.position
 				go(GIVE)
@@ -517,12 +525,12 @@ func eat(delta: float) -> void:
 		if over:
 			var q := Vector2(g.x,g.z).limit_length(.078)
 			tip = tip.lerp(bowl.position+Vector3(q.x,.115,q.y),1.-exp(-delta*14.))
-			hands.reach("me_stick",tip,.15,40.)
-			hands.reach("me_hold",bowl.position+Vector3(.030,.076,.106),.55,12.,.05)
+			hands.reach("stick",tip,.15,40.)
+			hands.hold("bowl_l",held_bowl(),1.,12.,.05)
 			if tap or press and since>.4 and chew<.05: grab(Vector3(q.x,0,q.y))
 		elif not looking_side():
 			tip = tip.lerp(bowl.position+Vector3(.12,.13,-.10),1.-exp(-delta*6.))
-			hands.reach("me_stick",tip,.6,30.)
+			hands.reach("stick",tip,.6,30.)
 		return
 	clock += delta
 	bitten(delta,over,g)
@@ -604,8 +612,8 @@ func bitten(delta: float,_over: bool,g: Vector3) -> void:
 				if t>.16: swallow(); return
 	var pull := 0.
 	if bite=="noodle" and phase==4: pull = clampf(t*(1.25 if press else .7)/.82,0.,.97)
-	hands.reach("me_stick",tip,shut,60.,.26 if phase>=3 else 0.)
-	if phase<3: hands.reach("me_hold",bowl.position+Vector3(.030,.076,.106),.7,14.,.05)
+	hands.reach("stick",tip,shut,60.,.26 if phase>=3 else 0.)
+	if phase<3: hands.hold("bowl_l",held_bowl(),1.,14.,.05)
 	if bite=="noodle": bowl.sway(delta,tip,Vector3(0,0,1),pull,1. if press else .6)
 	elif phase>=2: hang_top()
 
@@ -711,24 +719,24 @@ func sides(delta: float) -> void:
 		var u := smoothstep(0.,1.,sip)
 		var b: Basis = shop.global_basis.inverse()*town.eye.global_basis
 		cup.transform = Transform3D(Basis(Vector3.BACK,-.75*smoothstep(.6,1.,u)),WATER.lerp(at_()-b.z*.14-b.y*.15,u))
-		hands.reach("me_hold",cup.position+Vector3(.0,.055,.045),1.,50.,.05)
+		hands.hold("cup_l",cup.transform*Transform3D(Basis.IDENTITY,Vector3(0,.045,0)),1.,50.,.05)
 		if sip>=1.:
 			gulp -= delta
 			if gulp<=0.: gulp = .6; mine_("gulp",-6.); water -= .2
 		if sip<=0.: ring(WATER,"tick",3.)
 		return
-	elif w: hands.reach("me_hold",WATER+Vector3(.02,.06,.09),.3,8.,.05)
+	elif w: hands.reach("cup_l",WATER+Vector3(.04,.06,.05),0.,8.,.05)
 	glow(cup,1. if w else 0.)
 	var c := state==EAT and bowl!=null and near_(CHILI+Vector3(0,.05,0),.05)
 	glow(oil,1. if c else 0.)
 	if c and tap and shake<=0.: shake = .001
 	if shake>0.:      # 병을 들어 그릇 위에서 두어 번 턴다
 		shake += delta
-		var over := bowl.position+Vector3(-.01,.17,-.02)
+		var over := bowl.position+Vector3(-.075,.185,0)
 		var u := smoothstep(0.,.35,shake)*(1.-smoothstep(1.05,1.45,shake))
 		var tap_ := maxf(0.,sin((shake-.4)*TAU*2.6))*float(shake>.4 and shake<1.05)
-		oil.transform = Transform3D(Basis(Vector3.RIGHT,2.1*smoothstep(.2,.42,shake)*(1.-smoothstep(1.02,1.2,shake))),CHILI.lerp(over,u)+Vector3(0,-.02*tap_,0))
-		hands.reach("me_hold",oil.position+Vector3(0,.045,.03),1.,50.)
+		oil.transform = Transform3D(Basis(Vector3.BACK,-2.05*smoothstep(.2,.42,shake)*(1.-smoothstep(1.02,1.2,shake))),CHILI.lerp(over,u)+Vector3(0,-.02*tap_,0))
+		hands.hold("cup_l",oil.transform*Transform3D(Basis(Vector3.UP,-.75),Vector3(0,.026,0)),1.,50.,.24)
 		var k := int((shake-.4)*2.6)
 		if shake>.45 and shake<1.05 and k!=dash%10:
 			dash = (dash/10+1)*10+k
@@ -742,7 +750,7 @@ func sides(delta: float) -> void:
 		if shake>1.5:
 			shake = 0.
 			oil.transform = Transform3D(Basis.IDENTITY,CHILI)
-	elif c: hands.reach("me_hold",CHILI+Vector3(.03,.05,.06),.2,8.)
+	elif c: hands.hold("cup_l",Transform3D(Basis(Vector3.UP,-.75),CHILI+Vector3(0,.04,.07)),0.,8.,.24)
 
 # ---- 그릇을 턱에 올리면 다 먹었다는 뜻이다
 func give(_delta: float) -> void:

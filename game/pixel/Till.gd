@@ -38,7 +38,7 @@ func lay(hands: Node3D,g: Vector3,tap: bool) -> bool:
 	if over(g) and laid<due.size():
 		var q := Vector2(clampf(g.x-home.x,-.045,.045),clampf(g.z-home.z,-.072,.072))
 		var down := clampf(1.-(busy-now)/.16,0.,1.) if busy>now else clampf(1.-(now-busy)/.2,0.,1.)
-		hands.reach("me_coin",home+Vector3(q.x,.060-.042*down,q.y),.8 if busy<=now and now-busy<.2 else 0.,26.)
+		hands.reach("coin",home+Vector3(q.x,.050-.034*down,q.y),.8 if busy<=now and now-busy<.2 else 0.,26.)
 		if tap and busy+.2<=now:
 			busy = now+.14
 			drop(due[laid],Vector3(q.x,.0115+.0017*stacked(q),q.y))
