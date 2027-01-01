@@ -36,17 +36,24 @@ const BEDS := {
 	"먼 매미 둘": [M+"cicada_2.ogg",Vector3(-35.,26.,-108.),-17.,10.,75.,"",[97.,46.,55.]],
 	"먼 풀벌레": [P_+"bed_insect.ogg",Vector3(-62.,22.,-98.),-27.,9.,60.,"",[61.,34.,-3.]],
 	"라디오": [P_+"bed_static.ogg",Vector3(-98.3,19.6,-69.4),-21.,.9,7.,"",[29.,9.,4.]],      # 고치는 중이라 잡혔다 끊겼다 한다
+	# 시장에서 비탈까지(QuietDown, QuietUnder, QuietCycle, QuietSpring)
+	"시장 웅성거림": [P_+"bed_nara_1.ogg",Vector3(-12.,2.5,1.5),-15.,5.,26.,"",[]],
+	"스쿠터의 고양이": [M+"purr.ogg",Vector3(-14.35,1.1,-3.6),-15.,.7,3.2,"",[]],
+	"라멘 솥": [P_+"bed_boil.ogg",Vector3(-13.7,1.5,-13.9),-12.,1.4,11.,"",[]],
+	"샘물": [S+"basin.ogg",Vector3(-64.95,3.1,-33.3),-12.,1.2,11.,"",[]],
+	"샘물 통": [A+"sfx/water_loop.wav",Vector3(-64.95,3.0,-33.1),-17.,1.,6.,"",[]],
 	"골목 새": [A+"town10/beds/birds.ogg",Vector3(-49.,20.,-80.),-19.,4.,30.,"",[83.,17.,20.]],
 }
 # [파일 앞이름, 벌의 수, 자리들, 몇 초마다, 크기, 그 크기로 들리는 거리, 사라지는 거리, 방, 높낮이]
 const ODD := [
+	[P_+"bowl_",5,[Vector3(-12.8,1.4,-14.3),Vector3(-13.6,1.4,-14.2)],7.,-15.,1.4,10.,"",1.],      # 라멘 그릇
 	[S+"drip_",8,[Vector3(-74.6,16.5,-56.),Vector3(-70.5,16.5,-58.5),Vector3(-76.,16.5,-58.5)],3.1,-1.,2.5,18.,"tub",1.],
 	[S+"wood_knock_",7,[Vector3(-70.3,16.1,-57.),Vector3(-75.6,16.1,-58.)],17.,0.,2.5,20.,"tub",.82],      # 나무 통을 내려놓는 소리
 	[S+"wade_",8,[Vector3(-74.6,16.6,-55.)],11.,-1.,2.5,18.,"tub",.9],
 	[S+"cloth_",12,[Vector3(-118.5,23.,-69.),Vector3(-120.5,23.5,-71.),Vector3(-122.,24.,-69.5)],4.3,-1.,3.,15.,"",.72],      # 장대에 넌 긴 천
 	[S+"cloth_soft_",8,[Vector3(-72.3,17.5,-68.5),Vector3(-63.6,17.6,-67.9)],9.,-9.,1.2,7.,"",.85],      # 포렴
 	[S+"laugh_",4,[Vector3(-52.1,17.9,-83.8)],47.,-7.,2.,17.,"",1.06],
-	[M+"swallow_",8,[Vector3(-72.,23.,-71.),Vector3(-90.,26.,-71.),Vector3(-56.,22.,-66.),Vector3(-106.,27.,-70.),Vector3(-20.,17.,-62.)],13.,-15.,4.,28.,"",1.],
+	[M+"swallow_",8,[Vector3(-72.,23.,-71.),Vector3(-90.,26.,-71.),Vector3(-56.,22.,-66.),Vector3(-106.,27.,-70.),Vector3(-20.,17.,-62.),Vector3(-16.,12.,-44.),Vector3(-48.,9.,-34.)],11.,-15.,4.,28.,"",1.],
 	[M+"pigeon_",4,[Vector3(-61.,23.,-77.),Vector3(-100.,26.,-77.),Vector3(-24.,20.,-70.)],41.,-14.,4.,26.,"",.97],
 	[M+"gull_",8,[Vector3(-70.,24.,-20.),Vector3(-30.,18.,-15.),Vector3(-110.,30.,-20.)],53.,-15.,18.,90.,"",.98],
 	[S+"drip_",8,[Vector3(-22.1,9.9,-51.7),Vector3(-26.9,10.25,-46.9)],19.,-15.,.9,5.,"",1.15],      # 금붕어가 물그릇의 물을 건드린다
@@ -57,6 +64,7 @@ const BELLS := [[Vector3(-75.85,20.4,-76.6),-13.],[Vector3(-28.,11.7,-46.9),-13.
 const PASS := 24.7
 # 사람의 동작 그림(clip)이 그만큼 지났을 때: [동작, 파일 앞이름, 벌의 수, 때들, 크기, 가까운 거리, 사라지는 거리, 방]
 const CUES := [
+	["br_sweeper_sweep",S+"cloth_soft_",8,[.20,.70],-9.,1.5,9.,""],
 	["fam_mom_hang",S+"cloth_",12,[.37,.415,.46],-6.,1.6,11.,""],
 	["wb_elder_plane",P_+"plane_",5,[.033,.240,.446],-11.,1.8,15.,""],
 	["ba_stoker_feed",S+"wood_knock_",7,[.58],-3.,1.8,13.,""],
@@ -70,6 +78,7 @@ const GROUND := {"mw_road":1,"gk_road":1,"gk_line":1,"gk_paint":1,"gk_hop":1,"gk
 	"hu_conc":2,"vg_conc":2,"mw_cope":2,"ot_granite":2,"kh_stone":2,"ba_floor":2,"wp_tile":2,
 	"dy_earth":3,"dy_clay":3,"gd_path":3,"wv_soil":3,"ot_soil":3,"mw_yard":3,
 	"of_plank":4,"of_step":4,"wb_pine":4,"wb_floor":4,"wr_deck":4,"mn_floor":4,"cf_beam":4,
+	"ub_pave":2,"dn_mosaic":2,"br_tile":2,"br_step":2,"br_cobble":2,"sp_floor":2,"dg_doma":2,
 	"kg_gravel":5,"gk_turf":6,"pz_grate":7}
 # 바닥: [이름, 파일 앞이름, 쓰는 벌, 크기, 높낮이]. 뚝 튀는 소리가 섞인 벌은 뺐다
 const STEPS := [[],
@@ -224,7 +233,7 @@ func tick(now: float) -> void:
 			if now<k[0]: continue
 			late.erase(k)
 			k[1].play()
-		if was!=Vector3.INF and not (town.in_street(ear) or town.host): tread(was,now-then)
+		if was!=Vector3.INF and (not (town.in_street(ear) or town.host) or noting and not town.host): tread(was,now-then)
 	then = now
 
 func spot(title: String,k: Array) -> Vector3:
@@ -371,6 +380,7 @@ func tile(walk: RefCounted,top: PackedFloat32Array,kind: int,p: Vector3,q: Vecto
 				floors[k] = kind
 
 func ground(p: Vector3) -> int:
+	if p.z<-4.9 and p.z>-42. and absf(p.x+13.3)<4.5 and p.y>clampf((-4.9-p.z)*.58,1.2,5.8)+1.2: return 2      # 육교의 계단과 다리. 밑의 길과 자리가 겹친다
 	if floors:
 		var i := floori((p.x-Walk.AREA.position.x)/Walk.CELL)
 		var j := floori((p.z-Walk.AREA.position.y)/Walk.CELL)

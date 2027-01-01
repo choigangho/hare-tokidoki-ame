@@ -398,7 +398,9 @@ func place(t: float) -> void:
 func film(folder: String,from: int,to: int,rate: float) -> void:
 	var only := []
 	var looks := []
+	var start := 20.      # 첫 장의 마을 시각. 전철은 40초와 그 뒤 108초마다 지난다
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--quiet-clock="): start = float(a.trim_prefix("--quiet-clock="))
 		if a.begins_with("--quiet-look="): looks = Array(a.trim_prefix("--quiet-look=").split("/"))
 	town.filming = true
 	for a in OS.get_cmdline_user_args():
@@ -407,7 +409,7 @@ func film(folder: String,from: int,to: int,rate: float) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i in (range(only.size()) if only else range(from,to)):
 		var t: float = only[i] if only else i/rate
-		town.clock = t+20.
+		town.clock = t+start
 		place(t)
 		if looks:      # --quiet-look=눈x,y,z,보는x,y,z,화각/… : 정해 둔 자리에서 들여다본다
 			var k: PackedFloat64Array = (looks[i%looks.size()] as String).split_floats(",")

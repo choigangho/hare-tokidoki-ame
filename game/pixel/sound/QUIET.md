@@ -36,6 +36,10 @@
 | 라디오집의 잡음(방송이 안 섞인 데만) | pixel/sound/bed_static | Radio static 2 (805685) | giddster |
 | 먼 풀벌레(가을 녹음이라 아주 작게) | pixel/sound/bed_insect | Japan_Kashiwa_Insects_Far_and_Upclose (365257) | RutgerMuller |
 | 풍경(가정집, 흰 이층집, 녹나무) | pixel/sound/furin_0 | Furin japanese wind chime (501168) | ayustat2001 |
+| 시장 웅성거림(계단 어귀) | pixel/sound/bed_nara_1 | Nara inside a crowded restraurant (785163) | artsnbytes |
+| 라멘 수레의 솥 | pixel/sound/bed_boil | clanking lid.wav (238830) | cognito perceptu |
+| 라멘 그릇 | pixel/sound/bowl_0~4 | Ceramic jug, bowl and bottle clank (264760) | kessir |
+| 스쿠터 위 고양이, 샘물, 돌마당의 빗자루 | animals/purr, story/basin, sfx/water_loop, story/cloth_soft | 위의 같은 녹음 | |
 
 주소는 `https://freesound.org/s/번호/`. 자세한 것은 각 폴더의 `CREDITS.md`.
 
