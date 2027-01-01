@@ -909,6 +909,8 @@ var sunlight: DirectionalLight3D
 var clock := 0.
 var stoop := 0.       # 지금 고개를 숙인 만큼(m)
 var stop := false
+var going := Vector3.ZERO      # 지금 걷는 빠르기
+var strode := 0.
 func _process(delta: float) -> void:
 	if stop:
 		return
@@ -924,8 +926,11 @@ func _process(delta: float) -> void:
 	if not parade:
 		var push := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		push += Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-		if push.length()>.1:
-			var way := Basis(Vector3.UP,turn.x)*Vector3(push.x,0,push.y).normalized()*delta*(3.6 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.7)
+		# 발을 떼고 멈추는 데 잠깐이 걸린다. 걸음은 산책하는 빠르기(1.25 m/s)
+		var aim_ := Basis(Vector3.UP,turn.x)*Vector3(push.x,0,push.y).limit_length(1.)*(3.2 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.25)
+		going = going.lerp(aim_ if push.length()>.1 else Vector3.ZERO,1.-exp(-delta*7.))
+		if going.length()>.04:
+			var way := going*delta
 			var was := eye.position
 			for step: Vector3 in [Vector3(way.x,0,0),Vector3(0,0,way.z)]:
 				if open(eye.position+step):
@@ -943,7 +948,8 @@ func _process(delta: float) -> void:
 						eye.position += step
 						break
 			stoop = 0.
-			eye.position.y = 1.6+footing(eye.position)+.025*sin(clock*9.)
+			strode += Vector2(eye.position.x-was.x,eye.position.z-was.z).length()
+			eye.position.y = 1.6+footing(eye.position)+.014*sin(strode/.72*TAU)*clampf(going.length()/1.25,0.,1.)      # 두 발이 번갈아 닿는 만큼(Ears.gd 의 STRIDE)
 		var low := bowed(eye.position)
 		eye.position.y += stoop-.12*low
 		stoop = .12*low

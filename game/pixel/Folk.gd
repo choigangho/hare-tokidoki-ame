@@ -28,6 +28,7 @@ class One:
 	var talking := false      # 나와 말하는 중
 	var live: RefCounted      # 지금 떠 있는 말풍선
 	var wait := 0.            # 다음 말까지의 숨
+	var drawn := 0.           # 내가 바라본 지 얼마나 되었나
 	var led := false          # 정해진 장면이 이 사람의 말을 이끄는 중
 	var hums: Array = []      # 혼잣말. 앞에 ~ 를 붙이면 가까이 가야 읽힌다
 	var hum := 5.             # 다음 혼잣말까지
@@ -155,7 +156,8 @@ func converse(one: One,delta: float,inside: bool,now: float) -> void:
 	var mind: float = town.voices().mind(one.node) if inside else 0.
 	for other: One in all.values():      # 한 번에 한 사람하고만
 		if other!=one and other.talking and town.voices().mind(other.node)>mind*.8: mind = 0.
-	if mind>.45 and not one.talking and one.lines:
+	one.drawn = one.drawn+delta if mind>.45 else 0.
+	if one.drawn>.5 and not one.talking and one.lines:      # 둘러보다 스친 눈길에는 말을 걸지 않는다
 		one.talking = true
 		one.gaze = Vector3.INF
 		one.wait = maxf(one.wait,.2)
