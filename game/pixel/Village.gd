@@ -482,6 +482,7 @@ func gear() -> void:
 		if town.quiet and data.poles[int(w[0])][2]<-144. and data.poles[int(w[1])][2]<-144.: continue      # 먼 산의 줄은 한데 겹쳐 굵은 띠로 보인다
 		var a: Array = tops[int(w[0])]
 		var b: Array = tops[int(w[1])]
+		if town.quiet and over_bridge(a[0],b[0]): continue
 		var x := Basis(Vector3.UP,a[1]).x
 		var y := Basis(Vector3.UP,b[1]).x
 		y *= signf(x.dot(y)+.0001)
@@ -494,6 +495,12 @@ func gear() -> void:
 	node.custom_aabb = AABB(Vector3(-330,-10,-300),Vector3(500,140,460))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	town.street.add_child(node)
+
+# 육교 위를 머리 높이로 지나는 줄인가(한적한 길에서는 걷지 않는다)
+func over_bridge(a: Vector3,b: Vector3) -> bool:
+	if (a.x+13.3)*(b.x+13.3)>=0.: return false
+	var p := a.lerp(b,(-13.3-a.x)/(b.x-a.x))
+	return p.z>-41. and p.z<-16. and p.y+POLE-2.<6.29+3.
 
 # 바닥에 그은 선. 꺾인 자리에서 벌어지지 않게 모서리를 나눠 쓴다
 func stripe(ps: Array,w: float,art: String) -> void:

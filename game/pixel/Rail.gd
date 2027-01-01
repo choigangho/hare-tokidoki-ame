@@ -42,7 +42,7 @@ func build(ps: Array,plot: Callable) -> void:
 			for j in n: bar("rl_tie",a.lerp(b,(j+.5)/n)-z*1.04+Vector3.UP*.02,a.lerp(b,(j+.5)/n)+z*1.04+Vector3.UP*.02,.21,.10)
 	# 전철 기둥: 길 쪽은 격자 철탑, 맞은편은 가는 기둥. 가로보가 두 선로를 건넌다
 	var long := 0.
-	var next := 9.
+	var next := 22. if town.quiet else 9.      # 한적한 길에서는 육교의 둥근 데를 기둥이 비켜 선다
 	var last := []
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)

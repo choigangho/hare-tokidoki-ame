@@ -48,6 +48,7 @@ var blocks: Array = []
 var ways: Array = WAYS
 var blocks_low: Array = []      # 틀기 전 좌표
 var held := []
+var calm := false      # 한적한 길(--quiet)에서는 다리의 윗부분을 QuietBridge.gd 가 짓는다
 var town: Control
 var dice := RandomNumberGenerator.new()
 var sway: Array[ShaderMaterial] = []
@@ -113,6 +114,11 @@ func build(owner_in: Control) -> void:
 		rails()
 	else:
 		ways = WAYS.filter(func(w: Array) -> bool: return w[0]!=-46. and w[2]!=-35.2 and w[2]!=-32.6)+[[-14.4,-12.15,FAR-.5,-15.6,TOP,TOP]]
+		calm = load("res://pixel/Quiet.gd").on()
+		if calm:
+			var wide: GDScript = load("res://pixel/QuietBridge.gd")
+			ways = ways.filter(func(w: Array) -> bool: return w[2]!=FAR-.5)+wide.ways_()
+			blocks.append_array(wide.blocks_())
 		for i in ways.size():      # 샛길 둘은 z -10 부터 뼈대의 비탈을 밟는다
 			if ways[i][2]==-15.7:
 				ways[i] = [ways[i][0],ways[i][1],-10.1,ways[i][3],0.,0.]
@@ -292,14 +298,16 @@ func bridge() -> void:
 	var x1: float = STAIR[1]
 	var wide := x1-x0
 	var end: float = FAR if town.village else WALL      # 다리가 끝나는 곳
+	var bars := "br_rail" if calm else "rl_white"
 	for i in STEPS:
 		var z := FOOT-RUN*i
 		var y := RISE*(i+1)
 		town.face("al_riser",Vector3(x0,y,z),Vector3.RIGHT,Vector3.DOWN,Vector2(wide,RISE+.03))
-		town.face("al_deck",Vector3(x0,y,z-RUN),Vector3.RIGHT,Vector3.BACK,Vector2(wide,RUN),Vector2(0,i*.3))
+		town.face("br_tile" if calm else "al_deck",Vector3(x0,y,z-RUN),Vector3.RIGHT,Vector3.BACK,Vector2(wide,RUN),Vector2(0,i*.3))
 	var top := FOOT-RUN*STEPS
-	town.face("al_deck",Vector3(x0,TOP,end-.3),Vector3.RIGHT,Vector3.BACK,Vector2(wide,top-end+.3))
-	town.face("rl_white",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-end))
+	if calm: end = top
+	else: town.face("al_deck",Vector3(x0,TOP,end-.3),Vector3.RIGHT,Vector3.BACK,Vector2(wide,top-end+.3))
+	if not calm: town.face("rl_white",Vector3(x0,TOP-.34,top),Vector3.RIGHT,Vector3.FORWARD,Vector2(wide,top-end))
 	var slope := Vector3(0,TOP,top-FOOT)
 	town.face("rl_white",Vector3(x0,-.34,FOOT-.2),Vector3.RIGHT,slope.normalized(),Vector2(wide,slope.length()))
 	for side: float in [-1.,1.]:
@@ -308,32 +316,32 @@ func bridge() -> void:
 		var along := slope.normalized()
 		for lean: float in [-.05,.05]:
 			tilted("rl_white",Vector3(x+lean,-.34,FOOT+.12),Vector3(x+lean,TOP-.34,top+.02),.46)
-			town.face("rl_white",Vector3(x+lean,TOP+.12,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-end,.50))
+			if not calm: town.face("rl_white",Vector3(x+lean,TOP+.12,top),Vector3.FORWARD,Vector3.DOWN,Vector2(top-end,.50))
 		# 난간살과, 다리가 꺾이는 자리를 받치는 둥근 까치발
-		for i in int((FOOT-top)/.24): post("rl_white",Vector3(x,.10+TOP*i*.24/(FOOT-top),FOOT-i*.24),.96,.026)
+		for i in int((FOOT-top)/.24): post(bars,Vector3(x,.10+TOP*i*.24/(FOOT-top),FOOT-i*.24),.96,.026)
 		for i in int((top-end)/.24): post("rl_white",Vector3(x,TOP+.10,top-i*.24),.96,.026)
-		for g: float in [-16.1,-24.2]:
+		for g: float in ([-16.1] if calm else [-16.1,-24.2]):
 			for d: float in [-1.,1.]:
 				for i in 6:
 					var h := .95*pow(1.-i/6.,2.)
 					town.face("rl_white",Vector3(x-side*.02,TOP-.34,g+d*i*.42),Vector3.BACK*d,Vector3.DOWN,Vector2(.42,h))
-		bar("rl_white",Vector3(x,1.06,FOOT+.12),Vector3(x,TOP+1.06,top+.02),.10)
-		bar("rl_white",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,end),.10)
-		bar("rl_white",Vector3(x-side*.10,.84,FOOT+.10),Vector3(x-side*.10,TOP+.84,top),.045)
-		bar("rl_white",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,end),.045)
+		bar("br_rim" if calm else "rl_white",Vector3(x,1.06,FOOT+.12),Vector3(x,TOP+1.06,top+.02),.10)
+		if not calm: bar("rl_white",Vector3(x,TOP+1.06,top+.02),Vector3(x,TOP+1.06,end),.10)
+		bar(bars,Vector3(x-side*.10,.84,FOOT+.10),Vector3(x-side*.10,TOP+.84,top),.045)
+		if not calm: bar("rl_white",Vector3(x-side*.10,TOP+.84,top),Vector3(x-side*.10,TOP+.84,end),.045)
 		post("rl_white",Vector3(x,0,FOOT+.16),1.16,.20)
 		# 철길 위는 물건이 떨어지지 않게 그물을 높인다
-		for i in 9:
+		for i in (0 if calm else 9):
 			post("rl_white",Vector3(x,TOP+1.,-24.4-i*.9),1.05,.05)
-		bar("rl_white",Vector3(x,TOP+2.05,-24.4),Vector3(x,TOP+2.05,-31.6),.05)
-		for i in 5:
+		if not calm: bar("rl_white",Vector3(x,TOP+2.05,-24.4),Vector3(x,TOP+2.05,-31.6),.05)
+		for i in (0 if calm else 5):
 			bar("rl_white",Vector3(x,TOP+1.2+i*.17,-24.4),Vector3(x,TOP+1.2+i*.17,-31.6),.018)
-		for z: float in [-16.1,-17.75,-24.2]:
+		for z: float in ([-16.1,-17.75] if calm else [-16.1,-17.75,-24.2]):
 			post("rl_white",Vector3(x-side*.30,0,z),TOP-.3,.34)
-	for z: float in [-16.1,-17.75,-24.2]:
+	for z: float in ([-16.1,-17.75] if calm else [-16.1,-17.75,-24.2]):
 		town.crate("rl_white","rl_white",Vector3((x0+x1)*.5,TOP-.62,z),.36,0.,true,Vector2(wide,.34))
 	# 다리 위 등 셋과 계단 발치의 등
-	for z: float in [-16.2,-23.,-31.]:
+	for z: float in ([] if calm else [-16.2,-23.,-31.]):
 		var x: float = x1+.02
 		post("rl_white",Vector3(x,TOP+1.,z),1.7,.07)
 		bar("rl_white",Vector3(x,TOP+2.66,z),Vector3(x-.55,TOP+2.72,z),.05)
