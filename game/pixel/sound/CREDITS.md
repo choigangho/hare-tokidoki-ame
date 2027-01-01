@@ -19,5 +19,11 @@
 | slurp | Man Eating Teriyaki Noodles.wav | marcjunker | https://freesound.org/people/marcjunker/sounds/204114/ |
 | bowl | Ceramic jug, bowl and bottle clank | kessir | https://freesound.org/people/kessir/sounds/264760/ |
 | bed_diners | ambience - restaurant.WAV | soundtracvkradio | https://freesound.org/people/soundtracvkradio/sounds/394678/ |
+| bed_kyoto | foodmarket_2.aif (교토 먹거리 시장) | Heigh-hoo | https://freesound.org/people/Heigh-hoo/sounds/13648/ |
+| bed_ueno | Ueno fishmarket (Tokyo) | Clément_Baudet | https://freesound.org/people/Cl%C3%A9ment_Baudet/sounds/840738/ |
+| bed_osaka | Animated street near Osaka park | artsnbytes | https://freesound.org/people/artsnbytes/sounds/785169/ |
+| bed_nara_1, bed_nara_2 | Nara inside a crowded restraurant | artsnbytes | https://freesound.org/people/artsnbytes/sounds/785163/ |
 
 `flick`(면의 물을 터는 소리)은 `assets/audio/story/step_water`를 다시 다듬었다. 라멘집의 원본은 공유 폴더 `audio/pixel_src/`에 있다.
+
+일본에서 녹음한 웅성거림 네 가지는 `tools/pixel/sound_crowd.py`가 튀는 소리를 눌러 다듬었다. 이것도 CC0 이다.
