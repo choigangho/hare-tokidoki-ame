@@ -2,7 +2,7 @@
 DOOR 는 문을 지나는 때(초). 가게 안 소리는 INSIDE 에 가게마다 적는다"""
 import sys
 from score_shops import *
-DOOR = dict(f_ram=5.6); LONG = dict(f_ram=12.)
+DOOR = dict(f_ram=5.8); LONG = dict(f_ram=12.)
 def f_ram(M, d):
     grow = [(0, .12), (d - 1.6, .25), (d + .5, 1), (M.long, 1)]
     M.bed(B / "bed_boil.ogg", -23, grow); M.bed(B / "bed_wok.ogg", -25, grow, 300); M.bed(B / "bed_diners.ogg", -24, grow, 120, 6000, 9)
