@@ -12,9 +12,10 @@ const END_Z := -41.9       # 비탈 쪽 끝
 const HALF_ := 1.375
 const HEAD_ := 1.86        # 계단 머리의 반너비. 기둥을 덮는다
 const SIT_ := TOP_-.51     # 쉬는 자리의 마루
-const BAY := [3.98,HALF_,-30.5,-25.5]      # 쉬는 자리. 다리 가운데에서 바깥 끝과 안쪽 끝까지, 북, 남
-const GATE := [-28.95,-27.05]      # 내려가는 단의 북, 남
-const PIER_ := Vector2(MID_X,-29.08)      # 굵은 기둥. 보도의 울타리 쪽에 붙는다
+const AXIS_ := -28.80      # 기둥, 쉬는 자리, 내려가는 단, 지붕이 모두 이 z 를 가운데로 마주 본다
+const BAY := [3.98,HALF_,AXIS_-2.2,AXIS_+2.2]      # 쉬는 자리. 다리 가운데에서 바깥 끝과 안쪽 끝까지, 북, 남
+const GATE := [AXIS_-.85,AXIS_+.85]      # 내려가는 단의 북, 남
+const PIER_ := Vector2(MID_X,AXIS_)      # 굵은 기둥. 보도의 울타리 쪽에 붙는다
 const LEGS := [Vector2(MID_X-1.58,-16.12),Vector2(MID_X+1.58,-16.12)]      # 계단 머리의 두 기둥
 const LAMP_ := Vector2(MID_X+1.05,-31.9)
 const FOOT_ := -5.0
@@ -48,8 +49,8 @@ static func ways_bay(side: float) -> Array:
 	out.append([HALF_+.71,BAY[0]-.28,BAY[2]+.28,BAY[3]-.28,SIT_,SIT_])
 	return out.map(func(k: Array) -> Array: return [minf(MID_X+side*k[0],MID_X+side*k[1]),maxf(MID_X+side*k[0],MID_X+side*k[1]),k[2],k[3],k[4],k[5]])
 static func blocks_() -> Array:
-	return [[LAMP_.x-.40,LAMP_.x+.5,LAMP_.y-.40,LAMP_.y+.40,TOP_],[-11.35,-10.8,BAY[2],BAY[2]+.95,SIT_],[MID_X+BAY[0]-.62,MID_X+BAY[0],-29.8,-28.9,SIT_],
-		[MID_X-BAY[0],MID_X-BAY[0]+.72,-29.9,-26.6,SIT_]]
+	return [[LAMP_.x-.40,LAMP_.x+.5,LAMP_.y-.40,LAMP_.y+.40,TOP_],[-11.35,-10.8,BAY[2],BAY[2]+.95,SIT_],[MID_X+BAY[0]-.62,MID_X+BAY[0],AXIS_-1.55,AXIS_-.65,SIT_],
+		[MID_X-BAY[0],MID_X-BAY[0]+.72,AXIS_-1.35,AXIS_+1.35,SIT_]]
 
 var thin_b := {}
 func build(life_in: RefCounted) -> void:
@@ -209,8 +210,8 @@ func bay_b(side: float) -> void:
 	box.call("br_stone",e-.16,e+.06,TOP_-.06,TOP_+.006,GATE[0],GATE[1])
 	box.call("br_brass",e+.0,e+.015,TOP_-.01,TOP_+.010,GATE[0]+.04,GATE[1]-.04)
 	if side>0.:
-		for c: float in [(GATE[0]+n)*.5+.03,(GATE[1]+s)*.5-.03]: seat_(at.call(e+.13+SEAT_[0]*.5,SIT_,c),1.20)
-	else: seat_(at.call(w-.46,SIT_,-28.25),2.6)      # 시장과 산을 보는 긴 의자
+		for c: float in [(GATE[0]+n)*.5+.03,(GATE[1]+s)*.5-.03]: seat_(at.call(e+.13+SEAT_[0]*.5,SIT_,c),1.04)
+	else: seat_(at.call(w-.46,SIT_,AXIS_),2.4)      # 시장과 산을 보는 긴 의자
 	canopy_(side)
 
 # 돌 받침 둘에 두꺼운 나무를 얹은 의자
@@ -258,11 +259,11 @@ func canopy_(side: float) -> void:
 		kit.pipe("br_iron",-side*.10,.0,.58,2.90,.028)      # 빗물 홈통
 		arm_("br_iron",at.call(1.53,SIT_+1.95,z),at.call(3.55,lift_(3.55)-.15,z),.15,.06,.045,Vector3.UP*-.17)
 		arm_("br_iron",at.call(1.53,SIT_+2.25,z),at.call(1.22,lift_(1.2)-.14,z),.07,.05,.045,Vector3.ZERO)
-		var far := n+.35 if z<-28. else s-.35
+		var far := n+.35 if z<AXIS_ else s-.35
 		for u: float in [1.53]: arm_("br_iron",at.call(u,SIT_+1.95,z),at.call(u,lift_(u)-.14,far),.12,.05,.045,Vector3.UP*-.12)
 		kit.turn("br_globe",at.call(2.35,lift_(2.35)-.34,z),[[.14,.0],[.14,.05],[.10,.085],[.02,.085],[-.02,.05],[-.03,.0]],12)
 		kit.pipe("br_iron",side*(2.35-1.53),.0,lift_(2.35)-SIT_-.20,lift_(2.35)-SIT_-.10,.012)
-	town.lamp(at.call(2.5,lift_(2.5)-.45,-28.),"ffcf90",1.1,4.6)
+	town.lamp(at.call(2.5,lift_(2.5)-.45,AXIS_),"ffcf90",1.1,4.6)
 
 # 휘어 오르는 팔. 굵기는 a 쪽에서 b 쪽으로 준다
 func arm_(title: String,a: Vector3,b: Vector3,thick0: float,thick1: float,wide: float,bow: Vector3,lip := 0.) -> void:
@@ -431,8 +432,8 @@ func frame_b() -> void:
 		var far: float = MID_X+side*SIDE_
 		var ys := line_(s-.10,n+.10,.5)
 		for i in ys.size()-1: ibeam_(Vector3(far,low,ys[i]),Vector3(far,low,ys[i+1]),.34+(gird_(ys[i])-.40)*.95 if gird_(ys[i])>.40 else .34,.34+(gird_(ys[i+1])-.40)*.95 if gird_(ys[i+1])>.40 else .34,.18)
-		for i in 6:
-			var z := lerpf(s-.16,n+.16,i/5.)
+		for i in 5:
+			var z := lerpf(s-.16,n+.16,i/4.)
 			ibeam_(Vector3(MID_X+side*GIRD_,low,z),Vector3(far,low,z),.33,.33,.14)
 			ibeam_(Vector3(far,low,z),Vector3(MID_X+side*(BAY[0]-.02),low,z),.33,.17,.14)
 			rib.call(side*(SIDE_-.0),z,.32,low)
@@ -499,20 +500,20 @@ func rest_b() -> void:
 	var x := MID_X+BAY[1]+.10+SEAT_[0]*.5
 	var far := MID_X+BAY[0]
 	# 해 지는 쪽. 할머니: 북쪽 의자, 접는 장바구니 수레와 파가 나온 바구니
-	life.later.append(["br_gran_fan",Vector3(x+.02,SIT_,-29.92),PI*.5-.15])
-	cart_b(Vector3(x+.66,SIT_,-30.15),.5)
-	town.loose("br_bag",Vector3(x,SIT_+.43,-29.34))
+	life.later.append(["br_gran_fan",Vector3(x+.02,SIT_,AXIS_-1.50),PI*.5-.15])
+	cart_b(Vector3(x+.66,SIT_,AXIS_-1.72),.5)
+	town.loose("br_bag",Vector3(x,SIT_+.43,AXIS_-1.10))
 	# 학생: 바깥 난간에 기대 철길을 본다
-	life.later.append(["br_boy_lean",Vector3(far-.52,SIT_,-29.35),PI*.5+.25])
-	town.loose("br_school",Vector3(far-.28,SIT_,-28.45))
+	life.later.append(["br_boy_lean",Vector3(far-.52,SIT_,AXIS_-1.10),PI*.5+.25])
+	town.loose("br_school",Vector3(far-.28,SIT_,AXIS_-.35))
 	# 시장 쪽. 퇴근길: 긴 의자에서 고로케를 먹는다. 빵가루를 줍는 비둘기
 	var w := MID_X-BAY[0]
-	life.later.append(["br_clerk_bite",Vector3(w+.44,SIT_,-28.7),PI*.5-.1])
-	town.loose("br_sack",Vector3(w+.42,SIT_+.43,-28.1))
-	for k: Array in [[1.35,-29.5,1],[1.05,-29.9,0]]: town.loose("br_dove%d"%k[2],Vector3(w+k[0],SIT_,k[1]))
+	life.later.append(["br_clerk_bite",Vector3(w+.44,SIT_,AXIS_-.45),PI*.5-.1])
+	town.loose("br_sack",Vector3(w+.42,SIT_+.43,AXIS_+.15))
+	for k: Array in [[1.35,AXIS_-1.25,1],[1.05,AXIS_-1.6,0]]: town.loose("br_dove%d"%k[2],Vector3(w+k[0],SIT_,k[1]))
 	# 난간 밑의 꽃 상자 둘. 동네 사람들이 물을 준다
-	trough_(Vector3(far-.30,SIT_,-26.3),PI*.5,0)
-	trough_(Vector3(w+.30,SIT_,-26.1),PI*.5,2)
+	trough_(Vector3(far-.30,SIT_,AXIS_+1.35),PI*.5,0)
+	trough_(Vector3(w+.30,SIT_,AXIS_+1.68),PI*.5,2)
 	on_rail("br_plate",HEAD_Z-1.6,1.,.60)
 
 func trough_(o: Vector3,way: float,k: int) -> void:
