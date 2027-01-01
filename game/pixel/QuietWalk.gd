@@ -20,6 +20,7 @@ const Plot := preload("res://pixel/QuietPlot.gd")
 const School := preload("res://pixel/QuietPath.gd")
 const Camphor := preload("res://pixel/QuietCamphor.gd")
 const Bank := preload("res://pixel/QuietBank.gd")
+const Cycle := preload("res://pixel/QuietCycle.gd")
 const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
@@ -63,6 +64,9 @@ func height(p: Vector3) -> float:
 
 # --- 바닥 -----------------------------------------------------------------
 func floor_(x: float,z: float) -> float:
+	if x>-43.5 and x<-34. and z>-50. and z<-40.:      # 자전거 맡기는 집
+		var c := Cycle.step_y(x,z)
+		if not is_nan(c): return c
 	if z<-73.6 and x>-72.5:      # 학교 앞길: 구멍가게, 돌담 뒤의 비탈, 교문의 돌계단
 		var s := School.step_g(x,z)
 		if not is_nan(s): return s
