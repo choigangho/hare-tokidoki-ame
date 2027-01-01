@@ -18,6 +18,7 @@ const Print := preload("res://pixel/QuietPrint.gd")
 const Dye := preload("res://pixel/QuietDye.gd")
 const Plot := preload("res://pixel/QuietPlot.gd")
 const School := preload("res://pixel/QuietPath.gd")
+const Camphor := preload("res://pixel/QuietCamphor.gd")
 const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
@@ -65,6 +66,9 @@ func floor_(x: float,z: float) -> float:
 		var s := School.step_g(x,z)
 		if not is_nan(s): return s
 	if x>-35.1:      # 텃밭 길 끝에서 큰길까지
+		var c := Camphor.step_g(x,z)
+		if not is_nan(c): return c
+		if Camphor.on_road(x,z): return Camphor.land(x,z)+.012 if is_finite(town.village.height(Vector3(x,0.,z))) else -INF      # 막힘은 구운 자리표를 따른다
 		var w := White.step_g(x,z)
 		if not is_nan(w): return w
 	if z<-77. and x<-55. and x>-114.: return NAN

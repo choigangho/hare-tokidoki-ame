@@ -229,7 +229,29 @@ func cat() -> void:
 	var node: MeshInstance3D = town.loose("cat0",Vector3(-81.4,18.02,midway.hill(-81.4)-.38))
 	town.frames[node] = [["cat0","cat1","cat2","cat3","cat4","cat5","cat6","cat7"],5.]
 
+# 멀리 있는 작은 물건은 그림자를 드리우지 않는다. 눈에는 안 보이면서 마을을 돌아볼 때 가장 무거운 일이다.
+# 한 장에 조금씩 돌아가며 살핀다: [물건, 가운데]
+const FAR_ := 36.
+var casters: Array = []
+var turn_at := -1
+func hush() -> void:
+	if turn_at<0:
+		turn_at = 0
+		for g: GeometryInstance3D in town.find_children("*","GeometryInstance3D",true,false):
+			if g.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_ON or g is MeshInstance3D and g in town.cast: continue
+			var box: AABB = g.global_transform*g.get_aabb()
+			if box.size.length()<4.: casters.append([g,box.get_center()])
+	var eye: Vector3 = town.eye.global_position
+	for i in mini(160,casters.size()):
+		turn_at = (turn_at+1)%casters.size()
+		var k: Array = casters[turn_at]
+		if not is_instance_valid(k[0]): continue
+		var far := eye.distance_to(k[1])
+		if k[0].cast_shadow and far>FAR_: k[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif not k[0].cast_shadow and far<FAR_-3.: k[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 func tick(now: float) -> void:
+	hush()
 	if life: life.tick(now)
 	if not air: return
 	for i in falling.size():

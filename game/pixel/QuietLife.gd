@@ -19,6 +19,7 @@ var bath: RefCounted       # 옆집 목욕탕(QuietBath.gd)
 var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
 var vents: Array = []      # 김이 더 나는 자리(steam 의 줄과 같은 꼴)
 var white: RefCounted
+var camphor: RefCounted
 var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
 var node: Node3D
@@ -61,6 +62,8 @@ func build(quiet_in: RefCounted) -> void:
 	load("res://pixel/QuietPath.gd").new().build(self)      # 그 앞을 지나 교문까지 오르는 길
 	white = load("res://pixel/QuietWhite.gd").new()
 	white.build(self)      # 텃밭 길 끝의 흰 이층집과 그 앞길
+	camphor = load("res://pixel/QuietCamphor.gd").new()
+	camphor.build(self)      # 큰 계단 옆의 녹나무 쉼터
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]
@@ -230,6 +233,7 @@ func tick(now: float) -> void:
 	dye.tick(now)
 	plot.tick(now)
 	white.tick(now)
+	camphor.tick(now)
 	for s: Array in souls:
 		var gone: float = (now-20.)*absf(s[3])
 		var x: float = s[1]+signf(s[3])*fposmod(gone,s[4])
