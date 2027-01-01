@@ -163,7 +163,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip()+load("res://pixel/QuietDye.gd").holes()+load("res://pixel/QuietPlot.gd").holes()+load("res://pixel/QuietSchool.gd").holes()+load("res://pixel/QuietPath.gd").holes()+load("res://pixel/QuietWhite.gd").holes()+load("res://pixel/QuietCamphor.gd").holes()+load("res://pixel/QuietBank.gd").holes()+load("res://pixel/QuietCycle.gd").holes() if town.quiet else [])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip()+load("res://pixel/QuietDye.gd").holes()+load("res://pixel/QuietPlot.gd").holes()+load("res://pixel/QuietSchool.gd").holes()+load("res://pixel/QuietPath.gd").holes()+load("res://pixel/QuietWhite.gd").holes()+load("res://pixel/QuietCamphor.gd").holes()+load("res://pixel/QuietBank.gd").holes()+load("res://pixel/QuietCycle.gd").holes()+load("res://pixel/QuietSpring.gd").holes() if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:

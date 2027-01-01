@@ -305,7 +305,7 @@ def body(yaw, t, who, pose):
         if arm:      # 걷는 팔: 손 자리가 아니라 어깨와 팔꿈치의 각으로. (어깨 각, 팔꿈치 굽힘, 벌림)
             g = lambda a, o: unit(out(sx * o, -math.cos(a), math.sin(a))); el = sh + g(arm[0], arm[2]) * .285 * k; hd = el + g(arm[0] + arm[1], arm[2] * .35) * .25 * k
         go = (p.get("reach") or {}).get(i)
-        if go:      # 흔들리던 팔이 물건을 잡으러 갔다 온다. (얼마나, 손목 자리, 팔꿈치 쪽, 손바닥 쪽, 엄지 쪽)
+        if go:      # 흔들리던 팔이 물건을 잡으러 갔다 온다. (얼마나, 손목 자리, 팔꿈치 쪽, 손바닥 쪽, 엄지 쪽[, 손가락 굽힘])
             mid = (sh + hd) / 2; far = el - mid; far = far / (np.linalg.norm(far) + 1e-6); hd = hd + (V(*go[1]) - hd) * go[0]; el, hd = bend(sh, hd, .285 * k, .25 * k, far + (unit(V(*go[2])) - far) * go[0])
         arms_at[i] += (sh,); ru = (.052 if not fem else .041) * (.6 + .4 * fat) * (1.17 if coat else 1.) * who.get("arm", 1.); u = unit(hd - el); v = unit(el - sh); c.part("sleeve")
         if short:      # 반소매와 맨팔: 어깨, 위팔, 팔꿈치, 아래팔의 굵기가 다르다
@@ -328,7 +328,7 @@ def body(yaw, t, who, pose):
         thumb = None
         if arm: inward = out(-sx, 0, -.38); curl = max(curl, .62); thumb = fore
         elif i in grip: inward = out(-sx, .1, .25); thumb = V(*p.get("shaft", (0, 1, 0)))
-        if go: inward = inward + (V(*go[3]) - inward) * go[0]; curl = curl + (1.15 - curl) * go[0]; thumb = V(*go[4]) if go[0] > .5 else thumb
+        if go: inward = inward + (V(*go[3]) - inward) * go[0]; curl = curl + ((go[5] if len(go) > 5 else 1.15) - curl) * go[0]; thumb = V(*go[4]) if go[0] > .5 else thumb
         hand(c, hd, u, inward, curl, sx, big=1.0 if fem else 1.14, thumb=thumb); ends.append((hd + u * .045, u))
     if p.get("brolly"):      # 미리 볼 때만: 우산을 함께 빚는다(영상에서는 Reel.gd 의 우산)
         at, up_, shut, long_, thin_, s0 = p["brolly"](ends[1][0]); up_ = unit(up_); q = lambda s_: at + up_ * (s_ - s0) * long_; R = (.62 + (.055 - .62) * shut) * thin_; drop = .27 + (.64 - .27) * shut; f0 = V(0, 0, 1) if abs(up_[2]) < .8 else V(0, 1, 0)

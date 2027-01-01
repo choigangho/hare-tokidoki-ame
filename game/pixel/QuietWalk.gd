@@ -21,6 +21,7 @@ const School := preload("res://pixel/QuietPath.gd")
 const Camphor := preload("res://pixel/QuietCamphor.gd")
 const Bank := preload("res://pixel/QuietBank.gd")
 const Seat := preload("res://pixel/QuietSeat.gd")
+const Spring := preload("res://pixel/QuietSpring.gd")
 const Cycle := preload("res://pixel/QuietCycle.gd")
 const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
@@ -68,6 +69,9 @@ func floor_(x: float,z: float) -> float:
 	if x>-56. and x<-47. and z>-33. and z<-27.:      # 전철 보는 자리
 		var e := Seat.step_e(x,z)
 		if not is_nan(e): return e
+	if x>-66.5 and x<-63. and z>-34. and z<-31.7:      # 샘물 자리
+		var g := Spring.step_sp(x,z)
+		if not is_nan(g): return g
 	if x>-43.5 and x<-34. and z>-50. and z<-40.:      # 자전거 맡기는 집
 		var c := Cycle.step_y(x,z)
 		if not is_nan(c): return c
