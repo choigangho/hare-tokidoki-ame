@@ -29,16 +29,16 @@ func fence() -> void:
 	# 길 쪽 석축. 대문과 차고 자리를 비운다
 	for k: Array in [[-5.35,.80],[2.70,7.4],[12.2,13.4]]:
 		var w: float = k[1]-k[0]
-		town.face("bw_stone",Vector3(k[0],.02,3.45),Vector3.RIGHT,Vector3(0,-1,.05).normalized(),Vector2(w,3.4),Vector2(k[0]+6.,0))
+		if not town.quiet or k[0]>0.: town.face("bw_stone",Vector3(k[0],.02,3.45),Vector3.RIGHT,Vector3(0,-1,.05).normalized(),Vector2(w,3.4),Vector2(k[0]+6.,0))
 		bit("bw_step",Vector3((k[0]+k[1])*.5,0,3.36),Vector3(w,.09,.28))
 		bit("bw_fence",Vector3((k[0]+k[1])*.5,.09,3.34),Vector3(w,.92,.16))
 		cap(Vector3(k[0]-.05,1.02,3.34),Vector3(k[1]+.05,1.02,3.34))
 	# 주차장 쪽의 높은 석축과 낮은 담. 툇마루에서 바다가 보이게 낮다
-	town.face("bw_stone",Vector3(-5.35,.02,-13.4),Vector3.BACK,Vector3(-.05,-1,0).normalized(),Vector2(16.85,5.6))
+	if not town.quiet: town.face("bw_stone",Vector3(-5.35,.02,-13.4),Vector3.BACK,Vector3(-.05,-1,0).normalized(),Vector2(16.85,5.6))
 	bit("bw_step",Vector3(-5.27,0,-4.97),Vector3(16.85,.09,.28),PI*.5)
 	bit("bw_fence",Vector3(-5.24,.09,-4.97),Vector3(16.8,.55,.16),PI*.5)
 	cap(Vector3(-5.24,.65,-13.4),Vector3(-5.24,.65,3.45))
-	for i in 13:      # 모서리는 긴 돌을 엇갈려 쌓는다
+	for i in (0 if town.quiet else 13):      # 한적한 길의 축대는 QuietGate.gd 가 쌓는다. 모서리는 긴 돌을 엇갈려 쌓는다
 		var a := Vector3(-5.35-.0215*i-.04,.02-.43*i,3.45+.0215*i+.04)
 		var down := Vector3(-.05,-1.,.05)
 		var long: float = [.84,.94,.76][i%3]

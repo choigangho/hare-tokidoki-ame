@@ -63,6 +63,36 @@ def things():
         c.line(X(6.2), 3, X(head[0]), head[1], "t3", None, 1.3); c.ring(X(head[0]), head[1], .8, "b2", "s3"); c.rect(X(head[0] + .9) - .2, head[1], .7, .3, "k2"); c.rect(X(head[0] + .2), head[1] - .2, .25, .25, "r4"); [c.line(X(x), 5.2, X(x + .2), 6.7, "r3", None, .3) for x in (3.8, 4.8)]; c.save(f"br_dove{n}", .2)
 
 
+def ground():
+    """다리 끝의 돌바닥: 닳아 둥글어진 작은 돌을 줄 맞춰 깔고, 다리에서 학교 쪽으로 판돌 한 줄이 지난다"""
+    W, H, hh = 64, 48, 3.2; c = Canvas(W, H, "s1", 1480, scale=S); d = c.d
+    for j in range(15):
+        x = -d.uniform(0, 5); first = x; y = j * hh
+        while x < W + first - .5:
+            w = min(d.uniform(4.2, 6.6), W + first - x); w = w if W + first - x - w > 2.5 else W + first - x; k = d.choice(["s3", "s3", "s4", "s3", "s2", "s3", "s4"])
+            for o in (0, W):
+                c.rect(x + o + .2, y + .25, w - .45, hh - .5, k); c.rect(x + o + .5, y + .3, w - 1.1, .35, {"s2": "s3", "s3": "s4", "s4": "s5", "w5": "s4"}[k]); c.rect(x + o + .4, y + hh - .6, w - .9, .35, {"s2": "s1", "s3": "s2", "s4": "s3", "w5": "w4"}[k])
+                [c.rect(x + o + a, y + b, .3, .3, "s1") for a in (.1, w - .4) for b in (.15, hh - .5)]
+            x += w
+    for _ in range(70): x, y = d.uniform(0, W - 3), d.randrange(15) * hh - .1; c.rect(x, y, d.uniform(.6, 2.6), .35, d.choice(["g2", "g3", "g2"]))      # 틈의 이끼
+    c.save("br_cobble", .8)
+    c = Canvas(48, 41.6, "s2", 1481, scale=S); d = c.d
+    for j in range(4):
+        for i in range(-1, 3): x = i * 20.8 + (j % 2) * 10.4; w = 20.5; k = d.choice(["s4", "s5", "s4"]); c.rect(x, j * 10.4 + .15, w, 10.1, k); c.edge(x, j * 10.4 + .15, w, 10.1, "s5", "s3", .3); [c.shift(x + d.uniform(0, 17), j * 10.4 + d.uniform(.5, 9), d.uniform(.5, 3), d.uniform(.3, .8), d.choice([-1, 1])) for _ in range(16)]
+    c.save("br_flag", .8)
+    c = Canvas(32, 8, "s6", 1482, scale=S)      # 차 막는 쇠판: 흰 바탕에 주황 빗금
+    for x in range(-8, 40, 8): poly(c, [(x, 8), (x + 4, 8), (x + 8, 0), (x + 4, 0)], "r4")
+    [c.rect(x, d_, .5, .5, "w4") or c.rect(x + .1, d_ + .5, .25, c.d.uniform(.8, 2.6), "w5") for x, d_ in ((1, 1), (15, 1), (30, 1), (8, 5), (23, 5))]; c.save("br_guard", .6)
+    c = Canvas(21, 23, "r3", 1483, scale=S); c.edge(0, 0, 21, 23, "r4", "r1", .6); c.rect(10.3, 1.4, .4, 20, "r1"); c.rect(1.6, 2, 7.8, 5, "s6"); c.text("ホース", 5.5, 3.5, 2.2, "r2"); c.text("格納箱", 5.5, 5.7, 1.9, "r2"); c.rect(11.6, 10, .8, 3.2, "s5"); [c.rect(13, y, 5.6, .35, "r1") for y in (3, 4.2, 5.4)]; c.drips(1, 1, 19, 12, 18, -1); c.rect(0, 21.6, 21, 1.4, "r1"); c.save("br_hose", .7)
+    c = Canvas(20, 20, None, 1484, scale=S); R = 9.9; yy, xx = np.mgrid[0:c.a.shape[0], 0:c.a.shape[1]] / c.s - 10; rr = np.hypot(xx, yy); b = yy + .045 * xx ** 2      # 굽은 거울: 둥글게 휜 길과 비탈
+    for lo, k in ((-99, "v4"), (-5.5, "r5"), (-3, "o5"), (-1.4, "g3"), (1.2, "s5"), (2.4, "s3"), (6, "s2")): c.a[b > lo] = STEP[k]
+    c.a[(np.abs(xx - .6) < .9 + .22 * np.maximum(yy - 1.5, 0)) & (b > 1.8)] = STEP["s4"]; c.a[(xx < -4) & (b > -5) & (b < 1.2)] = STEP["s5"]; c.a[(xx < -4) & (b > -6.4) & (b < -4.8)] = STEP["k3"]; c.a[rr > 8.9] = STEP["r4"]; c.a[rr > R] = CLEAR; c.g[(rr < 8.9) & (b < -1.4)] = 90; c.save("br_mirror", .2)
+    c = Canvas(24, 12, "s6", 1485, scale=S); c.edge(0, 0, 24, 12, "s5", "s2", .4); c.rect(.8, .8, 22.4, 3.6, "b3"); c.text("車はここまで", 12, 2.7, 2.8, "s6"); c.text("この先 歩いてどうぞ", 12, 7.2, 2.1, "k2"); c.text("坂の町内会", 12, 10, 1.6, "b3"); c.save("br_stop", .3)
+    c = Canvas(20, 7, None, 1486, scale=S); d = c.d
+    for _ in range(150): x = d.gauss(10, 3.6); y = 6.6 - abs(d.gauss(0, 1)) * max(.3, 2.6 - abs(x - 10) * .3); c.rect(x, max(0, y), d.uniform(.5, 1.1), d.uniform(.3, .6), d.choice(["o2", "w4", "g3", "o3", "g2", "w5"]))
+    c.save("br_heap", .3)      # 쓸어 모은 잎
+
+
 # --- 사람
 KIT = dict(uchi="e4dcc4", uchi2="3f6480", logw="b88a58", croq="b0702c", paper="e4d2a8", can="b8493a", canrim="cfd0cc", leaf="6a8a4a")
 def fan_(t):
@@ -86,12 +116,21 @@ def bite_(t):
     return dict(sit=1, hip=(0, .50, -.04), feet=((-.07, .075, .28), (.08, .075, .24)), lean=.12 + .05 * u, nod=.12 + .08 * min(1, u) - .10 * g, look=.50 * g, hands=((-.05, .80 + .20 * u, .25 - .02 * u), (.05, .80 + .20 * u, .25 - .02 * u)), hold=[croq], mouth=2 if .33 < t < .40 else (1 if (ch and int(t * 40) % 2) or .08 < t < .28 else 0), blink=.36 < t < .42 or .70 < t < .73, pole=(.75, -.75, -.1))
 
 
+def sweep_(t):
+    """대비로 잎을 쓸어 모은다. 세 번 쓸고 허리를 펴 비탈 위를 본다"""
+    r = keys(t, (0, 0), (.62, 0), (.70, 1), (.90, 1), (.98, 0)); q = S_(t, 5) * (1 - r)
+    def broom(f, ends, face):
+        a, b = ends[1][0], ends[0][0]; u = (b - a) / np.linalg.norm(b - a); tip = b + u * ((b[1] - .28) / max(.3, -u[1])); f.limb(a - u * .22, tip, .011, .011, "logw"); f.stack(tip + u * .24, tip - u * .05, [(0, .105, .045), (.6, .060, .035), (1, .022, .022)], "twig", .1, 6)
+    return dict(hip=(.02 * q, .895, -.03), lean=.26 - .20 * r, nod=.26 - .44 * r, look=.35 * r, twist=.16 * q, hands=((-.02 + .12 * q, .86, .33), (.12 - .03 * q, 1.12 + .02 * r, .22)), hold=[broom], feet=((-.13, .075, .06), (.13, .075, -.06)), blink=.30 < t < .33 or .78 < t < .81, mouth=0, pole=(.8, -.5, -.3))
+
+
 CAST = {
+    "br_sweeper": dict(colors=C("c8926c", "bdb8ae", "8a9a94", "55524a", "3a302a", over="5a5f48", trim="4a4f3c", twig="8a6a3c", hat="c9b47c", **KIT), top="tee", low="pants", over="apron", hat="cap", hair="short", old=1, tall=.95, fat=1.02, sleeve="roll", hunch=.02, seed=1464),
     "br_gran": dict(colors=C("dba988", "bcb5ac", "7d6a8c", "4c4a50", "6a5648", over="b9c2b4", trim="a9b4a6", **KIT), top="tee", low="pants", over="jacket", mane=perm_, face="round", fem=True, old=1, tall=.87, fat=1.07, hunch=.045, sleeve="roll", seed=1461),
     "br_boy": dict(colors=C("d8a07a", "241e20", "ecece6", "2e3444", "e4e2de", **KIT), top="tee", low="pants", hair="mess", tall=.99, fat=.94, sleeve="short", seed=1462),
     "br_clerk": dict(colors=C("e6b494", "3e2a26", "a9c0c4", "3c4258", "4a3430", **KIT), top="shirt", low="skirt", hair="bob", fem=True, face="soft", tall=.95, fat=.97, sleeve="roll", hunch=.01, seed=1463),
 }
-CLIPS = {"br_gran_fan": ("br_gran", fan_, 48, 7, 16), "br_boy_lean": ("br_boy", lean_, 48, 6, 16), "br_clerk_bite": ("br_clerk", bite_, 48, 6.5, 16)}
+CLIPS = {"br_sweeper_sweep": ("br_sweeper", sweep_, 48, 6.5, 16), "br_gran_fan": ("br_gran", fan_, 48, 7, 16), "br_boy_lean": ("br_boy", lean_, 48, 6, 16), "br_clerk_bite": ("br_clerk", bite_, 48, 6.5, 16)}
 
 
-def draw(): floor(); paint(); things()
+def draw(): floor(); paint(); things(); ground()
