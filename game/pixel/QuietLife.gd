@@ -68,6 +68,7 @@ func build(quiet_in: RefCounted) -> void:
 	bank = load("res://pixel/QuietBank.gd").new()
 	bank.build(self)      # 학교 밑의 긴 축대
 	load("res://pixel/QuietBridge.gd").new().build(self)      # 시장에서 건너오는 육교 가운데의 쉼터
+	load("res://pixel/QuietDown.gd").new().build(self)      # 시장 쪽 계단 어귀
 	load("res://pixel/QuietUnder.gd").new().build(self)      # 그 밑의 보도와 라멘 수레
 	load("res://pixel/QuietGate.gd").new().build(self)      # 육교를 건너면 나오는 돌마당
 	load("res://pixel/QuietPark.gd").new().build(self)      # 그 아래 비탈 사람들의 주차장

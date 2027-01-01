@@ -623,10 +623,11 @@ func goods() -> void:
 		if not taken(k[1],k[2]):
 			loose(k[0],Vector3(k[1],0,k[2]))
 	loose("umbrellas",Vector3(-24.35,0,SOUTH-.32))
-	loose("bags",Vector3(-10.6,0,NORTH-.5))
+	var hush := "--quiet" in OS.get_cmdline_user_args()      # 계단 어귀의 물건은 QuietDown.gd 가 놓는다
+	if not hush: loose("bags",Vector3(-10.6,0,NORTH-.5))
 	loose("bags",Vector3(-19.6,0,SOUTH+.6))
 	# 자전거: 골목 어귀에 나란히
-	for i in 4:
+	for i in (0 if hush else 4):
 		var b := loose(["bike_r","bike_b","bike_s","bike_b"][i],Vector3(-10.95+.08*(i%2),0,-5.3-i*.8),false)
 		b.rotation.y = .72
 	for k: Array in [[-7.,4.6,-1],[-14.6,3.3,1],[3.1,2.,1],[15.,4.6,-1],[-22.1,5.95,1]]:
