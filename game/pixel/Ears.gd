@@ -173,6 +173,9 @@ func own_(title: String,db := 0.) -> void:
 	node.finished.connect(node.queue_free)
 	node.play()
 
+# 비탈의 저녁(--quiet)에서는 QuietSound.gd 가 소리를 맡는다. 시장의 웅성임과 발소리는 거리 안에서만 난다
+func far_() -> bool: return town.quiet!=null and town.quiet.sound!=null and not town.host and not town.in_street(at)
+
 # ---- 늘 하는 일
 func _process(delta: float) -> void:
 	var ear: Vector3 = town.eye.global_position
@@ -216,6 +219,7 @@ func _process(delta: float) -> void:
 		var goal: float = b[2]
 		if shop==null:
 			goal += -9. if host and host.to_local(at).z<-1.5 else 0.
+			if far_(): goal = -70.
 		elif b[3]==Vector3.INF:
 			goal = goal if host==shop else -70.
 		else:
@@ -236,6 +240,7 @@ func _process(delta: float) -> void:
 			reel.flush()
 
 func walk(step: float,delta: float,host: Node3D) -> void:
+	if far_(): return
 	if step>1.5:      # 걸은 것이 아니라 옮겨진 것
 		return
 	if step<.12*delta:

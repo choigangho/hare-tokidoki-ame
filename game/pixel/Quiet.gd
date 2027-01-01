@@ -11,6 +11,7 @@ var falling: Array = []
 var life: RefCounted      # 사람과 살림(QuietLife.gd)
 var folk: RefCounted      # 걸을 때 사람 그림을 한 방향씩만 올린다(QuietFolk.gd)
 var walk: RefCounted      # 발 디딜 높이와 막힘(QuietWalk.gd)
+var sound: Node3D        # 저녁의 소리(QuietSound.gd). --mute 로 끈다
 var midway: GDScript = load("res://pixel/Midway1.gd")
 
 static func on() -> bool:
@@ -40,6 +41,9 @@ func build(town_in: Control) -> void:
 			folk = load("res://pixel/QuietFolk.gd").new()
 			folk.build(town)
 			for node: Node3D in life.stay+life.souls.map(func(s: Array) -> Node3D: return s[0]): node.set_meta("quiet",true)
+	if "life" in parts and load("res://pixel/QuietSound.gd").wanted():
+		sound = load("res://pixel/QuietSound.gd").new()
+		sound.build(self)
 	if "dots" in parts: whole.call_deferred()      # 마지막 화면이 선 뒤에
 
 # 온통 도트: 집, 길, 잎, 하늘, 빛까지 화면 전체를 같은 크기의 점(640×360)과 시장의 56색으로 찍는다.
