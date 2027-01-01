@@ -99,9 +99,7 @@ var steps := 0
 var foot := 0             # 마지막에 디딘 바닥
 var notes: Array = []     # 뽑을 때 무엇이 났는지 적는다: [때, 이름, 거리, dB]
 var noting := false
-var even := false         # 영상에 맞출 때: 눈높이의 흔들림 sin(걸은 거리*4.4) 이 가장 낮고 높은 데서 발을 딛는다
 var late: Array = []      # [때, 줄]: 조금 늦게 디디는 발
-var far_gone := 0.        # 그때까지 걸은 거리
 
 static func wanted() -> bool:
 	var args := OS.get_cmdline_user_args()
@@ -391,18 +389,13 @@ func ground(p: Vector3) -> int:
 func tread(was: Vector3,delta: float) -> void:
 	var gone := Vector2(ear.x-was.x,ear.z-was.z).length()
 	if gone>1.5: return      # 걸은 것이 아니라 옮겨진 것
-	if gone<.12*delta and not even:
+	if gone<.12*delta:
 		walked = minf(walked,.4)      # 멈췄다 떼는 첫 발은 조금 빠르다
 		return
 	walked += gone
 	var pace := clampf(gone/delta,.4,3.6)
-	var climb := absf(ear.y-was.y)/maxf(gone,.001)
-	var stride := (.50+.17*pace)*(1. if climb<.3 else .72)
-	if even:
-		var half := floorf((far_gone*4.4+PI*.5)/PI)
-		far_gone += gone
-		if floorf((far_gone*4.4+PI*.5)/PI)==half: return
-	elif walked<stride: return
+	var stride := .38+.335*pace      # 산책의 박자. 1.55 m/s 에서 0.58초에 한 걸음, 천천히 걸으면 더 느긋하다
+	if walked<stride: return
 	walked = 0.
 	steps += 1
 	foot = ground(ear)

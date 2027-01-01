@@ -4,7 +4,7 @@ extends SceneTree
 # 길은 하나만 고른다
 #   --way=x,z/x,z/…            그 점들을 이어 초마다 1.2 m 로 걷는다. 점에 초를 더해 x,z,초 로 적으면 그때 그 점을 지난다(같은 점을 두 번 적으면 서 있는다)
 #   --cam=파일.json --fps=30   영상에 쓴 카메라: 한 장에 하나씩 [x,y,z,좌우각(라디안)]. y 는 눈높이
-#   --path=파일.txt           걷는 영상의 길(tools/pixel/paths). 한 줄이 0.25초(--every=)이고 눈 x,y,z, 보는 점 x,y,z. 발소리는 눈높이의 흔들림에 맞춘다
+#   --path=파일.txt           걷는 영상의 길(tools/pixel/paths). 한 줄이 0.25초(--every=)이고 눈 x,y,z, 보는 점 x,y,z.
 #   --place=처음초,끝초        --quiet-film 이 걷는 길(Quiet.gd 의 WALK)
 # 곁들이는 것: --clock=20 첫 장의 마을 시각(--quiet-film 은 20), --face=도 걷는 쪽 대신 늘 볼 쪽, --gain=8 마지막 크기(dB), --notes 무엇이 언제 났는지 적는다
 const LEAD := 2.5      # 앞에서 미리 틀어 두고 버리는 초
@@ -80,7 +80,6 @@ func _init() -> void:
 	town.stop = true      # 그림은 멈추고 시계는 내가 돌린다
 	var sound: Node3D = town.quiet.sound
 	sound.set_process(false)
-	sound.even = arg("path")!=""
 	sound.noting = "--notes" in OS.get_cmdline_user_args()
 	var tape := AudioEffectCapture.new()
 	tape.buffer_length = 4.
