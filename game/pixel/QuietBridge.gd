@@ -51,7 +51,7 @@ static func ways_bay(side: float) -> Array:
 static func blocks_() -> Array:
 	return [[LAMP_.x-.40,LAMP_.x+.5,LAMP_.y-.40,LAMP_.y+.40,TOP_],[-11.35,-10.8,BAY[2],BAY[2]+.95,SIT_],[MID_X+BAY[0]-.62,MID_X+BAY[0],AXIS_-1.55,AXIS_-.65,SIT_],
 		[MID_X-BAY[0],MID_X-BAY[0]+.72,AXIS_-1.35,AXIS_+1.35,SIT_],
-		[-15.2,-11.3,-15.15,-12.3,.4]]      # 마지막은 다리 밑의 라멘 트럭(QuietTruck.gd)
+		[-15.6,-7.95,-13.95,-12.55,.4]]      # 마지막은 계단 밑에 댄 자전거(QuietUnder.gd)
 
 var thin_b := {}
 func build(life_in: RefCounted) -> void:

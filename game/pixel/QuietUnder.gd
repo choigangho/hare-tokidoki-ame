@@ -1,12 +1,11 @@
 extends "res://pixel/QuietTruck.gd"
 # 육교 밑(QuietLife.gd 가 부른다). 사진처럼 시장 쪽에 넓은 보도와 흰 가드레일을 두고, 철길 쪽 보도는 육교에 가까워지며 넓어진다.
 # 차로: 시장 어귀 앞은 셋(철길 쪽 둘, 시장 쪽 하나)이고, 바깥 차로가 좁아져 육교 밑부터 둘이 된다. 찻길 안에는 기둥이 없다.
-# 계단 밑은 비를 맞지 않는 데라 해가 기울면 라멘 트럭(QuietTruck.gd)이 선다. 양옆은 붕어빵집과 오락실의 뒤: 밀가루 포대와 팥 깡통, 고치다 만 오락기.
+# 계단 밑은 비를 맞지 않는 데라 사진처럼 자전거를 댄다. 양옆은 붕어빵집과 오락실의 뒤: 밀가루 포대와 팥 깡통, 고치다 만 오락기.
 const CURB_U := [[-20.05,-12.3],[-20.5,-13.6],[-20.3,-15.2],[-19.5,-16.4],[-18.0,-17.3],[-13.3,-18.5],[-8.,-19.55],[-4.,-20.1],[-1.6,-19.9],[.6,-18.9],[2.6,-17.4],[4.1,-16.1]]
 const BACK_U := [[3.6,-15.65],[-3.9,-14.35],[-3.9,-10.0],[-20.05,-10.0]]
 const Bridge := preload("res://pixel/QuietBridge.gd")
 const SEA_U := -10.2      # 이보다 남쪽은 상점가의 땅
-const AT_U := Vector2(-13.2,-13.6)      # 트럭의 가운데. 머리는 동쪽, 손님은 길을 등진다
 static var low_u := {}
 static func ring_u() -> PackedVector2Array: return PackedVector2Array((CURB_U+BACK_U).map(func(k: Array) -> Vector2: return Vector2(k[0],k[1])))
 static func old_u(x: float,z: float) -> float:      # 재어 둔 옛 땅
@@ -54,7 +53,6 @@ func build(life_in: RefCounted) -> void:
 	guard_u()
 	north_n()
 	pier_u()
-	truck_t(Vector3(AT_U.x,lie_u(AT_U.x,AT_U.y),AT_U.y))
 	sweet_u()
 	games_u()
 	bikes_u()
@@ -285,10 +283,23 @@ func games_u() -> void:
 	stick("bw_dark",kit.p(6.6,2.35,.0),kit.p(6.6,2.35,-.12),.02)
 	town.lamp(kit.p(6.6,2.1,-.35),"ffcf92",1.6,3.4)
 
-# 장 보러 온 사람들의 자전거. 계단 밑 동쪽, 차례로 비스듬히 댔다
+# 장 보러 온 사람들의 자전거. 계단 밑 그늘에 차례로 비스듬히 댔고 한 대는 아무렇게나 세웠다
+const BIKES_U := [[-15.35,-13.35,3,.04],[-14.72,-13.20,0,-.06],[-14.15,-13.42,2,.02],[-13.50,-13.15,1,.10],[-12.05,-13.30,4,-.02],[-11.42,-13.22,0,.05],[-10.75,-13.2,2,.05],[-10.15,-13.3,3,-.03],[-9.5,-13.15,4,.08],[-8.3,-13.4,1,-.10]]
 func bikes_u() -> void:
-	for k: Array in [[-10.75,-13.2,2,.05],[-10.15,-13.3,0,-.03],[-9.5,-13.15,4,.08],[-8.3,-13.4,1,-.10]]:
-		cycle_(s(k[0],k[1]),Vector3(.18+k[3],0.,1.).normalized(),k[2])
+	for k: Array in BIKES_U: cycle_(s(k[0],k[1]),Vector3(.18+k[3],0.,1.).normalized(),k[2])
+	cycle_(s(-12.72,-13.75),Vector3(.95,0.,.42).normalized(),1)      # 바쁜 사람이 두고 간 것
+	# 바닥에 그은 흰 금: 여기까지만 댄다
+	for k: Array in [[-15.8,-13.2],[-13.1,-10.5],[-10.4,-7.9]]:
+		var v := [s(k[0],-14.27,.008),s(k[1],-14.27,.008),s(k[1],-14.19,.008),s(k[0],-14.19,.008)]
+		kit.quad("vg_line",v,[Vector2(0,0),Vector2(k[1]-k[0],0),Vector2(k[1]-k[0],.08),Vector2(0,.08)])
+	# 동쪽 기둥의 안내판과 갓등
+	var leg: Vector2 = Bridge.LEGS[1]
+	kit.stand(Vector3(leg.x,lie_u(leg.x,leg.y),leg.y),0.)      # 시장 쪽을 본다
+	board("yr_park",Rect2(-.17,1.25,.34,.44),-.295)
+	stick("bw_dark",kit.p(0.,2.72,-.24),kit.p(0.,2.80,-.62),.028)
+	kit.turn("yr_cream",kit.p(0.,2.64,-.62),[[.14,.02],[.11,.04],[.02,.15],[.015,.15]],14)
+	kit.turn("br_globe",kit.p(0.,2.62,-.62),[[.06,.0],[.045,.03],[.0,.045],[-.035,.0]],10)
+	town.lamp(kit.p(0.,2.45,-.95),"ffd9a0",1.7,4.6)
 	kit.stand(Vector3.ZERO,0.)
 
 func green_u() -> void:

@@ -1,5 +1,7 @@
 extends "res://pixel/QuietCycle.gd"
-# 포장마차 트럭(QuietUnder.gd 가 세운다). 낡은 민트색 작은 짐차의 짐칸에 나무집을 얹은 라멘집 夕凪軒.
+# 포장마차 트럭(QuietLife.gd 가 부른다). 자리는 상점가 입구 앞, 큰길 난간이 끝나고 턱 없이 이어진 빈 터(사진에는 흰 승합차가 서 있다).
+# 저녁마다 상점가가 내주는 칸에 뒷걸음쳐 들어와 머리를 큰길로 두고 선다. 뒷벽에 출점 허가증이 붙어 있다.
+# 낡은 민트색 작은 짐차의 짐칸에 나무집을 얹은 라멘집 夕凪軒.
 # 옆벽은 위아래로 갈라진다: 위쪽은 들어 올려 처마가 되고 아래쪽은 밖으로 눕혀 상이 된다. 둘을 접으면 벽이 꼭 닫힌다.
 # 짐칸이 곧 부뚜막이라 주인은 반대편 땅에 디딤판을 놓고 서서 삶는다. 바퀴에는 굄목을, 뒤 귀퉁이에는 받침 다리를 댔다.
 # 좌표: u 는 차의 길이(머리가 -), d 는 폭(손님 쪽이 -), y 는 땅에서. 그림은 tools/pixel/own/truck.py
@@ -8,12 +10,39 @@ const BOX_T := [-.64,1.66,.70]      # 나무집의 앞, 뒤, 폭 절반
 const BED_T := .66                  # 짐칸 바닥
 const PLATE_T := 2.28               # 도리
 const HINGE_T := 2.10               # 들어 올린 벽의 돌쩌귀
-const FLAP_T := Vector2(1.035,.11)  # 벽이 나간 길이와 들린 높이
+const FLAP_T := [Vector2(1.035,.11),Vector2(.74,.08)]  # 손님 쪽과 주인 쪽의 벽이 나간 길이와 들린 높이. 주인 쪽은 표지 기둥에 닿지 않게 짧다
 const STOVE_T := .88
 const COUNTER_T := .985
 const COOK_T := .50
-func truck_t(o: Vector3) -> void:
-	kit.stand(o,PI)
+const AT_T := Vector3(-33.68,.008,-5.90)
+const WAY_T := -PI*.5+.18      # 머리는 북쪽 큰길, 손님은 서쪽. 난간과 나란히 조금 튼다
+func build(life_in: RefCounted) -> void:
+	life = life_in
+	dice.seed = 1027
+	start(life.village,Vector3.ZERO,0.)
+	var node := Node3D.new()
+	node.name = "truck"
+	var was: Array = [town.stage,town.bins]
+	was[0].add_child(node)
+	town.stage = node
+	town.bins = {}
+	truck_t(AT_T,WAY_T)
+	lot_t()
+	town.pack()
+	town.stage = was[0]
+	town.bins = was[1]
+	for i in 15:      # 비스듬히 선 몸을 작은 네모로 나누어 막는다
+		for d: float in [-1.0,-.6,-.2,.2,.6,1.0]:
+			if d<-.9 and (i<4 or i>12): continue      # 상이 없는 머리와 꽁무니 곁은 비운다
+			shut_t(-1.75+i*.26,d,.20)
+	for u: float in STOOLS_T: shut_t(u,-1.34,.20)
+func shut_t(u: float,d: float,r: float) -> void:
+	kit.stand(AT_T,WAY_T)
+	var q: Vector3 = kit.p(u,0.,d)
+	town.solid.append(Rect2(q.x-r,q.z-r,r*2.,r*2.))
+const STOOLS_T := [-.52,.02,.62]
+func truck_t(o: Vector3,way: float) -> void:
+	kit.stand(o,way)
 	car_at = Transform3D(Basis(kit.deep,Vector3.UP,kit.right),o)
 	cab_t()
 	frame_t()
@@ -152,8 +181,9 @@ func flap_t(e: float) -> void:
 	var a: float = BOX_T[0]+.085
 	var b: float = BOX_T[1]-.085
 	var w: float = BOX_T[2]
-	var at := func(u: float,k: float,h: float) -> Vector3: return kit.p(u,HINGE_T-.012+FLAP_T.y*k+h,e*(w+.012+FLAP_T.x*k))
-	var t := [Vector2(0,0),Vector2(b-a,0),Vector2(b-a,FLAP_T.x),Vector2(0,FLAP_T.x)]
+	var reach: Vector2 = FLAP_T[0 if e<0. else 1]
+	var at := func(u: float,k: float,h: float) -> Vector3: return kit.p(u,HINGE_T-.012+reach.y*k+h,e*(w+.012+reach.x*k))
+	var t := [Vector2(0,0),Vector2(b-a,0),Vector2(b-a,reach.x),Vector2(0,reach.x)]
 	for h: float in [.012,-.012]:
 		var v := [at.call(a,0.,h),at.call(b,0.,h),at.call(b,1.,h),at.call(a,1.,h)]
 		var up := (h>0.)==(e<0.)
@@ -179,6 +209,8 @@ func stove_t() -> void:
 	kit.box("yr_steel",a,b,STOVE_T-.10,STOVE_T-.03,w-.01,w+.012)
 	for u: float in [.44,.66,1.10,1.30]: kit.turn("bw_dark",kit.p(u,STOVE_T-.085,w+.03),[[.035,.0],[.035,.022],[.0,.022]],8)
 	for k: Array in [[-.44,"gd_crate"],[-.10,"yr_case"],[1.05,"gk_paint3"]]: kit.box(k[1],k[0]-.06,k[0]+.25,BED_T+.012,BED_T+.11,.28,w-.04)
+	town.face("yr_lap",kit.p(b,STOVE_T-.10,w+.036),-kit.right,Vector3.DOWN,Vector2(b-a,.20))      # 내려 접은 아래 벽
+	kit.box("yr_post",a,b,STOVE_T-.31,STOVE_T-.285,w+.012,w+.036)
 	# 상: 아래 벽을 눕힌 두꺼운 널과 버팀쇠
 	kit.box("yr_pale",a-.04,b+.04,COUNTER_T-.035,COUNTER_T,-w-.36,-w+.05)
 	kit.box("yr_post",a-.04,b+.04,COUNTER_T-.045,COUNTER_T+.004,-w-.385,-w-.358)
@@ -280,12 +312,13 @@ func front_t() -> void:
 	town.lamp(c-kit.deep*.10+Vector3.DOWN*.42,"ff8a5a",.8,2.6)
 
 func folk_t() -> void:
-	for u: float in [.02,.62,1.20]: stool_t(u,-1.32)
-	life.later.append(["ub_man_slurp",kit.p(.02,.185,-1.26),0.])
-	life.later.append(["ub_uncle_sake",kit.p(.62,.185,-1.26),0.])
-	for i in 4: kit.box("wb_pine",COOK_T-.55,COOK_T+.55,.165,.20,.78+i*.135,.90+i*.135)
-	for u: float in [-.46,.0,.46]: kit.box("wb_pine",COOK_T+u-.03,COOK_T+u+.03,.0,.165,.78,1.305)
-	life.later.append(["ub_cook_boil",kit.p(COOK_T,.20,.97),PI])
+	var way := atan2(kit.deep.x,kit.deep.z)
+	for u: float in STOOLS_T: stool_t(u,-1.32)
+	life.later.append(["ub_man_slurp",kit.p(.02,.185,-1.26),way])
+	life.later.append(["ub_uncle_sake",kit.p(.62,.185,-1.26),way])
+	for i in 3: kit.box("wb_pine",COOK_T-.50,COOK_T+.50,.165,.20,.76+i*.125,.87+i*.125)
+	for u: float in [-.42,.42]: kit.box("wb_pine",COOK_T+u-.03,COOK_T+u+.03,.0,.165,.76,1.12)
+	life.later.append(["ub_cook_boil",kit.p(COOK_T,.20,.93),way+PI])
 	life.vents.append([kit.p(COOK_T+.07,STOVE_T+.24,.44),12,1.5,.16,.55])
 	life.vents.append([kit.p(1.18,3.12,.22),8,1.7,.10,.40])
 func stool_t(u: float,d: float) -> void:      # 발걸이가 있는 높은 의자
@@ -302,13 +335,34 @@ func yard_t() -> void:
 	for k: Array in [[-1.60,-1.],[-.96,1.]]:
 		for e: float in [-.60,.60]:
 			kit.beam("wb_pine",kit.p(k[0],.0,e),kit.p(k[0]-k[1]*.07,.10,e),.10,.13)
-	kit.turn("yr_steel",kit.p(1.38,.0,1.02),[[1.02,.0],[1.02,.05],[.96,.06],[.92,.15],[.08,.155],[.0,.12]],14)
-	kit.turn("cf_iron",kit.p(1.38,.0,1.02),[[1.10,.0],[1.10,.07],[1.02,.07]],8)
-	stick("pz_red",kit.p(1.34,1.0,.98),kit.p(1.18,.84,.72),.020)
-	for k: Array in [[-.34,1.02],[-.34,1.40]]: pail_u(kit.p(k[0],.0,k[1]))
-	for j in 2: kit.box("pk_mikan" if j else "gd_crate",-.98,-.56,j*.28,.02+j*.28+.24,.98,1.34)
-	for i in 6: kit.turn("gk_paint1" if i%3 else "gk_paint3",kit.p(-.91+.10*(i%4),.50,1.08+.15*(i/4)),[[.22,.0],[.22,.014],[.16,.016],[.11,.034],[.0,.034]],8)
-	town.loose("br_bag",kit.p(-.46,.0,-1.02))
+	kit.turn("yr_steel",kit.p(1.34,.0,.92),[[1.02,.0],[1.02,.05],[.96,.06],[.92,.15],[.08,.155],[.0,.12]],14)
+	kit.turn("cf_iron",kit.p(1.34,.0,.92),[[1.10,.0],[1.10,.07],[1.02,.07]],8)
+	stick("pz_red",kit.p(1.30,1.0,.88),kit.p(1.18,.84,.72),.020)
+	pail_u(kit.p(-.26,.0,.98))
+	for j in 2: kit.box("pk_mikan" if j else "gd_crate",-1.02,-.60,j*.28,.02+j*.28+.24,.78,1.12)
+	for i in 6: kit.turn("gk_paint1" if i%3 else "gk_paint3",kit.p(-.96+.10*(i%4),.50,.87+.14*(i/4)),[[.22,.0],[.22,.014],[.16,.016],[.11,.034],[.0,.034]],8)
+	town.loose("br_bag",kit.p(1.02,.0,-1.02))
+
+# 상점가가 내주는 칸: 흰 모서리 금, 뒷벽의 허가증, 저녁 장사를 알리는 세움판
+func lot_t() -> void:
+	for a: float in [-2.02,2.10]:
+		for e: float in [-1.,1.]:
+			var q := signf(a)
+			var x := .96*e
+			kit.flat("vg_line",minf(a,a-q*.55),maxf(a,a-q*.55),x-.04,x+.04,.016)
+			kit.flat("vg_line",a-.04,a+.04,minf(x,x-e*.40),maxf(x,x-e*.40),.018)
+	end_t("yr_permit",BOX_T[1]+.022,1.,Rect2(.34,1.36,.27,.36))
+	end_t("yr_post",BOX_T[1]+.018,1.,Rect2(.325,1.345,.30,.39))
+	var was: Array = [kit.zero,kit.right,kit.deep]
+	kit.stand(Vector3(-32.75,.01,-3.35),.25)      # 세움판은 상점가에서 나오는 사람을 본다
+	for side: float in [1.,-1.]:
+		for e: float in [-.21,.21]: kit.beam("yr_post",kit.p(e,.0,side*.16),kit.p(e,.86,side*.02),.03,.025)
+	var v := [kit.p(-.21,.84,-.035),kit.p(.21,.84,-.035),kit.p(.21,.16,-.148),kit.p(-.21,.16,-.148)]
+	kit.quad("yr_stand",v,[Vector2(0,0),Vector2(.42,0),Vector2(.42,.69),Vector2(0,.69)])
+	kit.quad("yr_pale",[v[1],v[0],v[3],v[2]].map(func(p: Vector3) -> Vector3: return p+kit.deep*.012),[Vector2(0,0),Vector2(.42,0),Vector2(.42,.69),Vector2(0,.69)])
+	kit.zero = was[0]
+	kit.right = was[1]
+	kit.deep = was[2]
 
 func lantern_u(c: Vector3) -> void:
 	var r := [[.22,.07],[.18,.12],[.10,.155],[.0,.165],[-.10,.155],[-.18,.12],[-.22,.07]]
