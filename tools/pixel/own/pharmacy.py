@@ -103,7 +103,7 @@ def await_(t):
 CAST = {
     "herbalist": dict(colors=C("dba888", "8e8a86", "4a5450", "3a3a40", "2a2624", over="d8d2c0", **JARS), top="knit", low="pants", over="apron", hair="bun", fem=True, old=1, glasses="6a5a48", seed=171),
     "grinder_": dict(colors=C("d29e7a", "2a2422", "5c6a70", "3c3a38", "2a2624", over="4a4038", **JARS), top="shirt", low="pants", over="apron", hair="buzz", sleeve="roll", seed=172),
-    "herbgirl": dict(colors=C("deac8a", "2e2522", "8a5a4a", "3e4450", "2e2826", over="c8c0aa", **JARS), top="knit", low="pants", over="apron", hair="bob", fem=True, tall=.95, seed=173),
+    "herbgirl": dict(colors=C("deac8a", "2e2522", "4c6672", "3e4450", "2e2826", over="c8c0aa", **JARS), top="knit", low="pants", over="apron", hair="bob", fem=True, tall=.95, seed=173),
     "cougher": dict(colors=C("cc9874", "b0aca4", "6a5a4c", "44424a", "2e2826", over="4a4c44", scarf="8a4a3c", **JARS), top="knit", low="pants", over="jacket", hair="short", old=1, scarf=1, tall=.95, seed=174),
 }
 CLIPS = {"herbalist_weigh": ("herbalist", weigh, 80, 9, 16), "grinder__roll": ("grinder_", grind, 64, 12, 16), "herbgirl_drawer": ("herbgirl", drawer_, 72, 8, 16), "cougher_wait": ("cougher", await_, 64, 6, 16)}

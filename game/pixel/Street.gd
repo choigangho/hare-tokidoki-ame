@@ -127,6 +127,7 @@ func _ready() -> void:
 	if village:
 		var before := stage.get_child_count()
 		village.build(self)
+		wild = stage.get_children().slice(before)
 		if longer or "--lean" in OS.get_cmdline_user_args():
 			for node: Node in stage.get_children().slice(before): lean(node)
 	if gloomy: soak()
@@ -984,7 +985,9 @@ func rest() -> void:
 
 # 가게를 켜 둘 거리(p 는 그 가게의 안쪽 좌표). 마당 끝에서도 길 건너 집이 보이고, 골목과 육교에서는 마주 보이는 집이 끝까지 보인다.
 # 촬영용으로 늘린 거리에서는 먼 가게도 끄지 않는다. 꺼 두면 기둥만 늘어선 빈 거리로 보인다.
-func in_sight(p: Vector3) -> bool: return longer!=null or absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.
+var tight := 99.      # 가게 안 사진을 찍을 때 이보다 먼 집은 켜지 않는다
+var wild: Array[Node] = []      # 상점가 밖 마을의 마디
+func in_sight(p: Vector3) -> bool: return absf(p.x)<tight and (longer!=null or absf(p.x)<24. and p.z<20. or absf(p.x)<7. and p.z<58.)
 
 # 발 디딘 자리의 높이. 위층이 있는 가게에서만 0이 아니다.
 func footing(p: Vector3) -> float:

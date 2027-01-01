@@ -174,7 +174,7 @@ def watch(t, lean=.04, o=0.):
     return dict(sit=1, hip=(0, .50, -.05), feet=((-.11, .075, .30), (.13, .075, .22)), lean=lean + .06 * n, nod=-.10 + .05 * n + .10 * k, tilt=.10 * n, look=(.6 if o else -.6) * k, hands=((-.13, .60, .24), (.13 - .04 * n, .61, .25)), mouth=1 if k > .5 and int(t * 48) % 3 else 0, blink=.30 < t < .33 or .72 < t < .74, pole=(.6, -.8, -.2))
 CAST = {
     "watcher": dict(colors=C("d29a78", "9a948e", "5a5a4c", "3a3a42", "2a2624", over="4a3e34", **WD), top="knit", low="pants", over="jacket", hair="side", old=1, seed=204),
-    "grandkid": dict(colors=C("e8b898", "2a2022", "a8603c", "34405a", "4a3a34", **WD), top="knit", low="pants", hair="bob", fem=True, tall=.90, fat=.92, seed=205),
+    "grandkid": dict(colors=C("e8b898", "2a2022", "4f7484", "34405a", "4a3a34", **WD), top="knit", low="pants", hair="bob", fem=True, tall=.90, fat=.92, seed=205),
     "curioman": dict(colors=C("cda27e", "c8c2b8", "3e4a54", "34343c", "2a2624", over="5a4a3a", **WD), top="knit", low="pants", over="jacket", hair="short", old=1, glasses="7a6a50", beard=1, seed=201),
     "rummager": dict(colors=C("d8a886", "2c2220", "6a7a6a", "4a4650", "332a26", over="a8906a", **WD), top="shirt", low="pants", over="apron", hair="short", sleeve="roll", seed=202),
     "lampgirl": dict(colors=C("e0b090", "3a2a24", "8a5a4a", "3c3e4a", "2e2826", over="46505a", scarf="b08a50", **WD), top="knit", low="pants", over="coat", hair="bob", fem=True, scarf=1, tall=.97, seed=203),

@@ -110,7 +110,7 @@ const CUTS := {
 # 편집판의 컷은 edit.json 에 적는다. 소리(tools/pixel/score_cut.py)와 잇기(tools/pixel/cut.py)도 같은 표를 읽는다
 static func table() -> Dictionary:
 	var out := CUTS.duplicate()
-	for file: String in ["edit","edit_shops"]:
+	for file: String in ["edit","edit_shops","edit_stills"]:
 		if FileAccess.file_exists("res://pixel/%s.json"%file): out.merge(JSON.parse_string(FileAccess.get_file_as_string("res://pixel/%s.json"%file)).cuts,true)
 	return out
 
@@ -826,7 +826,31 @@ func coarse(town: Control,wide: int) -> void:
 		for mat: ShaderMaterial in town.skins.values()+town.threads+town.extra: mat.set_shader_parameter("fine",1.)
 		town.last.set_shader_parameter("dither",.022)
 
+# 사진을 여러 번 고쳐 찍을 때: --serve=폴더 를 붙이면 꺼지지 않고 그 폴더의 job.json {"list":[컷:장…],"size":[가로,세로],"out":폴더} 을 기다려 찍고 지운다. 켜는 데 드는 1분을 아낀다
 func play(town: Control,args: PackedStringArray) -> void:
+	var desk := ""
+	for a: String in args: if a.begins_with("--serve="): desk = a.trim_prefix("--serve=")
+	if desk=="":
+		await run_(town,args)
+		return
+	RenderingServer.render_loop_enabled = false
+	FileAccess.open(desk+"/ready",FileAccess.WRITE).store_string("1")
+	while true:
+		var path := desk+"/job.json"
+		if not FileAccess.file_exists(path):
+			OS.delay_msec(100)
+			await town.get_tree().process_frame
+			continue
+		var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		town.get_window().size = Vector2i(job.size[0],job.size[1])
+		town.FINE = Vector2i(job.size[0],job.size[1])
+		town.grain(true)
+		await town.get_tree().process_frame
+		await run_(town,PackedStringArray(["--reel",job.out]+job.list))
+		RenderingServer.render_loop_enabled = false
+		DirAccess.remove_absolute(path)
+		printerr("끝 ",job.list," 그림 %d MB"%(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1e6))
+func run_(town: Control,args: PackedStringArray) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH,true)
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_HEXAGON)
 	var k := args.find("--reel")
@@ -839,6 +863,9 @@ func play(town: Control,args: PackedStringArray) -> void:
 		var last := int(span[-1])
 		RenderingServer.render_loop_enabled = false
 		now_ = cut
+		for node: Node in town.wild: if node is Node3D: node.visible = not cut.get("still",false)
+		town.tight = float(cut.get("tight",9.)) if cut.get("still",false) else 99.      # 가게 안만 보이는 사진은 마을과 바닥의 비침을 그리지 않는다
+		var t0 := Time.get_ticks_msec()
 		lens(town,cut)
 		dress(town,cut)
 		hang(town,cut)
@@ -918,7 +945,9 @@ func play(town: Control,args: PackedStringArray) -> void:
 		var world := (first-early-1)/RATE
 		town.keep = {}
 		town.eye.near = .06
+		printerr("차림 ",Time.get_ticks_msec()-t0)
 		muster(town,cut,first,last)
+		printerr("사람 ",Time.get_ticks_msec()-t0)
 		for arg: String in OS.get_cmdline_user_args(): if arg.begins_with("--hop="): hop = int(arg.trim_prefix("--hop="))      # 움직임만 볼 때 몇 장마다 하나씩
 		for i in range(first-early,last+1):
 			var t := maxf(ease_(cut.ramp,maxf(i,0)/RATE) if cut.has("ramp") else i/RATE,0.)      # 카메라가 가는 때
@@ -967,9 +996,10 @@ func play(town: Control,args: PackedStringArray) -> void:
 				flash_.position = Vector3(cut.flash[1],cut.flash[2],cut.flash[3])
 				var since: float = i/RATE-cut.flash[0]
 				flash_.light_energy = cut.flash[4]*exp(-since*5.) if since>=0. else 0.
-			var draw := i>=first-(8 if first==last else 5) and (i<first or (i-first)%hop==0)
-			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw else SubViewport.UPDATE_DISABLED
+			var draw := i>=first-(5 if first!=last else int(cut.get("settle",6))) and (i<first or (i-first)%hop==0)
+			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw and (v==town.world or not cut.get("still",false)) else SubViewport.UPDATE_DISABLED
 			RenderingServer.render_loop_enabled = draw
 			if draw: await RenderingServer.frame_post_draw
+			if draw: printerr("  장 ",i," ",Time.get_ticks_msec()-t0)
 			else: await town.get_tree().process_frame
 			if i>=first and (i-first)%hop==0: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])

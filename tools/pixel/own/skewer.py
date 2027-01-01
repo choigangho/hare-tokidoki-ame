@@ -199,7 +199,7 @@ THING = dict(meat="8a4a22", leek="8a9a5a", bamboo="d8c08a", fan="c8b48a", beer="
 CAST = {
     "charman": dict(colors=C("c98a66", "2c2624", "3a4252", "2e3038", "2a2420", over="26303e", hat="e6dcc8", trim="c8b48a", **THING), top="tee", low="pants", over="apron", hat="towel", hair="buzz", sleeve="roll", beard=1, fat=1.10, belly=.03, seed=121),
     "gulper": dict(colors=C("d29a78", "3a302e", "d8d8d4", "3a4050", "2a2424", over="4c5a5c", **THING), top="shirt", low="pants", over="jacket", hair="side", fat=1.05, seed=122),
-    "biter": dict(colors=C("dfae8c", "4a3228", "a86a4a", "4a4a52", "3a2e2a", scarf="d0c0a0", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.94, scarf=1, seed=123),
+    "biter": dict(colors=C("dfae8c", "4a3228", "54707c", "4a4a52", "3a2e2a", scarf="d0c0a0", **THING), top="knit", low="pants", hair="bob", fem=True, tall=.94, scarf=1, seed=123),
     "fetcher": dict(colors=C("d8a27c", "2a2226", "b8b0a0", "4a4640", "3a302a", over="5a4a3a", **THING), top="shirt", low="pants", over="jacket", hair="short", seed=126),
     "regular": dict(colors=C("c99470", "8a8684", "7a6a5a", "3c3a40", "2a2424", **THING), top="shirt", low="pants", hair="buzz", old=1, sleeve="roll", fat=1.08, belly=.02, seed=127),
     "sk_boss": dict(colors=C("d09672", "5a5452", "dcd8d0", "34363e", "241e20", **THING), top="shirt", low="pants", hair="side", sleeve="roll", fat=1.14, belly=.04, seed=131),

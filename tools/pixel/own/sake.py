@@ -158,7 +158,7 @@ GEAR = dict(glass="3c5a34", glass2="5a3a22", label="e8dec4", liquor="efe6c8", cl
 CAST = {
     "brewer": dict(colors=C("cb9670", "3a3230", "d4cdbd", "34363e", "2e2622", over="24344a", trim="c8b890", **GEAR), top="shirt", low="pants", over="apron", hair="buzz", sleeve="roll", fat=1.10, belly=.03, beard=1, seed=71),
     "oldhand": dict(colors=C("c8906c", "b4aea6", "6a6e64", "4a463e", "2e2824", over="4e4a40", hat="6a5c48", **GEAR), top="knit", low="pants", over="jacket", hair="short", hat="cap", old=1, tall=.94, seed=72),
-    "docker": dict(colors=C("bd8660", "2a2422", "7a4a34", "3e4654", "2c2826", **GEAR), top="knit", low="pants", hair="buzz", sleeve="roll", fat=1.08, seed=73),
+    "docker": dict(colors=C("bd8660", "2a2422", "3f5266", "3e4654", "2c2826", **GEAR), top="knit", low="pants", hair="buzz", sleeve="roll", fat=1.08, seed=73),
     "caller": dict(colors=C("dfaa88", "4a3228", "c8b494", "5a4a44", "40302a", over="6a3a34", **GEAR), top="knit", low="pants", over="jacket", hair="bun", fem=True, tall=.95, seed=74),
 }
 CLIPS = {

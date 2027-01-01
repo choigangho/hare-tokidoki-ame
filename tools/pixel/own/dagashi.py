@@ -190,7 +190,7 @@ CAST = {
     "obaba": dict(colors=C("d8a888", "a8a29a", "6a5a6a", "4a4450", "4a3e3a", over="8a7a6a", **YARN), top="knit", low="pants", over="apron", hair="bun", fem=True, old=1, tall=.88, fat=1.06, seed=131),
     "homeward": dict(colors=C("d29c7a", "2c2624", "d8d8d0", "33363e", "241e1e", over="3c4048", tie="6a2f2c", **YARN), top="shirt", low="pants", over="jacket", hair="side", seed=132),
     "dangler": dict(colors=C("e2b090", "2e2426", "d8d2c4", "343c4e", "5a3a2e", over="343c4e", **YARN), top="shirt", low="pants", hair="bob", fem=True, tall=.80, seed=133),
-    "plucker": dict(colors=C("d8a27e", "33281f", "7a4a34", "56604e", "3a3028", **YARN), top="tee", low="pants", hair="short", tall=.72, seed=134),
+    "plucker": dict(colors=C("d8a27e", "33281f", "56684c", "56604e", "3a3028", **YARN), top="tee", low="pants", hair="short", tall=.72, seed=134),
 }
 CLIPS = {"obaba_doze": ("obaba", doze, 96, 8, 16), "homeward_crouch": ("homeward", crouch, 72, 8, 16), "dangler_ramune": ("dangler", ramune, 64, 8, 16), "plucker_reach": ("plucker", reach, 56, 8, 16)}
 

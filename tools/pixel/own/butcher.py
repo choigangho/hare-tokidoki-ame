@@ -178,7 +178,7 @@ CAST = {
     "granpa": dict(colors=P("d09c78", "c0bab4", "6a6e5a", "44424a", "2e2826", over="54503e"), top="shirt", low="pants", over="jacket", hair="short", old=1, glasses="3a3230", tall=.95, seed=411),
     "granma": dict(colors=P("dcac8a", "c4beb8", "7a5a6a", "4a4450", "3a2c2a", scarf="d8ccb0"), top="knit", low="pants", hair="bun", fem=True, old=1, tall=.90, scarf=1, seed=412),
     "son": dict(colors=P("d49e78", "241e20", "c8ccc8", "343844", "221c1c"), top="shirt", low="pants", hair="side", sleeve="roll", fat=1.06, seed=413),
-    "bride": dict(colors=P("e8ba9a", "3a2622", "c08a5a", "4a4450", "3a2a2a"), top="knit", low="pants", hair="long", fem=True, tall=.94, seed=414),
+    "bride": dict(colors=P("e8ba9a", "3a2622", "7f9a8c", "4a4450", "3a2a2a"), top="knit", low="pants", hair="long", fem=True, tall=.94, seed=414),
     "bu_boy": dict(colors=P("ecbe9c", "241c1e", "4a6a84", "4a4238", "3a2e2a"), top="tee", low="pants", hair="bob", tall=.70, fat=.9, seed=415),
     "clerk2": dict(colors=P("dba482", "2a2226", "dcdcd8", "2e3440", "221c20", over="454a58"), top="shirt", low="pants", over="jacket", hair="short", glasses="2a282c", seed=416),
     "chief": dict(colors=P("cc9270", "6a6460", "e0dcd2", "34363e", "241e20", over="4a4038"), top="shirt", low="pants", over="jacket", hair="side", fat=1.14, belly=.04, seed=417),
