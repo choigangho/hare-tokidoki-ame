@@ -69,6 +69,7 @@ func build(quiet_in: RefCounted) -> void:
 	bank.build(self)      # 학교 밑의 긴 축대
 	load("res://pixel/QuietBridge.gd").new().build(self)      # 시장에서 건너오는 육교 가운데의 쉼터
 	load("res://pixel/QuietGate.gd").new().build(self)      # 육교를 건너면 나오는 돌마당
+	load("res://pixel/QuietPark.gd").new().build(self)      # 그 아래 비탈 사람들의 주차장
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]

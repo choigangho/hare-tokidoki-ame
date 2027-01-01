@@ -28,6 +28,7 @@ static func blocks_() -> Array:
 	return [[MID_X-far,MID_X+far,MID_Z-wide,MID_Z+wide,TOP_],[MID_X-wide,MID_X+wide,MID_Z-far,MID_Z+.5,TOP_],
 		[MID_X-.38,MID_X+.50,MID_Z+.5,MID_Z+1.08+wide,TOP_]]
 
+var thin_b := {}
 func build(life_in: RefCounted) -> void:
 	life = life_in
 	dice.seed = 1717
@@ -35,6 +36,16 @@ func build(life_in: RefCounted) -> void:
 	deck_b()
 	shell_b()
 	for side: float in [-1.,1.]: rail_b(side)
+	var was: Array = [town.stage,town.bins]
+	var thin := Node3D.new()
+	thin.name = "thin"
+	was[0].add_child(thin)
+	town.stage = thin
+	town.bins = thin_b
+	town.pack()
+	for k: Node in thin.get_children(): (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	town.stage = was[0]
+	town.bins = was[1]
 	piers_b()
 	lamp_b()
 	seats_b()
@@ -96,6 +107,8 @@ func rail_b(side: float) -> void:
 		kit.stand(line[i],atan2(-u.z,u.x))
 		while next<=walked+step+.0001:
 			var p: Vector3 = line[i]+u*(next-walked)
+			var keep: Dictionary = town.bins
+			if p.z<-34.: town.bins = thin_b      # 이 살들의 그림자는 멀리 주차장에 떨어진다. 그만큼 멀면 실제로는 흐려져 안 보인다
 			if n%11==0: kit.beam("br_rail",p+Vector3.UP*.13,p+Vector3.UP*1.1,.105,.075)
 			else:
 				var knee := .60+.31*cos(next*3.05*side)
@@ -103,6 +116,7 @@ func rail_b(side: float) -> void:
 				kit.beam("br_rail",p-s+Vector3.UP*1.08,p-s+Vector3.UP*(knee+.03),.028,.032)
 				kit.beam("br_rail",p+s+Vector3.UP*.14,p+s+Vector3.UP*(knee-.03),.028,.032)
 				kit.beam("br_rail",p-s*1.25+Vector3.UP*(knee+.05),p+s*1.25+Vector3.UP*(knee-.05),.034,.034)
+			town.bins = keep
 			n += 1
 			next += gap
 		walked += step
