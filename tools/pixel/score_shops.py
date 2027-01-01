@@ -109,7 +109,7 @@ def glow(path):
     M.bed(T / "beds/birds.ogg", -30, env("g_tea")); M.bed(B / "bed_diners.ogg", -40, env("g_sak"), 120, 900, 12); M.bed(A / "sfx/water_loop.wav", -31, env("g_gol2"), 80, 1500); M.bed(B / "bed_boil.ogg", -34, env("g_tea"), 100, 1400); M.bed(T / "beds/wind.ogg", -38, env("g_cur"), 60, 700)
     def few(n, kind, times, gain, **kw):
         for i, q in enumerate(times): M.hit(kind[i % len(kind)] if isinstance(kind, list) else kind, at[n] + q, gain, rnd.uniform(-.5, .5), **kw)
-    few("g_dag2", TICK, (1.2, 2.6), .16, lo=900); few("g_dag2", CLOTH, (.9, 3.1), .2); few("g_sak", pour(2.4), (1.3,), .4); few("g_sak", BOWL, (4.2,), .22); few("g_flo2", DRIP, (.8, 1.7, 2.3, 3.4, 4.1), .32); few("g_gol2", DRIP, (.7, 1.2, 1.9, 2.9, 3.3, 4.3), .2, hi=1800)
+    few("g_dag2", TICK, (1.2, 2.6), .16, lo=900); few("g_dag2", CLOTH, (.9, 3.1), .2); few("g_sak", pour(2.4), (1.3,), .4); few("g_sak", BOWL, (4.2,), .22); few("g_flo3", DRIP, (.8, 1.7, 2.3, 3.4, 4.1), .32); few("g_gol2", DRIP, (.7, 1.2, 1.9, 2.9, 3.3, 4.3), .2, hi=1800)
     few("g_clo2", TICK, np.arange(.4, 6, .5), .42); few("g_clo2", TICK, np.arange(.55, 6, .4), .14, lo=1500); few("g_clo2", TICK, np.arange(.7, 6, 1.), .26, hi=1600); few("g_tea", BOWL, (2.4,), .2); few("g_tea", WOOD, (3.6,), .16); few("g_cur", one((S, "creak_*.ogg")), (1., 3.6), .2); few("g_cur", CLANK[2], (2.42,), .3, lo=400); few("g_cur", WOOD[0], (2.5,), .3)      # 유리판이 바뀌는 소리
     M.out(path, .06, .1)
 

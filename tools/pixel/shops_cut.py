@@ -90,7 +90,7 @@ def hand(d, w):
 
 
 # ── 저녁볕: 다음 가게의 밝은 곳부터 스며들며 넘어간다
-GLOW = ["g_sun", "g_dag2", "g_sak", "g_flo2", "g_gol2", "g_clo2", "g_tea", "g_cur"]; SOAK = 36
+GLOW = ["g_sun", "g_dag2", "g_sak", "g_flo3", "g_gol2", "g_clo2", "g_tea", "g_cur"]; SOAK = 36
 PAN_GLOW = 132
 def sunset(im, u):
     """전경의 불빛을 저녁볕 쪽으로 물들인다"""
