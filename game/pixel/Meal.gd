@@ -69,6 +69,7 @@ var slurps := 0
 var nod := 0.
 var focus := 0.
 var wide := 0.
+var reached := false      # 턱 위의 그릇에 손을 뻗었나
 var node_mats := {}
 var log_ := "--meal-log" in OS.get_cmdline_user_args()
 
@@ -96,6 +97,13 @@ func furnish() -> void:
 	shop.add_child(hands)
 	hands.make(town,8)
 	hands.floor_ = 1.07
+	# 그릇이 처음 나올 때 멈칫하지 않게, 켜질 때 상 밑에 한 번 그려 셰이더를 데워 둔다
+	var warm: Node3D = load("res://pixel/Bowl.gd").new()
+	shop.add_child(warm)
+	warm.position = HERE-Vector3(0,.6,0)
+	warm.make(town,0)
+	town.get_tree().create_timer(1.5).timeout.connect(func() -> void:
+		warm.clear())
 	board = Node3D.new()
 	board.position = BOARD
 	board.transform.basis = Basis(Vector3.UP,PI*.5)*Basis(Vector3.RIGHT,-.20)
@@ -160,7 +168,7 @@ func drive(delta: float) -> void:
 		elif state in [PICK,WAIT] : want = Vector3(-.30,1.45,-3.05)
 		elif state==TAKE: want = Vector3(-.56,1.50,-3.05).lerp(Vector3(-.50,1.33,-3.05),smoothstep(.5,1.3,since))
 		elif state==GIVE: want = Vector3(-.50,1.33,-3.05).lerp(Vector3(-.56,1.50,-3.05),smoothstep(.1,.8,since))
-		elif state==SERVED: want = Vector3(-.42,1.50,-3.05)
+		elif state==SERVED: want = Vector3(-.58,1.53,-3.05) if reached else Vector3(-.42,1.50,-3.05)
 		elif state==BILL: want = Vector3(-.36,1.42,-3.08)
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): want += Vector3(-.10,-.03,0)
 		want = want.lerp(EYE+Vector3(.06,.03,0),smoothstep(.7,1.4,absf(d.x)))      # 옆을 볼 때는 등을 편다
@@ -329,6 +337,9 @@ func pick(_delta: float) -> void:
 			cook_t = 0.
 			did.clear()
 			shop.take_order(WORD[ordered])
+			var turn: float = shop.global_rotation.y
+			town.foresee(["me_mate_side","me_mate_lay","me_mate_dip","me_mate_pour"],shop.to_global(Vector3(-1.72,0,-3.05)),[turn+PI*.5,turn-PI*.5])
+			town.foresee(["me_chef_carry","me_chef_tip","me_chef_top","me_chef_give"],shop.to_global(Vector3(-1.72,0,-3.05)),[turn+PI*.5])
 
 func once(name: String,when: float) -> bool:
 	if cook_t>=when and not did.has(name):
@@ -459,6 +470,7 @@ func wait(_delta: float) -> void:
 		if did.has("served") and bowl: go(SERVED)
 		return
 	var seen := near_(bowl.position+Vector3(0,.05,0),.16)
+	reached = seen
 	if seen:
 		near_bowl()
 	if seen and tap:
@@ -475,8 +487,8 @@ func held_bowl() -> Transform3D: return Transform3D(Basis(Vector3.BACK,-tilt),bo
 
 # 누르면 들게 된다는 뜻으로 두 손이 그릇 곁에 마중 나가 있다
 func near_bowl() -> void:
-	hands.hold("bowl_r",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.05,.004,-.03)),0.,9.)
-	hands.hold("bowl_l",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.05,.004,.03)),0.,9.)
+	hands.hold("bowl_r",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.012,.0,-.010)),.5,9.)
+	hands.hold("bowl_l",Transform3D(Basis.IDENTITY,bowl.position+Vector3(.012,.0,.010)),.5,9.)
 
 func take(_delta: float) -> void:
 	board.visible = false
@@ -581,7 +593,7 @@ func bitten(delta: float,_over: bool,g: Vector3) -> void:
 			shut = 1.
 			var long := .62 if bite=="noodle" else .34
 			var u := smoothstep(0.,long,t)
-			var high := bowl.position+Vector3(.05,.25 if bite=="noodle" else .17,0)+swing
+			var high := bowl.position+Vector3(.05,.195 if bite=="noodle" else .15,0)+swing
 			tip = from.lerp(high,u)+Vector3(0,0,.004*sin(t*9.))
 			if bite=="noodle" and fmod(t,.14)<delta and t<.5: bowl.ripple(bowl.transform.affine_inverse()*place,.6)
 			if not press and t<long+.12: drop(); return

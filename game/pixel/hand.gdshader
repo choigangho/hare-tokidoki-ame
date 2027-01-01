@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode cull_back, specular_disabled;
 #include "res://pixel/fold.gdshaderinc"
 #include "res://pixel/dusk.gdshaderinc"
-uniform float ppm = 400.;
+uniform float ppm = 290.;
 const vec3 PAINT[6] = { vec3(.68, .395, .265), vec3(.80, .54, .42), vec3(.30, .165, .065), vec3(.50, .47, .40), vec3(.060, .092, .165), vec3(.085, .125, .215) };
 varying vec3 here;
 varying vec3 normal;
@@ -37,7 +37,7 @@ void fragment() {
 	float dim = .34 + .66 * smoothstep(.12, .95, shut + grain * .10);
 	float rim = smoothstep(.05, .34, dot(n, normalize(-VERTEX)) + grain * .05);      // 윤곽은 한 줄 어둡게 돌아간다
 	dim *= mix(.52, 1., rim);
-	dim = floor(dim * 6. + .5) / 6.;
+	dim = floor(dim * 5. + .5) / 5.;
 	c *= mix(vec3(1., .80, .76), vec3(1.), dim) * dim;      // 살의 그늘은 붉다
 	NORMAL = n;
 	ALBEDO = c;
@@ -48,6 +48,6 @@ void fragment() {
 void light() {
 	float face = clamp(dot(NORMAL, LIGHT) * .72 + .28, 0., 1.);
 	float a = sqrt(clamp(face * ATTENUATION, 0., 2.5));
-	a = floor(a * 7. + .5) / 7.;
+	a = floor(a * 4.5 + .5) / 4.5;
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI * .66;
 }

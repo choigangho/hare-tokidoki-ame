@@ -183,7 +183,7 @@ func grain(smooth: bool) -> void:
 	var size_now := FINE if smooth else ROUGH
 	world.size = size_now
 	below.size = size_now/2
-	world.msaa_3d = Viewport.MSAA_4X if smooth else Viewport.MSAA_DISABLED
+	world.msaa_3d = (Viewport.MSAA_2X if by_row else Viewport.MSAA_4X) if smooth else Viewport.MSAA_DISABLED
 	last.set_shader_parameter("dots",Vector2(size_now))
 	for mat: ShaderMaterial in skins.values()+threads+extra+[last]:
 		mat.set_shader_parameter("fine",float(smooth))
@@ -845,7 +845,7 @@ func bring_row(key: String) -> void:
 	lock.unlock()
 
 func row_ready(key: String) -> bool:
-	row_used[key] = Time.get_ticks_msec()
+	row_used[key] = maxi(row_used.get(key,0),Time.get_ticks_msec())
 	if skins.has("p_"+key): return true
 	if not fetching.has(key):
 		if fetching.size()<4: fetching[key] = WorkerThreadPool.add_task(bring_row.bind(key))
@@ -878,19 +878,45 @@ func row_take(key: String) -> bool:
 	skins["p_"+key] = mat
 	return true
 
+# 곧 쓸 동작을 미리 읽어 둔다. at 에 서서 headings 로 도는 사람의, 지금 눈에서 보이는 방향만. 그래야 동작이 늦게 바뀌지 않는다
+var row_queue: Array[String] = []
+func foresee(clips: Array,at: Vector3,headings: Array) -> void:
+	if not by_row: return
+	var yaw := atan2(eye.position.x-at.x,eye.position.z-at.z)
+	for h: float in headings:
+		for clip: String in clips:
+			var n := int(people.clips[clip][1])
+			var key := "%s#%d"%[clip,posmod(roundi((h-yaw)/TAU*n),n)]
+			row_used[key] = Time.get_ticks_msec()+35000
+			if key not in row_queue and not skins.has("p_"+key): row_queue.append(key)
+
 func sweep_rows() -> void:
 	var ms := Time.get_ticks_msec()
+	var mode := SubViewport.UPDATE_DISABLED if body else SubViewport.UPDATE_ALWAYS      # 앉아 있으면 바닥에 비친 거리를 그리지 않는다
+	if below.render_target_update_mode!=mode: below.render_target_update_mode = mode
+	if row_queue and fetching.size()<3:
+		var key: String = row_queue.pop_front()
+		if not fetching.has(key) and not skins.has("p_"+key): fetching[key] = WorkerThreadPool.add_task(bring_row.bind(key))
 	if ms-row_swept<300: return
 	row_swept = ms
 	for key: String in fetching.keys(): row_take(key)      # 읽는 사이에 방향이 바뀌어 아무도 안 찾는 것이 자리를 막지 않게
 	for key: String in row_used.keys():
-		if ms-row_used[key]>15000 and not fetching.has(key):
+		if ms-row_used[key]>5000 and not fetching.has(key):
 			row_used.erase(key)
 			skins.erase("p_"+key)
 
+# 등 뒤나 다른 층의 사람은 읽지 않는다
+func row_seen(node: MeshInstance3D) -> bool:
+	var to := node.global_position+Vector3(0,1.3,0)-eye.position
+	if absf(to.y)>2.2: return false
+	return to.length()<1.6 or to.normalized().dot(-eye.global_basis.z)>.15
+
 func pose_row(node: MeshInstance3D,now: float) -> void:
 	sweep_rows()
-	if node.get_parent()!=street and node.global_position.distance_to(eye.position)>(27. if node.material_override else 22.):
+	var ms := Time.get_ticks_msec()
+	if row_seen(node): node.set_meta("seen",ms)
+	elif not node.material_override: return
+	if ms-int(node.get_meta("seen",0))>5000 or node.get_parent()!=street and node.global_position.distance_to(eye.position)>(27. if node.material_override else 22.):
 		node.material_override = null
 		node.mesh = null
 		node.set_meta("worn","")
@@ -902,14 +928,14 @@ func pose_row(node: MeshInstance3D,now: float) -> void:
 	var clip: String = node.get_meta("clip")
 	var n := int(people.clips[clip][1])
 	var key := "%s#%d"%[clip,posmod(roundi((facing-yaw)/TAU*n),n)]
-	if node.get_meta("row","")!=key or not node.material_override:
+	if node.get_meta("seen")==ms and (node.get_meta("row","")!=key or not node.material_override):
 		if row_ready(key):
 			node.material_override = skins["p_"+key]
 			node.mesh = node.material_override.get_meta("quad")
 			node.set_meta("row",key)
 			node.set_meta("worn",clip)
 		elif not node.material_override: return
-	row_used[node.get_meta("row")] = Time.get_ticks_msec()
+	row_used[node.get_meta("row")] = maxi(row_used.get(node.get_meta("row"),0),ms)
 	var c: Array = people.clips[node.get_meta("worn")]
 	var since: float = node.get_meta("since")
 	var t: float = since*c[2] if since>=0. else now*c[2]+node.get_meta("start")*c[0]
