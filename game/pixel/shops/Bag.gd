@@ -415,8 +415,11 @@ func workshop() -> void:
 	slab("kb_walnut","kb_walnut",Vector3(2.1,.16,Z),Vector3(2.1,.03,.44))
 	town.face("kb_mat",Vector3(1.55,BENCH+.004,Z-.24),Vector3.RIGHT,Vector3.BACK,Vector2(.94,.5))
 	town.face("kb_bits",Vector3(1.55,BENCH+.009,Z-.22),Vector3.RIGHT,Vector3.BACK,Vector2(.94,.5))
-	town.loose("kb_cup",Vector3(1.22,BENCH,Z-.1)).scale = Vector3.ONE*.55
-	town.loose("kb_cup",Vector3(1.34,BENCH,Z+.14)).scale = Vector3.ONE*.45
+	# 얇은 판이라 그림자가 밑동에서 떨어져 떠 보인다. 그림자를 끄고 조금 묻는다
+	for at: Vector3 in [Vector3(1.22,BENCH-.008,Z-.1),Vector3(1.34,BENCH-.008,Z+.14)]:
+		var cup: MeshInstance3D = town.loose("kb_cup",at)
+		cup.scale = Vector3.ONE*(.55 if at.z<Z else .45)
+		cup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bag("brief2",Vector3(2.82,BENCH,Z+.06),-.35)
 	for i in 3:
 		tube("kb_hide%d"%[0,2,4][i],[Vector3(1.15,.24+(.13 if i==2 else 0.),Z-.12+i*.13),Vector3(1.75+.1*i,.24+(.13 if i==2 else 0.),Z-.12+i*.13)],.065,Vector2(1.,.75))

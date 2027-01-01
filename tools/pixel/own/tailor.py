@@ -276,7 +276,7 @@ def torso_baste(yaw): return dummy(yaw, 1)
 
 CAST = {
     "cutter": dict(colors=C("c08f6e", "6e6a68", "c9c6bc", "3c3a40", "2a2224", over="4a4650", trim="4a4650", tapeline="e0c070"), top="shirt", low="pants", over="apron", hair="side", sleeve="roll", old=1, glasses="4a4038", tall=.96, seed=12),
-    "sewer": dict(colors=C("dfae8c", "6a625e", "9a8f98", "4a4650", "3a2e2c", over="6b7a78", trim="6b7a78"), top="knit", low="pants", over="apron", hair="bun", fem=True, tall=.92, glasses="6a4a3a", seed=13),
+    "sewer": dict(colors=C("dfae8c", "6a625e", "567a8c", "4a4650", "3a2e2c", over="6b7a78", trim="6b7a78"), top="knit", low="pants", over="apron", hair="bun", fem=True, tall=.92, glasses="6a4a3a", seed=13),
     "guest": dict(colors=C("dba582", "2a2220", "e4e6e8", "3c4048", "221c22", over="6a6458"), top="shirt", low="pants", over="jacket", hair="side", seed=14),
     "me": dict(colors=C("dba582", "221c1e", "5a5650", "3a3a40", "2a2224", over="37424c"), top="knit", low="pants", over="coat", hair="mess", seed=15),
 }
