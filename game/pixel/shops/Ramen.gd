@@ -191,14 +191,33 @@ func piece(at: Vector3,make: Callable) -> Node3D:
 	town.bins = kept
 	return node
 
+# 앞면이 +z 를 보는 얇은 판. flat 이면 눕힌다
+func plate(under: Node3D,title: String,s: Vector2,thick: float,flat := false) -> void:
+	var kept: Node3D = town.stage
+	var bins: Dictionary = town.bins
+	town.stage = under
+	town.bins = {}
+	if flat:
+		town.face(title,Vector3(-s.y*.5,thick,s.x*.5),Vector3.FORWARD,Vector3.RIGHT,s,Vector2.ZERO,null,Vector2i.ONE,true)
+		block("me_tray",Vector3(-s.y*.5,0,-s.x*.5),Vector3.RIGHT,Vector3.BACK,Vector3(s.y,thick-.001,s.x))
+	else:
+		town.face(title,Vector3(-s.x*.5,s.y,thick),Vector3.RIGHT,Vector3.DOWN,s,Vector2.ZERO,null,Vector2i.ONE,true)
+		if thick>.002: block("me_wood",Vector3(-s.x*.5,0,0),Vector3.RIGHT,Vector3.BACK,Vector3(s.x,s.y,thick-.001))
+	town.pack()
+	for child in under.get_children():
+		child.layers = 8
+		if child not in skins: skins.append(child)
+	town.stage = kept
+	town.bins = bins
+
 # 카운터와 상과 창턱에 놓는 것
 func ware(what: String,at: Vector3) -> void:
 	var a := at.z*7.+at.x*3.
 	match what:
-		"set":      # 간장, 고추기름, 후추, 젓가락 통
+		"set","set_mine":      # 내 자리 것의 고추기름과 물잔은 손에 들 수 있게 Meal.gd 가 놓는다. 간장, 고추기름, 후추, 젓가락 통
 			lathe("mt_tare",at+Vector3(0,0,-.13),[[0.,.03],[.10,.03],[.12,.012],[.15,.012]],a)
 			lathe("mt_iron",at+Vector3(0,.15,-.13),[[0.,.015],[.018,.015],[.019,0.]])
-			lathe("mt_chili",at+Vector3(.03,0,-.055),[[0.,.026],[.055,.026],[.062,.018],[.075,.018],[.076,0.]],a+1.)
+			if what=="set": lathe("mt_chili",at+Vector3(.03,0,-.055),[[0.,.026],[.055,.026],[.062,.018],[.075,.018],[.076,0.]],a+1.)
 			lathe("mt_can",at+Vector3(-.035,0,-.05),[[0.,.024],[.085,.024],[.092,.018],[.093,0.]],a+2.)
 			lathe("mt_cup",at+Vector3(0,0,.05),[[0.,.036],[.12,.04]],a)
 			for i in 9:
@@ -399,7 +418,7 @@ func bar() -> void:
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.DOWN,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.56,1.25,z0-long),Vector3.BACK,Vector3.LEFT,Vector2(long,.25),Vector2.ZERO,null,Vector2i(54,1))
 	town.face("rm_ledge",Vector3(BAR-.81,1.25,z0),Vector3.RIGHT,Vector3.DOWN,Vector2(.25,.25))
-	for k: Array in [["set",-1.32],["beer",-1.72],["water",-1.98],["jug",-2.24],["water",-2.72],["set",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
+	for k: Array in [["set",-1.32],["beer",-1.72],["water",-1.98],["jug",-2.24],["set_mine",-2.98],["water",-3.48],["beer",-3.72],["water",-4.12],["set",-4.42]]:
 		ware(k[0],Vector3(BAR-.36+.05*sin(k[1]*9.),1.,k[1]))
 	# 턱 위: 막 나온 그릇, 포개 둔 접시, 젓가락 상자
 	ware("bowl0",Vector3(BAR-.68,1.25,-1.12))
@@ -869,6 +888,8 @@ func live(_delta: float,_at: Vector3) -> void:
 	if folk:
 		folk.tick(_delta,to_local(_at),spread>.6 and to_local(_at).z<.3 and to_local(_at).y<2.7)
 	carried()
+	if not meal: meal = load("res://pixel/Meal.gd").new(self)
+	meal.tick(_delta)
 	orders()
 	small_moves()
 	var t := floorf(town.clock*15.)/15.
@@ -893,15 +914,40 @@ func tick(delta: float,at: Vector3) -> void:
 		far_up.visible = true
 
 # 점원이 받아 적고 → 줄에 집어 톡 밀고 → 주문표가 주방장 앞까지 미끄러져 가고 → 주방장이 떼어 본다.
+# 내가 시킨 것도 이 차례를 그대로 탄다. 앉아서 고르는 동안에는 한 바퀴가 끝난 데서 기다렸다가, 시키면 첫머리부터 돈다.
 var heard := -1.      # 주문 부르는 말을 들은 방문
+var meal: RefCounted  # 내 자리의 한 끼(Meal.gd)
+var order_word := ""  # 내가 시킨 것
+var shift := 3.
+var mine_lap := -1
+var was_clock := 0.
+var was_t := 0.
+func take_order(word: String) -> void:
+	order_word = word
+	var n := floori((town.clock+shift)/TURN)
+	if fposmod(town.clock+shift,TURN)>.01: n += 1
+	shift = n*TURN-town.clock+.001
+	mine_lap = n
+
 func orders() -> void:
-	var t: float = fposmod(town.clock+3.,TURN)
-	var lap := floori((town.clock+3.)/TURN)
+	if meal.state in [1,2] and meal.ordered<0 and fposmod(town.clock+shift,TURN)>TURN-.4: shift -= town.clock-was_clock
+	elif meal.state==2 and meal.ordered<0: shift += (town.clock-was_clock)*1.5      # 고르는 동안 앞 주문을 서둘러 마친다
+	elif meal.busy_mate:      # 점원이 내 일을 보는 동안에는 줄에 새 주문표가 걸리지 않는다
+		var now := fposmod(town.clock+shift,TURN)
+		if now>TURN-.4 or now<2.8 and not (order_word!="" and floori((town.clock+shift)/TURN)==mine_lap): shift -= town.clock-was_clock
+	was_clock = town.clock
+	var t: float = fposmod(town.clock+shift,TURN)
+	var lap := floori((town.clock+shift)/TURN)
+	var mine := order_word!="" and lap==mine_lap
+	if town.has_meta("ears"):      # 점원이 주문표를 뜯고(2.2초) 줄에 집고(2.9초), 주방장이 떼어 본다(6.9초)
+		for k: Array in [[2.2,-3.5,"page"],[2.9,-3.42,"tick"],[6.9,-1.42,"page"]]:
+			if was_t<k[0] and t>=k[0] and t-was_t<1.: town.get_meta("ears").ring(self,Vector3(WIRE.x,1.7,k[1]),k[2],0.,5.)
+	was_t = t
 	var since: float = town.clock-said
 	var met: bool = folk!=null and (folk.all.mate.turn>0. or folk.busy_until>town.clock)      # 내가 누구와 말하는 동안에는 주문을 부르지 않는다
-	if met and folk.all.mate.turn>0.:
+	if meal.busy_mate or met and folk.all.mate.turn>0. and not mine:
 		pass
-	elif said>=0. and since<1.6:
+	elif said>=0. and since<1.6 and not mine:
 		town.play(greeter,"mate_bow",since)
 	elif t<2.:
 		town.play(greeter,"mate_note",t)
@@ -911,12 +957,14 @@ func orders() -> void:
 		town.play(greeter,"mate_wipe")
 	# 점원이 밀어 보내고 주방장이 떼어 본다. 부르는 말은 내가 들어온 뒤 한 번뿐이고, 인사와 나머지는 몸짓으로만 한다.
 	var cook := t-6.2
-	if (folk==null or not folk.all.chef.led) and said!=heard:
+	if order_word!="":
+		shout("%s 하나!"%order_word,chef,1.57,"chef",1.3,cook-1.2 if mine else -1.)
+	elif (folk==null or not folk.all.chef.led) and said!=heard:
 		shout("쇼유 하나, 만두 포장!",chef,1.57,"chef",1.3,cook-1.2 if not met and said>=0. else -1.)
 		if cook>2.4 and called.has("쇼유 하나, 만두 포장!"): heard = said
 	var busy := cook>-.3 and cook<2.45
-	if folk==null or folk.all.chef.turn<=0.: town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
-	if folk==null or folk.all.chef.turn<=0.: chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
+	if not meal.busy_chef and (folk==null or folk.all.chef.turn<=0.): town.play(chef,"chef_pluck" if cook>0. and cook<2.18 else "chef_toss",cook if cook>0. and cook<2.18 else -1.)
+	if not meal.busy_chef and (folk==null or folk.all.chef.turn<=0.): chef.set_meta("heading",PI*.5*(smoothstep(-.3,0.,cook)*(1.-smoothstep(2.18,2.45,cook))) if busy else 0.)
 	# 줄에는 늘 석 장이 밀려 있고, 맨 앞 장이 떨어지면 한 칸씩 당겨진다.
 	for i in slips.size():
 		var slip := slips[i]
@@ -982,9 +1030,6 @@ func noises(ears: Node3D) -> void:
 	ears.bed(self,"bed_wok",-3.,Vector3(-2.6,1.,-2.37),13.)
 	ears.bed(self,"bed_boil",-7.,STOCK+Vector3(0,.5,0),9.)
 	ears.bed(self,"bed_diners",-6.,Vector3(0,1.,-5.6),12.)
-	# 점원이 주문표를 뜯고(2.2초) 줄에 집고(2.9초), 주방장이 떼어 본다(6.9초)
-	for k: Array in [[2.2,-3.5,"page"],[2.9,-3.42,"tick"],[6.9,-1.42,"page"]]:
-		ears.beat(self,Vector3(WIRE.x,1.7,k[1]),k[2],TURN,k[0]-3.,0.,5.)
 	ears.beat(self,Vector3(BAR-.5,1.2,-3.6),"bowl",8.3,2.1,-2.)
 	ears.beat(self,Vector3(-2.6,1.,-4.3),"bowl",5.7,4.4,-6.)
 	for i in 3:

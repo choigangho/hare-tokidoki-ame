@@ -911,6 +911,7 @@ var stoop := 0.       # 지금 고개를 숙인 만큼(m)
 var stop := false
 var going := Vector3.ZERO      # 지금 걷는 빠르기
 var strode := 0.
+var body: RefCounted = null      # 걷는 대신 내 몸을 움직이는 것
 func _process(delta: float) -> void:
 	if stop:
 		return
@@ -923,7 +924,8 @@ func _process(delta: float) -> void:
 		var away := node.position-eye.position
 		var close := exp(-away.x*away.x*.35)*exp(-pow(node.get_meta("lane")-eye.position.z,2.)*1.2)
 		node.position.z = lerpf(node.position.z,node.get_meta("lane")+(.95 if node.get_meta("lane")>=eye.position.z else -.95)*close,minf(1.,delta*5.))
-	if not parade:
+	if body: body.drive(delta)      # 앉아 있는 동안은 걷지 않는다(Meal.gd)
+	elif not parade:
 		var push := Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		push += Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		# 발을 떼고 멈추는 데 잠깐이 걸린다. 걸음은 산책하는 빠르기(1.25 m/s)

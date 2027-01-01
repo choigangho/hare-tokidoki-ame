@@ -207,3 +207,13 @@
 - 길과 말의 때는 `--headless` 로 15초면 본다. 그림과 소리는 따로 받아도 맞는다.
 - 클라우드는 640x360 한 장에 2~3초, 램 12GB 까지 쓰니 한 벌씩만. 가게 안은 `--only=Ramen,Umbrella,Tailor,Taiyaki` 로 가볍게.
 - 가게 사람은 0.5초 넘게 바라봐야 말을 건다(`Folk.gd` 의 `drawn`).
+
+## 라멘집에서 직접 먹기(Meal.gd, Bowl.gd, Hands.gd, Till.gd)
+
+- 바 자리의 빈 걸상 하나(안쪽에서 셋째)에 앉는다. 화면 글자는 없다: 바라본 것이 밝아지거나 손이 마중 나가면 누를 수 있다. 왼쪽 단추(E)로 앉기·차림표 짚기·그릇 받기·집어 먹기(누르고 있기)·고추기름·물·동전, 오른쪽 단추(Q)를 누르고 있으면 국물을 마시고, S·A·D 로 일어선다.
+- 차례는 `Meal.gd` 의 상태(`enum`) 하나다. 만드는 때는 `LAY … PUSH_` 의 초로 고친다. 점원과 주방장은 그동안 `Folk` 의 `staged` 로 빌려 오고, 주문표는 가게의 `orders()` 를 그대로 탄다(`take_order`).
+- `Hands.gd`: 어느 가게든 `reach("me_grip", 닿을 자리, 쥔 정도)` 를 장마다 부르면 손끝이 거기 닿는다. 부르지 않으면 내려간다. 손은 다섯 벌(젓가락, 그릇 오른쪽·왼쪽, 가리키기, 동전)이고 그림은 `tools/pixel/own/meal.py`. 새 손은 `strip()` 한 줄과 `TIPS` 한 줄이다.
+- `Till.gd`: 계산 창 없이 돈 접시에 한 닢씩 놓는다. 다른 가게 계산대에서도 `ask(값)` → `lay()` → `sweep()` 으로 쓴다.
+- `Bowl.gd`: 면 아홉 묶음(묶음마다 가닥 아홉), 고명, 국물 높이 `soup`, 식은 정도 `heat`, 분 정도 `soft`, 고추기름 `red`. 집은 면은 마디 스무 개의 줄 여덟 가닥으로 풀어 셈하고 `food.gdshader` 가 둥글게 세운다. 국물은 `soup.gdshader` 가 늘 눕히고 그릇 안벽까지만 그려, 그릇을 기울이면 저절로 쏠린다.
+- 소리는 `python3 tools/pixel/sound_meal.py`.
+- 몰아 보기: `godot --headless --path game --fixed-fps 30 --script $PWD/tools/pixel/play.gd -- --plan=meal --meal-log`(20초). 단계마다 장 번호가 나오니, `--out=폴더 --at=1175,1297` 로 그 장만 찍는다(클라우드 한 장 10초쯤). `--no-village` 를 붙이면 가볍다.

@@ -27,3 +27,5 @@
 `flick`(면의 물을 터는 소리)은 `assets/audio/story/step_water`를 다시 다듬었다. 라멘집의 원본은 공유 폴더 `audio/pixel_src/`에 있다.
 
 일본에서 녹음한 웅성거림 네 가지는 `tools/pixel/sound_crowd.py`가 튀는 소리를 눌러 다듬었다. 이것도 CC0 이다.
+
+`coin snap plop dip pour gulp bite`(먹고 돈 놓는 소리)는 녹음이 아니라 `tools/pixel/sound_meal.py`가 셈으로 만든 것이다.

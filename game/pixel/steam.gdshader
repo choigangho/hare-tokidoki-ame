@@ -6,12 +6,14 @@ uniform vec2 size = vec2(.8, 1.3);
 uniform vec3 tint : source_color = vec3(1., .9, .76);
 uniform float thick = .5;
 uniform float seed = 0.;
+uniform float ppm = 80.;      // 1 m 의 점. 눈앞에서 보는 김은 잘게
+uniform vec2 close = vec2(.55, 1.25);      // 눈에서 이만큼 가까우면 비운다
 void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(folded((MODEL_MATRIX * vec4(VERTEX, 1.)).xyz), 1.)).xyz;
 }
 void fragment() {
-	vec2 n = floor(UV * size * 80.);
-	vec2 p = (n + .5) / 80.;
+	vec2 n = floor(UV * size * ppm);
+	vec2 p = (n + .5) / ppm;
 	float t = floor(TIME * 14.) / 14.;
 	float high = clamp(1. - p.y / size.y, 0., 1.);
 	float x = p.x - size.x * .5;
@@ -23,5 +25,5 @@ void fragment() {
 	a = floor(a * 5. + grid4(n)) / 5.;
 	if (a <= 0.) discard;
 	ALBEDO = tint * .9;
-	ALPHA = min(a * thick * 1.7, .85) * smoothstep(.55, 1.25, -VERTEX.z);      // 눈앞의 김은 큰 네모로 보이니 비운다
+	ALPHA = min(a * thick * 1.7, .85) * smoothstep(close.x, close.y, -VERTEX.z);      // 눈앞의 김은 큰 네모로 보이니 비운다
 }

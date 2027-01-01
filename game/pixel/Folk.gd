@@ -29,6 +29,7 @@ class One:
 	var live: RefCounted      # 지금 떠 있는 말풍선
 	var wait := 0.            # 다음 말까지의 숨
 	var drawn := 0.           # 내가 바라본 지 얼마나 되었나
+	var staged := false       # 몸까지 다른 장면이 움직이는 중(Meal.gd)
 	var led := false          # 정해진 장면이 이 사람의 말을 이끄는 중
 	var hums: Array = []      # 혼잣말. 앞에 ~ 를 붙이면 가까이 가야 읽힌다
 	var hum := 5.             # 다음 혼잣말까지
@@ -43,6 +44,7 @@ var chat := -1
 var step := 0
 var pause := 9.               # 다음 이야기까지
 var held := false
+var quiet := false            # 내가 앉아 먹는 동안에는 아무도 말을 걸거나 떠들지 않는다(Meal.gd)
 var busy_until := -1.         # 내가 누군가와 말하는 동안에는 서로 이야기를 걸지 않는다
 
 func _init(shop_in: Node3D,book: String) -> void:
@@ -117,10 +119,12 @@ func side_to(one: One,to: Vector3) -> float:
 func tick(delta: float,at: Vector3,inside: bool) -> void:
 	var now: float = town.clock
 	notice(delta,at,inside,now)
-	hum(delta,at,inside,now)
-	gossip(delta,at,inside,now)
+	if not quiet:
+		hum(delta,at,inside,now)
+		gossip(delta,at,inside,now)
 	for one: One in all.values():
-		converse(one,delta,inside,now)
+		if quiet: one.talking = false
+		else: converse(one,delta,inside,now)
 		act(one,delta,at,now)
 	held = Input.is_physical_key_pressed(KEY_E)
 
@@ -153,6 +157,7 @@ func hum(delta: float,at: Vector3,inside: bool,now: float) -> void:
 
 # 내가 마음을 기울인 만큼 이어지는 말. 시작과 끝을 가르는 순간이 없다
 func converse(one: One,delta: float,inside: bool,now: float) -> void:
+	if one.staged: return
 	var mind: float = town.voices().mind(one.node) if inside else 0.
 	for other: One in all.values():      # 한 번에 한 사람하고만
 		if other!=one and other.talking and town.voices().mind(other.node)>mind*.8: mind = 0.
@@ -212,6 +217,7 @@ func gossip(delta: float,_at: Vector3,inside: bool,now: float) -> void:
 	step += 1
 
 func act(one: One,delta: float,at: Vector3,now: float) -> void:
+	if one.staged: return
 	if not one.ways and one.swing<0.:      # 돌아보는 그림이 없는 사람은 손을 멈추고 몸을 돌린다
 		one.turn = move_toward(one.turn,1. if one.until>now else 0.,delta/.7)
 		var to := at-shop.to_local(one.node.global_position)

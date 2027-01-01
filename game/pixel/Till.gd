@@ -1,0 +1,91 @@
+extends Node3D
+## 계산대의 돈 접시. 계산 창 없이 내 손으로 한 닢씩 놓는다. 어느 가게든 하나 만들어 쓴다:
+##   var till = load("res://pixel/Till.gd").new(); shop.add_child(till); till.make(shop); till.ask(800)   접시를 내민다
+##   장마다 till.lay(hands, 눈길이 닿은 자리(가게 좌표), 눌렀나) 를 부르면 손이 따라가고, 다 놓으면 참을 준다
+##   till.sweep(0~1) 로 접시째 거두고 till.close() 로 치운다. 접시의 긴 쪽이 z 다
+const SIZE := Vector2(.12,.18)
+var shop: Node3D
+var town: Control
+var due: Array = []       # 놓을 동전. 오백과 백
+var laid := 0
+var coins: Array = []
+var busy := -1.
+var home := Vector3.ZERO
+
+func make(shop_in: Node3D) -> void:
+	shop = shop_in
+	town = shop.town
+	home = position
+	shop.plate(self,"me_tray",Vector2(SIZE.y,SIZE.x),.010,true)
+	visible = false
+
+func ring(title: String,db := 0.) -> void:
+	if town.has_meta("ears"): town.get_meta("ears").ring(shop,home,title,db)
+
+func ask(price: int) -> void:
+	due.clear()
+	for i in price/500: due.append("5")
+	for i in price%500/100: due.append("1")
+	laid = 0
+	position = home
+	visible = true
+	ring("tick",4.)
+
+func over(g: Vector3) -> bool: return absf(g.x-home.x)<SIZE.x*.5+.06 and absf(g.z-home.z)<SIZE.y*.5+.06
+
+func lay(hands: Node3D,g: Vector3,tap: bool) -> bool:
+	var now: float = town.clock
+	if over(g) and laid<due.size():
+		var q := Vector2(clampf(g.x-home.x,-.045,.045),clampf(g.z-home.z,-.072,.072))
+		var down := clampf(1.-(busy-now)/.16,0.,1.) if busy>now else clampf(1.-(now-busy)/.2,0.,1.)
+		hands.reach("me_coin",home+Vector3(q.x,.060-.042*down,q.y),.8 if busy<=now and now-busy<.2 else 0.,26.)
+		if tap and busy+.2<=now:
+			busy = now+.14
+			drop(due[laid],Vector3(q.x,.0115+.0017*stacked(q),q.y))
+			laid += 1
+	for c: Node3D in coins:      # 떨어져 비틀거리다 눕는다
+		var age: float = now-c.get_meta("born")
+		c.visible = age>0.
+		var a := exp(-maxf(age,0.)*7.)*.5
+		c.rotation = Vector3(a*sin(age*46.),c.get_meta("yaw"),a*cos(age*46.))
+		c.position.y = c.get_meta("rest")+.011*a
+		if age>0. and not c.has_meta("rang"):
+			c.set_meta("rang",true)
+			ring("coin")
+	return laid>=due.size() and busy+.75<now
+
+func stacked(q: Vector2) -> int: return coins.filter(func(c: Node3D) -> bool: return Vector2(c.position.x,c.position.z).distance_to(q)<.020).size()
+
+func drop(kind: String,p: Vector3) -> void:
+	var node := Node3D.new()
+	add_child(node)
+	var r := .0265 if kind=="5" else .0226
+	var title := "me_coin"+kind
+	var kept: Node3D = town.stage
+	var bins: Dictionary = town.bins
+	town.stage = node
+	town.bins = {}
+	town.face(title,Vector3(-r*.5,.0018,r*.5),Vector3.FORWARD,Vector3.RIGHT,Vector2(r,r),Vector2.ZERO,null,Vector2i.ONE,true)
+	for i in 16:
+		var a := TAU*i/16.
+		var b := TAU*(i+1)/16.
+		town.face(title+"e",Vector3(cos(a),0,sin(a))*r*.5+Vector3.UP*.0018,Vector3(cos(b)-cos(a),0,sin(b)-sin(a)).normalized(),Vector3.DOWN,Vector2(r*PI/16.,.0018))
+	town.pack()
+	for child in node.get_children(): child.layers = 8
+	town.stage = kept
+	town.bins = bins
+	node.position = p
+	node.visible = false
+	node.set_meta("rest",p.y)
+	node.set_meta("yaw",fposmod(p.x*900.+p.z*700.,TAU))
+	node.set_meta("born",busy)
+	coins.append(node)
+
+# 접시를 to 로 거둔다. u 0~1
+func sweep(u: float,to: Vector3) -> void: position = home.lerp(to,u)+Vector3(0,.18*sin(u*PI),0)
+
+func close() -> void:
+	for c: Node3D in coins: c.queue_free()
+	coins.clear()
+	laid = 0
+	visible = false

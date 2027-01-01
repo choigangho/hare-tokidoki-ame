@@ -8,6 +8,9 @@ extends SceneTree
 #   ["go",[x,z],보는 자리 또는 null]   W 를 누른 채 그 자리까지(옆으로 벗어나면 마우스로 방향을 고친다)
 #   ["see",[x,높이,z],초]              멈춰 서서 그쪽을 본다
 #   ["wait",초]                        그대로 있는다
+#   ["hold",[x,높이,z],초,"L"]         그쪽을 보며 마우스 단추를 누르고 있는다(L 왼쪽, R 오른쪽). 넷째 뒤에 숫자를 주면 먼저 그만큼 바라본 다음에 누른다
+#   ["till",상태,[x,높이,z],한도]       라멘집의 한 끼(Meal.gd)가 그 상태가 될 때까지 그쪽을 본다
+#   자리 앞에 "in" 을 붙이면 라멘집 안의 좌표다: ["in",x,높이,z]
 #   ["key","S",초]                     자판 하나를 누르고 있는다
 var PLANS := {}
 var town: Control
@@ -19,6 +22,7 @@ var from := 0
 var to_ := 99999
 var every := 1
 var n := 0
+var stops: PackedStringArray = []      # --at=120,455 처럼 몇 장만 골라 찍을 때. 그 앞의 --lead=2 장은 안개를 가라앉히려고 그리기만 한다
 var seen_ := {}
 
 func ask(k: String,or_ := "") -> String:
@@ -34,6 +38,15 @@ func press(code: Key,on: bool) -> void:
 	e.keycode = code
 	e.pressed = on
 	Input.parse_input_event(e)
+
+func click(which: MouseButton,on: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = which
+	e.pressed = on
+	e.button_mask = (MOUSE_BUTTON_MASK_LEFT if which==MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if on else 0
+	Input.parse_input_event(e)
+
+func spot(a: Array) -> Vector3: return town.shop_of("ramen").to_global(Vector3(a[1],a[2],a[3])) if a[0] is String else Vector3(a[0],a[1],a[2])
 
 func still() -> void:
 	for code: Key in [KEY_W,KEY_A,KEY_S,KEY_D]: press(code,false)
@@ -56,6 +69,10 @@ func push(want: Vector2,quick: float) -> void:
 func frame() -> void:
 	var k := n-from
 	var wanted := out!="" and n<=to_ and k>=-5 and (posmod(k,every)==0 or posmod(k,every)>every-5)      # 안개가 자리 잡게 몇 장 먼저 그린다
+	var keep_ := k>=0 and k%every==0
+	if stops:
+		keep_ = str(n) in stops
+		wanted = out!="" and range(n,n+1+int(ask("--lead=","2"))).any(func(i: int) -> bool: return str(i) in stops)
 	if out=="" : await process_frame
 	else:
 		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if wanted else SubViewport.UPDATE_DISABLED
@@ -64,7 +81,7 @@ func frame() -> void:
 		else:
 			if n%10==0: RenderingServer.force_draw(false)      # 그리지 않는 동안에도 올리던 그림을 비워 램이 쌓이지 않게
 			await process_frame
-		if wanted and k>=0 and k%every==0: town.get_viewport().get_texture().get_image().save_png("%s/%05d.png"%[out,n])
+		if wanted and keep_: town.get_viewport().get_texture().get_image().save_png("%s/%05d.png"%[out,n])
 	n += 1
 	for b: RefCounted in town.voices().all:
 		if b.words!=seen_.get(b.who,""):
@@ -90,7 +107,7 @@ func act(job: Array) -> void:
 				was = far
 				var way := atan2(-(to.x-me.x),-(to.y-me.y))
 				var look := Vector2(way,-.05)
-				if job.size()>2 and job[2]: look = aim(Vector3(job[2][0],job[2][1],job[2][2]))
+				if job.size()>2 and job[2]: look = aim(spot(job[2]))
 				push(look,4.2)
 				# 몸이 보는 쪽과 갈 쪽의 차이만큼 자판을 고른다(옆을 보며 걸으면 W 에 A 나 D 가 붙는다)
 				var slip := wrapf(way-town.turn.x,-PI,PI)
@@ -102,7 +119,27 @@ func act(job: Array) -> void:
 		"see":
 			still()
 			for i in int(job[2]*30.):
-				push(aim(Vector3(job[1][0],job[1][1],job[1][2])),job[3] if job.size()>3 else 4.6)
+				push(aim(spot(job[1])),job[3] if job.size()>3 else 4.6)
+				await frame()
+		"hold":
+			still()
+			for i in int((job[4] if job.size()>4 else 0.)*30.):
+				push(aim(spot(job[1])),5.)
+				await frame()
+			var b := MOUSE_BUTTON_RIGHT if job.size()>3 and job[3]=="R" else MOUSE_BUTTON_LEFT
+			click(b,true)
+			for i in maxi(2,int(job[2]*30.)):
+				push(aim(spot(job[1])),5.)
+				await frame()
+			click(b,false)
+			await frame()
+		"till":
+			still()
+			for i in int(job[3]*30.):
+				var meal: RefCounted = town.shop_of("ramen").meal
+				if meal and meal.state==int(job[1]): break
+				if i==int(job[3]*30.)-1: print("BAD 안 바뀜 ",job[1]," 지금 ",meal.state)
+				push(aim(spot(job[2])),3.6)
 				await frame()
 		"wait":
 			still()
@@ -112,7 +149,7 @@ func act(job: Array) -> void:
 		"key":
 			press(OS.find_keycode_from_string(job[1]),true)
 			for i in int(job[2]*30.):
-				if job.size()>3: push(aim(Vector3(job[3][0],job[3][1],job[3][2])),4.)
+				if job.size()>3: push(aim(spot(job[3])),4.)
 				await frame()
 			press(OS.find_keycode_from_string(job[1]),false)
 
@@ -130,6 +167,7 @@ func _init() -> void:
 	from = int(ask("--from=","0"))
 	to_ = int(ask("--to=","99999"))
 	every = int(ask("--every=","1"))
+	if ask("--at="): stops = ask("--at=").split(",")
 	if "--mute-picture" in OS.get_cmdline_user_args():
 		for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if "--who" in OS.get_cmdline_user_args():

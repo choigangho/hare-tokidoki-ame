@@ -11,7 +11,7 @@ const VOICE := "res://assets/audio/"
 # 이름: 크기(dB). 파일은 모두 가장 큰 자리가 -20dBFS 로 같다
 const LOUD := {"page":-1.,"shut":0.,"pull":-3.,"put":-3.,"tick":-11.,"creak":-3.,"cloth_soft":-6.,"wood_close":-3.,"wood_open":-3.,
 	"step_wood":-3.,"step_concrete":-7.,"step_soft":-2.,
-	"sizzle":-4.,"clank":-9.,"slurp":-7.,"bowl":-5.,"flick":-8.,"drip":-12.,"door_slide":-3.}
+	"sizzle":-4.,"clank":-9.,"slurp":-7.,"bowl":-5.,"flick":-8.,"drip":-12.,"coin":-5.,"snap":-4.,"plop":-7.,"dip":-10.,"pour":-7.,"gulp":-8.,"bite":-9.,"plunge":-4.,"door_slide":-3.}
 const CHANCE := {"page":.7,"slurp":.5}      # 늘 나면 부산한 것
 # 책장은 서가에 막혀 가까운 것만 들린다. 여럿이 함께 넘겨도 부스럭거리는 방이 되지 않게
 const REACH := {"page":4.6,"cloth_soft":4.5,"pull":5.5,"put":6.,"slurp":6.}
