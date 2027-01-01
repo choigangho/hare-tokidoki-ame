@@ -9,7 +9,7 @@ extends Node3D
 ## 내가 다가가 바라보는 정도(mind, 0~1) 하나로 모든 것이 이어진다. 흘려듣는 말은 작고 옅고, 마음을 기울이면 또렷해지며, 물러나면 다시 옅어진다.
 ## 나에게 하던 말은 물러나는 만큼 느려지다 멎고, 다시 다가가면 멎은 글자에서 이어진다.
 ## 사람은 아무 Node3D 나 된다. heading 메타(라디안)가 있으면 그것을, 없으면 마디의 +z 를 얼굴 쪽으로 본다.
-## 켜고 끄기: speech.on. 실행할 때 --no-say 를 붙이면 꺼지고, 홍보 컷(--reel)에서는 --say 를 붙여야 켜진다(allowed()).
+## 켜고 끄기: 지금은 말 없이 두기로 해서 꺼져 있다. 실행할 때 --say 를 붙이면 켜진다(allowed()). 사람들이 돌아보는 것은 말풍선과 상관없이 남는다(Folk.gd).
 const LINES := 440.        # 화면 높이를 몇 점으로 보는가. 클수록 말풍선이 작다
 const SIZE := 22           # 글자 크기(점)
 const WRAP := 12           # 한 줄에 몇 자까지. 넘으면 빈칸에서 두 줄로 접는다
@@ -71,7 +71,12 @@ static var types := {}
 
 static func allowed() -> bool:
 	var args := OS.get_cmdline_user_args()
-	return "--no-say" not in args and ("--reel" not in args or "--say" in args)
+	return "--say" in args or "--talk" in args
+
+# 나를 돌아보는 사람들을 둘까. 홍보 컷에서는 먹던 대로 둔다
+static func lively() -> bool:
+	var args := OS.get_cmdline_user_args()
+	return "--reel" not in args or "--say" in args
 
 # ---- 말하기
 func say(words: String,who: Node3D,more := {},now := 0.) -> Bubble:
@@ -228,6 +233,8 @@ func write(b: Bubble,kind: Dictionary) -> Image:
 # ---- 장마다. now 는 say() 에 준 것과 같은 시계
 func tick(delta: float,now: float) -> void:
 	if eye: heed(delta)
+	if not allowed():      # 누가 말을 띄우든 여기서 거둔다
+		for b: Bubble in all.duplicate(): drop(b)
 	for b in all:
 		b.mind = mind(b.who) if is_instance_valid(b.who) else 0.
 		if b.to=="me": b.since += delta*(1.-smoothstep(.10,.45,b.mind))      # 물러난 만큼 말이 느려지다 멎는다

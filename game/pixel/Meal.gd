@@ -1,17 +1,18 @@
 extends RefCounted
 ## 라멘 한 그릇을 앉아서 시키고, 기다리고, 먹고, 돈을 놓고 나오기까지. 가게 満天丸(shops/Ramen.gd)가 하나 들고 다닌다.
 ## 화면 글자나 누름 안내는 없다. 바라보는 것이 조금 밝아지고 손이 마중 나가면 누를 수 있는 것이다.
-##   왼쪽 단추(또는 E)  바라보는 것을 한다: 앉기, 차림표 짚기, 그릇 받기, 누르고 있으면 집어 먹기, 고추기름 치기, 물 마시기, 동전 놓기
-##   오른쪽 단추(또는 Q)  누르고 있으면 그릇을 들고 국물을 마신다
-##   S, A, D            일어선다
+##   E(또는 왼쪽 단추)   손이 마중 나간 것을 한다: 앉기, 차림표 짚기, 그릇 받기, 누르고 있으면 집어 먹기, 고추기름 치기, 물 마시기, 동전 놓기. 면을 다 건지면 국물을 마신다
+##   오른쪽 단추        누르고 있으면 그릇을 들고 국물을 마신다
+##   S                  누르고 있으면 일어선다. 앉은 채로 A, D 는 아무 일도 하지 않는다
+## 손이 갈 데는 늘 하나다(choose). 잡히는 범위보다 놓치는 범위가 넓어서 경계에서 손이 오락가락하지 않는다.
 ## 오래 두면 면이 붇고 국물이 식는다. 튄 국물과 붉어진 국물은 옆자리와 주방이 본다.
 const SEAT := Vector3(-.2,0,-3.05)
 const EYE := Vector3(-.27,1.43,-3.05)
 const PASS := Vector3(-1.235,1.25,-3.05)     # 턱 위, 그릇이 나오는 자리
 const HERE := Vector3(-.765,1.0,-3.05)       # 상 위, 내 앞
 const CUP := Vector3(-.96,1.,-2.93)          # 젓가락 통(바로 옆 양념 벌의 것)
-const CHILI := Vector3(-.93,1.,-3.035)       # 내 자리의 고추기름
-const WATER := Vector3(-.88,1.,-2.74)
+const CHILI := SEAT+Vector3(-.70,1.,.22)     # 내 자리의 고추기름. 그릇과 헷갈리지 않게 젓가락 통 왼편에 떼어 둔다
+const WATER := SEAT+Vector3(-.65,1.,.38)
 const TRAY := Vector3(-.86,1.0,-3.30)
 const BOARD := Vector3(-1.065,1.,-3.265)
 const PRICE := [800,900,700]
@@ -70,6 +71,10 @@ var nod := 0.
 var focus := 0.
 var wide := 0.
 var reached := false      # 턱 위의 그릇에 손을 뻗었나
+var mark := ""            # 지금 손이 가는 것: bowl chili water pass
+var gulping := false      # E 로 국물을 마시는 중
+var nod_t := -1.          # 주문을 받은 점원이 나를 보고 고개를 숙인 지
+var fold := 0.            # 차림표를 눕혀 둔 정도
 var node_mats := {}
 var log_ := "--meal-log" in OS.get_cmdline_user_args()
 
@@ -229,12 +234,14 @@ func tick(delta: float) -> void:
 	since += delta
 	if shop.folk: shop.folk.quiet = state!=FREE
 	press = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_E)
-	press2 = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_physical_key_pressed(KEY_Q)
+	if not press or state!=EAT: gulping = false
+	press2 = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or gulping
 	tap = press and not held
 	let = held and not press
 	held = press
 	held2 = press2
 	chew = maxf(0.,chew-delta)
+	choose()
 	match state:
 		FREE: afoot(delta)
 		PICK: pick(delta)
@@ -246,11 +253,12 @@ func tick(delta: float) -> void:
 		BILL: bill(delta)
 	if state not in [FREE,SIT,STAND]:
 		if state!=EAT or not bite: sides(delta)
-		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_DOWN):
+		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 			nudge += delta
-			if nudge>.22 and state not in [TAKE,GIVE,STICK] and not bite and drink<.05: rise()
+			if nudge>.40 and state not in [TAKE,GIVE,STICK] and not bite and drink<.05: rise()
 		else: nudge = 0.
 	elif state!=FREE: nudge = 0.
+	heard(delta)
 	work(delta)
 	if bowl:
 		bowl.tick(delta)
@@ -273,6 +281,9 @@ func reset() -> void:
 	paid = false
 	asked = false
 	board.visible = true
+	fold = 0.
+	nod_t = -1.
+	lay_board()
 	did.clear()
 	cook_t = -1.
 	water = 1.
@@ -291,6 +302,8 @@ func afoot(delta: float) -> void:
 	if ordered>=0 and not paid:
 		if did.has("served") and p.z>-1.9 and not asked:      # 돈을 안 내고 나서면 한 번 부른다
 			asked = true
+			if shop.folk:      # 말 대신 점원과 주방장이 돌아본다
+				for who: String in ["mate","chef"]: shop.folk.all[who].until = town.clock+3.
 			voice("손님, 계산이요!",1.1)
 		if p.z>3.: reset()
 	var close := p.y<2.2 and p.x>-.1 and p.x<1.5 and Vector2(p.x-SEAT.x,p.z-SEAT.z).length()<1.75
@@ -309,6 +322,7 @@ func sit() -> void:
 	tip = HERE+Vector3(.1,.16,-.12)
 	ring(SEAT,"creak",-2.)
 	mine_("cloth_soft",1.)
+	town.foresee(["mate_bow"],shop.to_global(HOME),[to_me()+shop.global_rotation.y])
 	nudge = 0.
 	go(SIT)
 
@@ -334,12 +348,36 @@ func pick(_delta: float) -> void:
 			ring(BOARD,"tick",6.)
 			say_("주문 "+WORD[ordered])
 			go(WAIT)
-			cook_t = 0.
-			did.clear()
-			shop.take_order(WORD[ordered])
+			nod_t = 0.
+			lend("mate",true)
 			var turn: float = shop.global_rotation.y
 			town.foresee(["me_mate_side","me_mate_lay","me_mate_dip","me_mate_pour"],shop.to_global(Vector3(-1.72,0,-3.05)),[turn+PI*.5,turn-PI*.5])
 			town.foresee(["me_chef_carry","me_chef_tip","me_chef_top","me_chef_give"],shop.to_global(Vector3(-1.72,0,-3.05)),[turn+PI*.5])
+
+# 점원 자리에서 나를 보는 쪽
+func to_me() -> float: return atan2(SEAT.x-HOME.x,SEAT.z-HOME.z)
+
+# 주문이 들어갔다는 것을 말 없이 보인다: 점원이 내 쪽으로 돌아 고개를 숙이고, 그동안 내 차림표는 상에 탁 눕는다. 그다음에야 받아 적는다
+const NOD := 1.7
+func heard(delta: float) -> void:
+	if ordered<0: return
+	if fold<1.:
+		fold = minf(1.,fold+delta/.34) if nod_t<0. or nod_t>.22 else 0.
+		lay_board()
+		if fold>=1.: ring(BOARD,"bowl",-4.)
+	if nod_t<0.: return
+	nod_t += delta
+	pose(shop.greeter,HOME,lerp_angle(PI*.5,to_me(),smoothstep(0.,.25,nod_t)*(1.-smoothstep(NOD-.25,NOD,nod_t))),"mate_bow",maxf(0.,nod_t-.12))
+	if nod_t>=NOD:
+		nod_t = -1.
+		lend("mate",false)
+		did.clear()
+		cook_t = 0.
+		shop.take_order(WORD[ordered])
+		ring(HOME+Vector3(0,1.2,0),"page",2.)
+
+func lay_board() -> void:      # 밑변이 내 쪽으로 미끄러지며 뒤로 눕는다
+	board.transform = Transform3D(Basis(Vector3.UP,PI*.5)*Basis(Vector3.RIGHT,lerpf(-.20,-PI*.5,fold*fold)),BOARD+Vector3(.20*smoothstep(0.,1.,fold),.003*fold,0))
 
 func once(name: String,when: float) -> bool:
 	if cook_t>=when and not did.has(name):
@@ -469,7 +507,7 @@ func wait(_delta: float) -> void:
 	if state!=SERVED:
 		if did.has("served") and bowl: go(SERVED)
 		return
-	var seen := near_(bowl.position+Vector3(0,.05,0),.16)
+	var seen := mark=="bowl"
 	reached = seen
 	if seen:
 		near_bowl()
@@ -520,15 +558,16 @@ func stick(_delta: float) -> void:
 
 # ---- 먹기
 func eat(delta: float) -> void:
-	if press2 and not bite or drink>.001:
+	if press2 and not bite and mark not in ["water","chili"] and sip<=0. and shake<=0. or drink>.001:
 		sup(delta)
 		if drink>.001: return
 	# 젓가락은 눈길이 닿은 데 위에서 기다린다
 	var g := hit(HERE.y+maxf(bowl.soup,.035))-bowl.position
 	g.y = 0.
-	var over := Vector2(g.x,g.z).length()<.135 and g.x>-.5
+	var over := mark=="bowl"
+	if sip>0. or shake>0.: return      # 왼손이 다른 것을 들고 있다
 	if bite=="":
-		if near_(PASS+Vector3(0,.03,0),.20) and ray().y>-.55:      # 턱을 보면 그릇을 올려 놓는다
+		if mark=="pass":      # 다 먹고 턱을 보면 그릇을 올려 놓는다
 			near_bowl()
 			if tap:
 				from = bowl.position
@@ -557,6 +596,7 @@ func grab(q: Vector3) -> void:
 		bite = ""
 		bowl.ripple(local,.8)
 		since = 0.
+		gulping = bowl.left()==0      # 면이 없으면 그대로 그릇을 든다
 		return
 	clock = 0.
 	phase = 0
@@ -722,16 +762,43 @@ func sup(delta: float) -> void:
 const FLOOR_ := .0125
 
 # ---- 곁의 것: 물잔과 고추기름
-func looking_side() -> bool: return state in [WAIT,EAT,SERVED,PICK] and (near_(WATER+Vector3(0,.05,0),.055) or near_(CHILI+Vector3(0,.05,0),.05) and did.has("sticks"))
+func looking_side() -> bool: return mark in ["water","chili"]
+
+func off_(p: Vector3) -> float:      # 눈길이 p 에서 벗어난 거리
+	var d := ray()
+	var e := at_()
+	var t := (p-e).dot(d)
+	return (e+d*t).distance_to(p) if t>0. else 99.
+
+# 손이 갈 것 하나를 고른다. 이미 가 있는 것은 범위를 넓게, 새것은 좁게 본다
+func choose() -> void:
+	if bite or sip>0. or shake>0. or drink>.001: return
+	var list := {}
+	if state==SERVED and bowl: list["bowl"] = off_(bowl.position+Vector3(0,.05,0))/.16
+	if state==EAT:
+		var g := hit(HERE.y+maxf(bowl.soup,.035))-bowl.position
+		list["bowl"] = Vector2(g.x,g.z).length()/.135
+		if eaten>0:      # 첫 입을 먹어야 곁의 것이 열린다
+			list["chili"] = off_(CHILI+Vector3(0,.05,0))/.062
+			if water>.05: list["water"] = off_(WATER+Vector3(0,.05,0))/.070
+		if bowl.left()<=2 and ray().y>-.55: list["pass"] = off_(PASS+Vector3(0,.03,0))/.20
+	var best := ""
+	var least := 1.
+	for k: String in list:
+		var far: float = list[k]*(.72 if k==mark else 1.)
+		if far<least:
+			least = far
+			best = k
+	mark = best
 
 func sides(delta: float) -> void:
-	var w := near_(WATER+Vector3(0,.05,0),.055) and water>.05 and shake<=0.
+	var w := mark=="water" and water>.05 and shake<=0.
 	if w and tap or sip>0.:
 		sip = move_toward(sip,1. if press and w or press and sip>.3 else 0.,delta/.55)
 		var u := smoothstep(0.,1.,sip)
 		var b: Basis = shop.global_basis.inverse()*town.eye.global_basis
 		cup.transform = Transform3D(Basis(Vector3.BACK,-.75*smoothstep(.6,1.,u)),WATER.lerp(at_()-b.z*.14-b.y*.15,u))
-		hands.hold("cup_l",cup.transform*Transform3D(Basis.IDENTITY,Vector3(0,.045,0)),1.,50.,.05)
+		hands.hold("cup_l",cup.transform*Transform3D(Basis.IDENTITY,Vector3(0,.045,0)),1.,50.,lerpf(.05,-.24,u))      # 마실 때는 팔꿈치를 몸에 붙인다
 		if sip>=1.:
 			gulp -= delta
 			if gulp<=0.: gulp = .6; mine_("gulp",-6.); water -= .2
@@ -739,7 +806,7 @@ func sides(delta: float) -> void:
 		return
 	elif w: hands.reach("cup_l",WATER+Vector3(.04,.06,.05),0.,8.,.05)
 	glow(cup,1. if w else 0.)
-	var c := state==EAT and bowl!=null and near_(CHILI+Vector3(0,.05,0),.05)
+	var c := state==EAT and mark=="chili"
 	glow(oil,1. if c else 0.)
 	if c and tap and shake<=0.: shake = .001
 	if shake>0.:      # 병을 들어 그릇 위에서 두어 번 턴다
@@ -799,7 +866,7 @@ func bill(delta: float) -> void:
 	if not paid:
 		if t<2.4: pose(mate,stand,PI*.5,"me_mate_take",t-.9)
 		else: pose(mate,stand,PI*.5,"me_mate_side",0.)
-		if tray.lay(hands,hit(TRAY.y+.012),tap):
+		if tray.lay(hands,hit(TRAY.y+.012),tap,press):
 			paid = true
 			since = 0.
 			say_("계산 끝")

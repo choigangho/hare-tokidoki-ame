@@ -119,11 +119,12 @@ func side_to(one: One,to: Vector3) -> float:
 func tick(delta: float,at: Vector3,inside: bool) -> void:
 	var now: float = town.clock
 	notice(delta,at,inside,now)
-	if not quiet:
+	var hush_: bool = quiet or not town.voices().allowed()      # 말은 쉬어도 힐끗 보는 것은 남는다
+	if not hush_:
 		hum(delta,at,inside,now)
 		gossip(delta,at,inside,now)
 	for one: One in all.values():
-		if quiet: one.talking = false
+		if hush_: one.talking = false
 		else: converse(one,delta,inside,now)
 		act(one,delta,at,now)
 	held = Input.is_physical_key_pressed(KEY_E)
