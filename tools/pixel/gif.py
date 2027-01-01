@@ -4,16 +4,29 @@ import sys, glob, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-d, out, *cuts = sys.argv[1:]; FADE = 14; SKIP = 26      # SKIP: 밝기가 자리 잡기 전의 첫 장들은 버린다
+d, out, *cuts = sys.argv[1:]; FADE = 16; SKIP = 14      # SKIP: 밝기가 자리 잡기 전의 첫 장들은 버린다(남은 차이는 고르게 맞춘다)
 L = [[np.asarray(Image.open(f).convert("RGB")) for f in sorted(glob.glob(f"{d}/{c}_*.png"))[SKIP:]] for c in cuts]
+LOOP = dict(g_ram=120, g_tai=120)      # 한가운데 사람의 동작이 되풀이되는 장 수. 없으면 비슷한 곳을 찾는다
+# 되풀이가 다른 사람: 네모(x, y, x, y), 그 사람의 되풀이 장 수, 한 바퀴에 몇 번. 녹이면 몸이 둘로 보이므로 그 자리만 빠르기를 조금 바꿔 딱 맞춘다
+PART = dict(g_tai=[((388, 272, 472, 384), 94, 1)], g_ram=[((380, 342, 460, 440), 68, 2), ((274, 228, 350, 308), 0, 0), ((588, 230, 618, 280), 0, 0)])      # 0 은 등과 풍경처럼 흔들리는 것: 갔다가 그대로 되돌아온다
+def level(l):
+    m = [f.mean() for f in l]; to = np.median(m); return [np.uint8((f * (to / k)).clip(0, 255) + .5) if abs(to / k - 1) > .001 else f for f, k in zip(l, m)]
+L = [level(l) for l in L]
 if len(L) == 1:
     F = L[0]; S = [np.asarray(Image.fromarray(f).resize((240, 135), 3)).astype(np.float32) for f in F]; best = None
-    for n in range(90, len(F) - FADE + 1, 2):      # 15장으로 솎아도 맞게 짝수
+    for n in [LOOP[cuts[0]]] if cuts[0] in LOOP else range(90, len(F) - FADE + 1, 2):      # 15장으로 솎아도 맞게 짝수
         for a in range(0, len(F) - FADE - n + 1):
             e = np.mean([np.abs(S[a + k] - S[a + n + k]).mean() for k in range(0, FADE, 3)]) * (1 + 6 / n)
             if best is None or e < best[0]: best = (e, a, n)
     e, a, n = best; print("처음 %d장부터 %d장, 이음새 차이 %.2f, 이웃한 장 차이 %.2f" % (a, n, e, np.mean([np.abs(x - y).mean() for x, y in zip(S, S[1:])])))
     G = [F[a + k] if k >= FADE else np.uint8(F[a + n + k] * (1 - (u := (k + 1) / (FADE + 1))) + F[a + k] * u + .5) for k in range(n)]
+    for (x, y, X, Y), long, times in PART.get(cuts[0], []):
+        m = np.zeros(F[0].shape[:2], np.uint8); m[y + 3:Y - 3, x + 3:X - 3] = 255; m = np.asarray(Image.fromarray(m).filter(ImageFilter.BoxBlur(3)))[y:Y, x:X, None] / 255.; R = [f[y:Y, x:X] for f in F]
+        if not long:
+            v = [np.abs(a.astype(int) - c).mean() for a, c in zip(R, R[1:])]; h = n // 2; b = min(range(1, len(v) - h), key=lambda k: max(v[k - 1], v[k], v[k + h - 1], v[k + h])); W = [b + h - abs(k - h) for k in range(n)]
+        else: b = min(range(len(F) - long), key=lambda k: np.abs(R[k].astype(int) - R[k + long]).mean())
+        if long: W = [b + int(k * long * times / n) % long for k in range(n)]
+        for k in range(n): g = G[k].copy(); g[y:Y, x:X] = np.uint8(g[y:Y, x:X] * (1 - m) + R[W[k]] * m + .5); G[k] = g
 else: G = [f for l in L for f in l]; n = [len(l) for l in L]
 def palette(G, to):
     """흔한 갈색이 256 색을 다 차지해 작은 간판·화분·우산의 색이 바래지 않게, 드문 색도 제 몫을 준다"""
