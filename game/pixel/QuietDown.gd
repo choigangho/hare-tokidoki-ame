@@ -73,6 +73,8 @@ func floor_d() -> void:
 	kit.stand(Vector3.ZERO,0.)
 	kit.flat("dn_grate",-13.45,-11.95,3.46,3.90,.026)
 	for k: Array in [[-13.49,-11.91,3.42,3.46],[-13.49,-11.91,3.90,3.94]]: kit.box("sl_grey",k[0],k[1],.0,.032,k[2],k[3])
+	# 첫 단에서 30cm 앞, 계단 너비대로 점 블록 두 줄
+	load("res://pixel/Tactile.gd").new(kit.quad,func(_x: float,_z: float) -> float: return .022).stop(Vector2(-13.275,-4.40),Vector2.UP,2,9)
 
 # 가게 배달에 쓰는 낡은 초록 스쿠터. 뒤가 거리 쪽이다
 func scooter_d() -> void:

@@ -1,5 +1,5 @@
 extends RefCounted
-## 상점가 어귀의 바깥(원본 N293~N297). 잔돌 판을 깐 쉼터와 동상, 큰길의 난간과 표지, 우산 공방의 옆 진열창, 세모 창 카페, 흰 은행.
+## 상점가 어귀의 바깥(원본 N293~N297). 잔돌 판을 깐 쉼터와 동상, 큰길의 난간과 표지, 상점가 안내판, 세모 창 카페, 흰 은행.
 ## 자리는 본편의 PlazaFront.gd 와 거리 사진에서 잰 것이다. 그림은 tools/pixel/own/plaza.py, 동상은 own/statue.py(모양)와 clay.gdshader(겉).
 const PLINTH := [Vector2(-35.25,-1.73),Vector2(-35.13,-4.39),Vector2(-38.52,-3.66),Vector2(-38.32,-1.51)]      # 안쪽 앞, 큰길 앞, 큰길 뒤, 안쪽 뒤
 const TALL := .54
@@ -23,7 +23,7 @@ func build(owner_in: Control) -> void:
 	bollards()
 	rail()
 	signs()
-	side_window()
+	notice_board()
 	cafe()
 	bank()
 	var outer: RefCounted = load("res://pixel/Outer.gd").new()
@@ -126,6 +126,7 @@ func ground() -> void:
 	wall("pz_curb",Vector3(-52.,-.24,-.7),Vector3(-52.,-.24,5.4),.25)
 	# 어귀 앞을 지나 큰길로 나가는 아스팔트와 그 경계의 쇠살 도랑
 	pave("pz_tar",[Vector2(-36.,-10.1),Vector2(-28.7,-10.1),Vector2(-28.7,-3.4),Vector2(-35.1,-1.8)],.006)
+	pave("pz_tar",[Vector2(-30.4,-11.75),Vector2(-28.7,-12.25),Vector2(-28.7,-10.1),Vector2(-32.05,-10.1)],.008)      # 난간을 따라 도는 모퉁이
 	var a := Vector3(-35.2,.018,-2.30)
 	var b := Vector3(-29.1,.018,-3.90)
 	var r := (b-a).normalized()
@@ -144,22 +145,24 @@ func ground() -> void:
 	# 가게 앞 배수구가 지붕 밖으로도 잠깐 이어진다
 	town.face("fl_drain",Vector3(-36.2,.016,3.50),Vector3(1,0,-.05).normalized(),Vector3(.05,0,1).normalized(),Vector2(7.2,.09375))
 
-# 노란 점자 띠. 은행 앞을 따라 온 줄이 어귀 기둥 안쪽에서 직각으로 꺾여, 어귀를 가로질러 큰길 쪽 보도까지 이어진다(원본 N295·N297)
-const TURN := Vector2(-29.75,2.62)
+# 노란 점자 블록(2027-01-02 사용자: "벽에 딱 붙는 느낌이 맞나 … 제대로 설계 후 깔자"). 까는 법과 기준은 Tactile.gd.
+# 은행 앞 보도 → 어귀 기둥 안쪽에서 직각으로 꺾음 → 어귀를 가로지름 → 큰길 보도의 모퉁이 → 육교. 길의 차례는 원본 N295·N297 그대로다.
+const TURN := Vector2(-30.4,2.48)      # 전봇대에서 60cm, 어귀 기둥에서 60cm
+const WALK := [Vector2(-30.4,-4.05),Vector2(-30.4,-10.2),Vector2(-29.05,-11.5)]      # 도랑 건너 보도의 첫머리, 모퉁이 둘
+const EDGE_X := -20.05                 # 이 동쪽은 육교 밑 보도(QuietUnder.gd)가 잇는다
 func guide() -> void:
-	strip(Vector2(-52.,3.05),TURN+Vector2(-.22,0))
-	square("pz_dots",TURN,.45)
-	square("fl_pit",TURN+Vector2(-.12,-.95),.5,.016)
-	strip(TURN+Vector2(0,-.22),Vector2(TURN.x,-3.42))
-	# 홈을 건너면 노란 판과 흰 판, 그다음은 난간 안쪽 보도를 따라간다
-	for k: Array in [["pz_dotc",-.30,-4.16],["pz_dotc",-.30,-4.46],["pz_dotw",0.,-4.16],["pz_dotc",.30,-4.16],["pz_dotc",.30,-4.46],["pz_dots",0.,-4.46]]: square(k[0],Vector2(TURN.x+k[1],k[2]),.3)
-	var way := [Vector2(TURN.x,-4.61),Vector2(-30.05,-6.2),Vector2(-30.1,-7.6),Vector2(-29.6,-8.9),Vector2(-28.75,-9.95)]
-	for i in way.size()-1: strip(way[i],way[i+1])
-
-func strip(p: Vector2,q: Vector2) -> void:
-	var d := (q-p).normalized()
-	var o := Vector2(-d.y,d.x)
-	town.face("pz_tact",Vector3(p.x-o.x*.15,.022,p.y-o.y*.15),Vector3(d.x,0,d.y),Vector3(o.x,0,o.y),Vector2(p.distance_to(q),.3))
+	var way: RefCounted = load("res://pixel/Tactile.gd").new(quad,func(x: float,z: float) -> float:
+		var y: float = town.village.height(Vector3(x,1.6,z)) if town.village else .012
+		return maxf(y,.012) if is_finite(y) and y<.5 else .012)
+	way.stop(Vector2(-51.4,TURN.y),Vector2.RIGHT,2,4)      # 보도가 끝나는 턱에서 30cm 앞
+	way.route([Vector2(-51.4,TURN.y),TURN])
+	way.stop(TURN,Vector2.RIGHT)
+	way.line(TURN+Vector2(0,-.3),Vector2(TURN.x,-3.02))
+	way.stop(WALK[0],Vector2.UP,2,4)                       # 보도에서 차가 드나드는 어귀로 나서는 자리
+	way.route(WALK)
+	for p: Vector2 in [WALK[1],WALK[2]]: way.stop(p,Vector2.UP if p==WALK[1] else Vector2.RIGHT)
+	way.line(WALK[2]+Vector2(.3,0),Vector2(EDGE_X,WALK[2].y))
+	square("fl_pit",TURN+Vector2(-.75,-.95),.5,.016)
 
 func square(title: String,mid: Vector2,wide: float,y := .023) -> void:
 	town.face(title,Vector3(mid.x-wide*.5,y,mid.y-wide*.5),Vector3.RIGHT,Vector3.BACK,Vector2(wide,wide))
@@ -195,7 +198,7 @@ func bollards() -> void:
 
 # ---- 큰길 난간과 표지
 func rail() -> void:
-	var line := [Vector2(-31.98,-4.25),Vector2(-32.28,-5.5),Vector2(-32.5,-6.8),Vector2(-32.35,-8.4),Vector2(-31.5,-9.9),Vector2(-29.7,-11.2),Vector2(-26.2,-11.9),Vector2(-23.2,-12.1),Vector2(-20.2,-12.2)]
+	var line := [Vector2(-31.98,-4.25),Vector2(-32.28,-5.5),Vector2(-32.5,-6.8),Vector2(-32.55,-8.5),Vector2(-32.0,-10.2),Vector2(-30.5,-11.75),Vector2(-28.2,-12.4),Vector2(-24.,-12.5),Vector2(-20.2,-12.45)]      # 모퉁이에서 사람과 점자 블록이 함께 지나게 원본보다 반 걸음 내어 둘렀다
 	var curve := Curve2D.new()
 	for i in line.size():
 		var t: Vector2 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)])/6.
@@ -275,59 +278,43 @@ func signs() -> void:
 	pole("pz_red",red+Vector3.UP*3.4,red+Vector3(.12,3.5,0),.030,10)
 	shut(Vector2(red.x,red.z),.1)
 	# 어귀 앞의 파란 안내판
-	town.crate("pz_stand","pz_steel",Vector3(-30.2,.012,-2.3),.05,west+.3,true)
-	shut(Vector2(-30.2,-2.3),.3)
+	town.crate("pz_stand","pz_steel",Vector3(-29.3,.012,-2.35),.05,west+.15,true)
+	shut(Vector2(-29.3,-2.35),.3)
 
-# 북쪽 모퉁이 벽. 사진에는 노란 할인 표 간판이 늘어섰지만 글씨가 너무 세어 걷어 냈다(2027-01-02 사용자).
-# 담 뒤가 우산 공방이라, 옆으로 낸 낮은 진열창에 펼친 종이우산 셋을 두고 그 곁에는 상점가 안내도를 걸었다. 그림은 own/sidewin.py
-func side_window() -> void:
+# 북쪽 모퉁이 벽의 상점가 안내판. 사진에는 노란 할인 표 간판이 늘어섰지만 글씨가 너무 세어 걷어 냈고,
+# 한 가게의 물건보다 시장 전체의 것이 맞다고 하셔서(2027-01-02 사용자) 알림, 지도, 행사 세 칸으로 지었다. 그림은 own/sidewin.py
+func notice_board() -> void:
 	block_wall()
 	var kit: RefCounted = load("res://pixel/Kit.gd").new()
 	kit.town = town
 	kit.stand(Vector3(-28.98,0.,0.),-PI*.5)      # u 는 z 그대로, 길은 d 가 음수인 쪽
-	const L := -9.05
-	const R := -6.20
-	const LOW := .78
-	const TOP := 2.30
-	const OUT := -.42
-	# 창 상자: 받침 까치발, 바닥, 뒤판, 옆판, 처마널
-	for u: float in [L+.25,(L+R)*.5,R-.25]:
-		kit.beam("yq_wood",kit.p(u,LOW-.34,-.03),kit.p(u,LOW-.07,OUT+.07),.07,.06)
-		kit.box("yq_wood",u-.035,u+.035,LOW-.40,LOW-.05,-.05,.0)
-	kit.box("yq_wood",L-.05,R+.05,LOW-.07,LOW,OUT-.05,.0)
-	kit.box("yq_wood",L-.05,R+.05,TOP,TOP+.08,OUT-.07,.0)
-	town.face("yq_back",kit.p(L,TOP,-.02),kit.right,Vector3.DOWN,Vector2(R-L,TOP-LOW))
-	kit.flat("yq_wood",L,R,OUT,.0,LOW+.004)
-	for k: Array in [[L,-1.],[R,1.]]:
-		kit.flank("yq_back",k[0],LOW,TOP,OUT,.0,k[1])
-		kit.flank("yq_back",k[0]-.02*k[1],LOW,TOP,OUT,.0,-k[1])
-	kit.casing("yq_wood",Rect2(L,LOW,R-L,TOP-LOW),OUT,Vector2i(3,1),.075,.07,.045)
-	kit.glass([Vector2(L+.07,TOP-.07),Vector2(R-.07,TOP-.07),Vector2(R-.07,LOW+.07),Vector2(L+.07,LOW+.07)],OUT+.012,town.stage,.55)
-	# 펼친 우산 셋. 대나무 받침에 비스듬히 기대 놓았다
+	const LOW := .86
+	const TOP := 2.20
+	const BAYS := [[-8.90,-7.66,"yq_news"],[-7.56,-5.60,"yq_map"],[-5.50,-4.26,"yq_fest"]]
 	for i in 3:
-		var u: float = [-8.56,-7.63,-6.69][i]
-		var y: float = [1.44,1.52,1.42][i]
-		var r: float = [.41,.45,.40][i]
-		var hub: Vector3 = kit.p(u,y+.01,-.27)
-		for j in 32:
-			var a := TAU*j/32.
-			var b := TAU*(j+1)/32.
-			var at := func(q: float) -> Vector3: return kit.p(u+cos(q)*r,y-sin(q)*r,-.13)
-			var t := func(q: float) -> Vector2: return Vector2(.4375+cos(q)*.42,.4375+sin(q)*.42)
-			var n: Vector3 = (-kit.deep+(kit.right*cos((a+b)*.5)-Vector3.UP*sin((a+b)*.5))*.35).normalized()
-			kit._tri("yq_gasa%d"%[1,0,2][i],[hub,at.call(a),at.call(b)],[Vector2(.4375,.4375),t.call(a),t.call(b)],n)
-		kit.beam("yq_wood",hub-kit.deep*.01,hub-kit.deep*.05,.03,.03)
-	town.lamp(kit.p((L+R)*.5,TOP-.16,-.30),"ffd29a",.8,2.0)
-	town.face("yq_sign",kit.p(-8.0,2.60,-.035),kit.right,Vector3.DOWN,Vector2(.75,.175),Vector2.ZERO,null,Vector2i.ONE,true)
-	kit.box("yq_wood",-8.0,-7.25,2.425,2.60,-.03,.0)
-	# 상점가 안내도: 작은 지붕을 인 나무틀
-	const M := -5.62
-	town.face("yq_map",kit.p(M,2.02,-.045),kit.right,Vector3.DOWN,Vector2(1.25,.9375))
-	kit.box("yq_wood",M-.06,M+1.31,1.02,2.08,-.04,.0)
-	for k: Array in [[M-.07,M+1.32,2.02,2.09],[M-.07,M+1.32,1.01,1.08]]: kit.box("yq_wood",k[0],k[1],k[2],k[3],-.075,.0)
-	for u: float in [M-.035,M+1.285]: kit.box("yq_wood",u-.035,u+.035,1.01,2.09,-.075,.0)
-	kit.box("yq_wood",M-.14,M+1.39,2.10,2.14,-.20,.0)
-	town.lamp(Vector3(-29.6,3.5,-6.7),"ffd9a0",.7,3.4)
+		var l: float = BAYS[i][0]
+		var r: float = BAYS[i][1]
+		town.face(BAYS[i][2],kit.p(l,TOP,-.045),kit.right,Vector3.DOWN,Vector2(r-l,TOP-LOW))
+		kit.box("yq_wood",l-.01,r+.01,LOW-.01,TOP+.01,-.04,.0)
+		for k: Array in [[LOW-.07,LOW],[TOP,TOP+.07]]: kit.box("yq_wood",l-.05,r+.05,k[0],k[1],-.10,.0)
+	# 기둥 넷은 땅에 박혀 판을 받치고, 밑은 물이 튀지 않게 돌을 댔다
+	for u: float in [-8.95,-7.61,-5.55,-4.21]:
+		kit.box("yq_wood",u-.05,u+.05,.05,TOP+.16,-.12,.0)
+		kit.box("mw_cope",u-.09,u+.09,.0,.10,-.16,.0)
+	# 알림 칸만 미닫이 유리: 가운데에서 겹치는 두 짝과 자물쇠
+	kit.box("pz_steel",-8.30,-8.26,LOW,TOP,-.085,-.055)
+	for y: float in [LOW+.012,TOP-.012]: kit.box("pz_steel",-8.90,-7.66,y-.012,y+.012,-.085,-.05)
+	kit.box("pz_steel",-8.305,-8.255,1.46,1.52,-.10,-.08)
+	kit.glass([Vector2(-8.90,TOP),Vector2(-7.66,TOP),Vector2(-7.66,LOW),Vector2(-8.90,LOW)],-.075,town.stage,.4)
+	# 얕은 지붕: 서까래 일곱, 널, 동판
+	for i in 7:
+		var u := lerpf(-8.95,-4.21,i/6.)
+		kit.beam("yq_wood",kit.p(u,TOP+.20,.0),kit.p(u,TOP+.10,-.34),.045,.05)
+	var a := [kit.p(-9.08,TOP+.25,.0),kit.p(-4.08,TOP+.25,.0),kit.p(-4.08,TOP+.13,-.40),kit.p(-9.08,TOP+.13,-.40)]
+	kit.quad("ot_bronze",a,[Vector2(0,0),Vector2(5.,0),Vector2(5.,.42),Vector2(0,.42)])
+	var under := a.map(func(v: Vector3) -> Vector3: return v-Vector3.UP*.025)
+	kit.quad("yq_wood",[under[1],under[0],under[3],under[2]],[Vector2(5.,0),Vector2(0,0),Vector2(0,.42),Vector2(5.,.42)])
+	kit.quad("ot_bronze",[a[3],a[2],under[2],under[3]],[Vector2(0,0),Vector2(5.,0),Vector2(5.,.025),Vector2(0,.025)])
 
 # 간판이 걸린 흰 블록 담. 우산 가게의 서쪽을 2층 마루 난간까지 가린다
 func block_wall() -> void:
@@ -341,7 +328,7 @@ func block_wall() -> void:
 	wall("pz_block",Vector3(X+.24,2.9,S),Vector3(X+.24,2.9,N),HIGH-2.9)
 	quad("pz_curb",[Vector3(X-.04,HIGH,S+.03),Vector3(X-.04,HIGH,N-.03),Vector3(X+.28,HIGH,N-.03),Vector3(X+.28,HIGH,S+.03)],[Vector2(0,0),Vector2(S-N,0),Vector2(S-N,.3),Vector2(0,.3)])
 	town.solid.append(Rect2(X-.05,N,.3,S-N))
-	town.solid.append(Rect2(-29.65,-9.4,.7,5.3))
+	town.solid.append(Rect2(-29.65,-9.6,.7,5.5))
 
 # ---- 남쪽 모퉁이의 세모 창 카페
 var coffee: RefCounted      # Cafe.gd

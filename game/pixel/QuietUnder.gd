@@ -15,7 +15,9 @@ static func old_u(x: float,z: float) -> float:      # 재어 둔 옛 땅
 	return lerpf(lerpf(at.call(i,j),at.call(i+1,j),x-i),lerpf(at.call(i,j+1),at.call(i+1,j+1),x-i),z-j)
 static func lie_u(x: float,z: float) -> float:      # 차도에서 한 턱 높고, 가게 뒤로 가면 시장 바닥까지 내려간다
 	var flat := old_u(x,minf(z,-14.5))+.13
-	return lerpf(flat,.03,smoothstep(-12.2,SEA_U,z)) if z>-14.5 else flat
+	var y := lerpf(flat,.03,smoothstep(-12.2,SEA_U,z)) if z>-14.5 else flat
+	# 서쪽에서 오는 보도와 만나는 자리는 턱 없이 비스듬히 오른다(점자 블록이 지난다)
+	return lerpf(y,minf(y,.045),(1.-smoothstep(-20.0,-17.2,x))*smoothstep(-13.5,-12.5,z))
 static func step_u(x: float,z: float) -> float:
 	if z>SEA_U or x<-20.6 or x>4.2 or z<-20.2: return NAN
 	return lie_u(x,z) if Geometry2D.is_point_in_polygon(Vector2(x,z),ring_u()) else NAN
@@ -56,6 +58,7 @@ func build(life_in: RefCounted) -> void:
 	sweet_u()
 	games_u()
 	bikes_u()
+	guide_u()
 	green_u()
 	town.pack()
 	for k: Node in node.get_children():
@@ -282,6 +285,15 @@ func games_u() -> void:
 	kit.turn("br_globe",kit.p(6.6,2.28,-.10),[[.07,.0],[.06,.04],[.0,.055],[-.03,.0]],9)
 	stick("bw_dark",kit.p(6.6,2.35,.0),kit.p(6.6,2.35,-.12),.02)
 	town.lamp(kit.p(6.6,2.1,-.35),"ffcf92",1.6,3.4)
+
+# 큰길 보도를 따라온 점자 블록(Plaza.gd 의 guide)이 육교 옆길 앞에서 끝난다. 거기서부터는 폭 1m 골목이라 벽이 길잡이다
+func guide_u() -> void:
+	var plaza := preload("res://pixel/Plaza.gd")
+	var way: RefCounted = load("res://pixel/Tactile.gd").new(kit.quad,lie_u)
+	var z: float = plaza.WALK[2].y
+	var last := Vector2(-15.35,z)
+	way.line(Vector2(plaza.EDGE_X,z),last-Vector2(.3,0))
+	way.stop(last,Vector2.RIGHT)
 
 # 장 보러 온 사람들의 자전거. 계단 밑 그늘에 차례로 비스듬히 댔고 한 대는 아무렇게나 세웠다
 const BIKES_U := [[-15.35,-13.35,3,.04],[-14.72,-13.20,0,-.06],[-14.15,-13.42,2,.02],[-13.50,-13.15,1,.10],[-12.05,-13.30,4,-.02],[-11.42,-13.22,0,.05],[-10.75,-13.2,2,.05],[-10.15,-13.3,3,-.03],[-9.5,-13.15,4,.08],[-8.3,-13.4,1,-.10]]
