@@ -20,7 +20,37 @@ def surf():
         if seam:
             for y in np.arange(0, h, seam): c.rect(0, y, w, .28, "s2"); c.rect(0, y + .28, w, .2, "s5")
         return c
-    c = gray("br_deck", 128, 128, 1501, True, 64); c.save("br_deck", .25)
+    def granite(name, w, h, seed, base="s4", hi="s5", lo="s3", cuts=(), rough=.2):
+        """물갈기한 화강암: 고운 알갱이만 보이고 얼룩은 없다"""
+        c = Canvas(w, h, base, seed, scale=S); d = c.d; H, W = c.a.shape
+        n = mottle(H, W, .9, .9, seed + 1); c.a[(n > .90)] = STEP[lo]; c.a[(n < .05)] = STEP[hi]
+        for q in cuts: q(c)
+        c.save(name, rough); return c
+    c = Canvas(128, 128, "s4", 1501, scale=S); d = c.d; H, W = c.a.shape
+    for j in range(16):
+        for i in range(-1, 6): x = 33 + i * 15.5 + (j % 2) * 7.75; c.rect(x + .25, j * 8 + .25, 15.25, 7.75, "s4"); c.rect(x, j * 8, .25, 8, "s3")
+        c.rect(0, j * 8, 128, .25, "s3")
+    for g in (-1, 1):
+        at = lambda a, b: (64 + a if g > 0 else 64 - b, b - a)
+        for a, b, k in ((31, 64, "s4"), (30.4, 38.4, "s2")): x, w = at(a, b); c.rect(x, 0, w, 128, k)
+        for j in range(4): x, w = at(38.4, 64); c.rect(x, j * 32, w, .25, "s3"); x, w = at(30.4, 38.4); c.rect(x, j * 32 + 16, w, .25, "s1")
+        x, w = at(29.7, 30.4); c.rect(x, 0, w, 128, "o3")      # 놋쇠 줄
+    n = mottle(H, W, .9, .9, 1502); g_ = c.a == STEP["s4"]; c.a[g_ & (n > .80)] = STEP["s3"]; c.a[g_ & (n < .13)] = STEP["s5"]; g_ = c.a == STEP["s2"]; c.a[g_ & (n < .16)] = STEP["s3"]
+    c.save("br_deck", .18)
+    def joint(c): c.rect(0, 0, .35, 30, "s1"); c.rect(.35, 0, .3, 30, "s5")
+    granite("br_cap", 48, 21, 1521, "s3", "s4", "s2", (joint,))      # 손잡이 돌: 짙은 잿빛, 1.5 m 마다 가는 이음
+    granite("br_stone", 64, 64, 1523, "s3", "s4", "s2")
+    c = Canvas(32, 8, "o3", 1524, scale=S); [c.shift(c.d.uniform(0, 30), c.d.uniform(0, 8), c.d.uniform(1, 6), .3, c.d.choice([-1, 1])) for _ in range(30)]; c.save("br_brass", .3)
+    c = Canvas(64, 32, "w2", 1525, scale=S); [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 32), c.d.uniform(2, 10), .2, c.d.choice([-1, -1, 1])) for _ in range(40)]; c.save("br_iron", .25)      # 짙은 밤색 쇠
+    c = Canvas(64, 32, "w4", 1526, scale=S); d = c.d      # 의자와 서까래의 굵은 나무
+    for _ in range(120): c.shift(d.uniform(0, 60), d.uniform(0, 32), d.uniform(5, 24), .2, d.choice([-1, 1]))
+    c.save("br_bench", .5)
+    c = Canvas(160, 128, "w4", 1527, scale=S); d = c.d      # 지붕 밑의 널 천장
+    for y in np.arange(0, 128, 4): [c.shift(d.uniform(0, 156), y + d.uniform(.4, 3.6), d.uniform(4, 22), .2, d.choice([-1, 1])) for _ in range(20)]; c.rect(0, y, 160, .3, "w2")
+    c.save("br_ceil", .5)
+    c = Canvas(40, 128, "b2", 1528, scale=S); d = c.d      # 골마다 이음을 세워 접은 쇠지붕
+    for x in (0, 13.33, 26.67): c.rect(x, 0, .8, 128, "b3"); c.rect(x + .8, 0, .7, 128, "b1")
+    c.drips(0, 30, 40, 10, 40, 1); c.save("br_roof", .3)
     c = gray("br_tread", 88, 128, 1502); d = c.d
     for _ in range(9): x, y, l = d.uniform(8, 76), d.uniform(0, 124), d.uniform(1.5, 6); c.line(x, y, x + l, y + d.uniform(-.8, .8), "s3", None, .25)      # 저마다 다른 긁힌 자국
     c.save("br_tread", .25)
@@ -39,12 +69,6 @@ def surf():
         for q in (x, x + 76): c.rect(q, y, .3, 3.8, "w1"); [c.rect(q + e, y + f, .35, .35, "w1") for e in (-.9, .9) for f in (1.1, 2.9)]
     c.save("br_plank", .7)
     c = Canvas(64, 32, "w3", 1507, scale=S); [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 32), c.d.uniform(4, 20), .2, c.d.choice([-1, 1])) for _ in range(70)]; c.save("br_wood", .7)
-    c = Canvas(96, 8, "w4", 1509, scale=S); d = c.d      # 손때로 반들거리는 나무 손잡이
-    for _ in range(60): c.shift(d.uniform(0, 90), d.uniform(0, 8), d.uniform(6, 26), .2, d.choice([-1, 1, 1]))
-    c.save("br_hand", .4)
-    c = Canvas(56, 56, "b3", 1508, scale=S)      # 지붕의 골함석. 몸통과 같은 칠
-    for x in np.arange(0, 56, 2.4): c.rect(x, 0, .7, 56, "b2"); c.rect(x + 1.2, 0, .6, 56, "b4")
-    c.drips(0, 40, 56, 16, 14, -1); c.save("br_tin", .5)
 
 
 def paint():

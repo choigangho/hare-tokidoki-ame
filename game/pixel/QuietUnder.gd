@@ -151,7 +151,7 @@ static func step_n(x: float,z: float) -> float:
 	if x<-29.5 or x>LAST_N: return NAN
 	var f := (z-line_n(x).z)/.98
 	if f<-1.1 or f>2.2 or not Geometry2D.is_point_in_polygon(Vector2(x,z),ring_n()): return NAN
-	if Vector2(x,z).distance_to(Bridge.PIER_)<.6 or f<-.72: return -INF
+	if Vector2(x,z).distance_to(Bridge.PIER_)<.68 or f<-.72: return -INF
 	return line_n(x).y+.17
 func north_n() -> void:
 	lay_c("br_walk",ring_n(),func(x: float,_z: float) -> float: return line_n(x).y+.17)
@@ -179,7 +179,7 @@ func north_n() -> void:
 		blade_p(["qt_grass0","mw_weed2","mw_weed1"][i%3],off_n(w,-.90+dice.randf()*.06,.15),dice.randf_range(.2,.5))
 	# 굵은 기둥의 번호
 	kit.stand(Vector3(Bridge.PIER_.x,line_n(Bridge.PIER_.x).y+.17,Bridge.PIER_.y),0.)
-	board("ub_num",Rect2(-.15,1.62,.30,.30),-.372)
+	board("ub_num",Rect2(-.15,1.62,.30,.30),-.462)
 	# 턱 밑의 빗물받이
 	for w: float in [-22.,-9.,4.]:
 		var o := off_n(w,kerb_n(w)+.34,.05)

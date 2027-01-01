@@ -1,8 +1,9 @@
 extends "res://pixel/QuietWhite.gd"
 # 시장과 비탈을 잇는 육교(QuietLife.gd 가 부른다). 놓인 자리, 기둥, 계단의 방향과 참은 거리 사진을 따른다.
 # 몸통: 얇은 상판이 계단 머리에서 벌어지고, 그 밑으로 계단의 옆판이 비스듬히 파고들어 한 덩어리가 된다. 둥근 기둥 둘이 그 자리를 받친다.
-# 쉬는 자리: 철길 쪽 보도의 굵은 기둥 위에서 양쪽으로 세 단씩 내려앉은 나무 마루. 해 지는 쪽(+x)에는 지붕 덮인 의자 둘, 시장 쪽(-x)에는 긴 의자 하나.
-# 난간: 손잡이가 수평선이고, 그 밑의 쇠띠는 아래로 갈수록 물결이 된다.
+# 쉬는 자리: 철길 쪽 보도의 굵은 기둥 위에서 양쪽으로 세 단씩 내려앉은 나무 마루. 양쪽 다 나무 천장의 긴 지붕을 얹고, 돌 테두리로 마루를 두른다.
+# 난간: 모서리를 깎은 굵은 돌 손잡이 밑에 짙은 밤색 쇠살. 칸 가운데마다 살이 비스듬히 엇갈린다.
+# 밑: 굵은 기둥이 나무처럼 팔을 벌려 쉬는 자리 둘을 받친다. 지붕의 빗물은 팔을 타고 기둥으로 내려간다.
 const TOP_ := 6.29
 const MID_X := -13.275
 const HEAD_Z := -15.44     # 계단 머리
@@ -163,11 +164,8 @@ func stair_b() -> void:
 		# 안을 들여다보는 네모난 구멍
 		kit.box("br_side",16.78,17.02,TOP_-.96,TOP_-.72,-.012,.012)
 		kit.box("bw_dark",16.82,16.98,TOP_-.92,TOP_-.76,-.016,.016)
-	# 발치의 네모 기둥
-	for side: float in [-1.,1.]:
-		kit.stand(Vector3(MID_X+side*(HALF_+.02),0.,-4.84),0.)
-		kit.box("br_side",-.085,.085,-.05,1.24,-.085,.085)
-		kit.box("br_side",-.11,.11,1.24,1.28,-.11,.11)
+	# 발치의 네모 돌기둥
+	for side: float in [-1.,1.]: newel_(Vector3(MID_X+side*(HALF_+.02),-.05,-4.84),1.34)
 
 # --- 세 단 내려앉은 쉬는 자리 -------------------------------------------------------
 func bay_b(side: float) -> void:
@@ -191,82 +189,128 @@ func bay_b(side: float) -> void:
 		skin_("br_soffit",[at.call(w+.04,SIT_-.25,a),at.call(e-.3,deep.call(a),a),at.call(e-.3,deep.call(b),b),at.call(w+.04,SIT_-.25,b)],[Vector2(-a,0),Vector2(-a,2.9),Vector2(-b,2.9),Vector2(-b,0)],Vector3.DOWN)
 	for k: Array in [[n,Vector3.FORWARD],[s,Vector3.BACK]]:
 		skin_("br_side",[at.call(w+.04,SIT_+.03,k[0]),at.call(e,SIT_+.03,k[0]),at.call(e,deep.call(k[0]),k[0]),at.call(w+.04,SIT_-.25,k[0])],[Vector2(0,0),Vector2(2.64,0),Vector2(2.64,SIT_+.03-deep.call(k[0])),Vector2(0,.28)],k[1])
-	for z: float in [n+.55,PIER_.y,PIER_.y+1.5,s-.55]:      # 날개를 받치는 갈비
+	for z: float in [n+.55,PIER_.y,PIER_.y+1.5,s-.55]:      # 날개를 받치는 가로보. 끝으로 갈수록 가늘다
 		kit.stand(Vector3(MID_X,0.,z),0.)
-		kit.beam("br_side",at.call(w-.15,SIT_-.28,z),at.call(e-.45,deep.call(z)-.05,z),.13,.05)
-	# 나무 단 둘. 디딤 끝에 쇠를 대고 옆은 판으로 막는다
+		kit.beam("br_side",at.call(w-.10,SIT_-.30,z),at.call(e-.45,deep.call(z)-.07,z),.17,.10)
+		kit.beam("br_side",at.call(w-.10,SIT_-.39,z),at.call(e-.45,deep.call(z)-.16,z),.025,.22)
+	# 마루를 두른 돌 테두리. 마루널은 그 안에 끼운 듯 조금 낮다
+	box.call("br_stone",w-.24,w+.07,SIT_-.10,SIT_+.035,n-.03,s+.03)
+	for z: Array in [[n-.03,n+.24],[s-.24,s+.03]]: box.call("br_stone",e+.05,w-.24,SIT_-.10,SIT_+.035,z[0],z[1])
+	for z: Array in [[n+.24,GATE[0]],[GATE[1],s-.24]]: box.call("br_stone",e+.04,e+.10,SIT_-.02,SIT_+.16,z[0],z[1])
+	# 다리 바닥과 같은 돌로 놓은 두 단. 디딤돌 끝이 조금 내민다
 	for i in 2:
 		var y := TOP_-.17*(i+1)
 		var u := e+.05+.34*i
-		box.call("br_wood",u,u+.34,SIT_,y,GATE[0],GATE[1])
-		skin_("br_plank",[at.call(u,y+.004,GATE[0]),at.call(u+.34,y+.004,GATE[0]),at.call(u+.34,y+.004,GATE[1]),at.call(u,y+.004,GATE[1])],[Vector2(.3,.4+i*.38),Vector2(.3,.74+i*.38),Vector2(2.2,.74+i*.38),Vector2(2.2,.4+i*.38)],Vector3.UP)
-		box.call("br_nose",u+.305,u+.35,y-.02,y+.010,GATE[0]+.02,GATE[1]-.02)
-	box.call("br_nose",e+.01,e+.055,TOP_-.02,TOP_+.010,GATE[0]+.02,GATE[1]-.02)
+		box.call("br_side",u,u+.31,SIT_,y-.055,GATE[0]+.03,GATE[1]-.03)
+		box.call("br_stone",u-.01,u+.345,y-.06,y+.003,GATE[0],GATE[1])
+		box.call("br_brass",u+.285,u+.30,y-.01,y+.007,GATE[0]+.04,GATE[1]-.04)
+	box.call("br_stone",e-.16,e+.06,TOP_-.06,TOP_+.006,GATE[0],GATE[1])
+	box.call("br_brass",e+.0,e+.015,TOP_-.01,TOP_+.010,GATE[0]+.04,GATE[1]-.04)
 	if side>0.:
-		for c: float in [(GATE[0]+n)*.5,(GATE[1]+s)*.5]:
-			seat_(at.call(e+.10+SEAT_[0]*.5,SIT_,c),SEAT_[1])
-			eave_(c)
-	else: seat_(at.call(w-.42,SIT_,-28.25),2.6)      # 시장과 산을 보는 긴 의자
+		for c: float in [(GATE[0]+n)*.5+.03,(GATE[1]+s)*.5-.03]: seat_(at.call(e+.13+SEAT_[0]*.5,SIT_,c),1.20)
+	else: seat_(at.call(w-.46,SIT_,-28.25),2.6)      # 시장과 산을 보는 긴 의자
+	canopy_(side)
 
-# 등받이 없는 나무 의자. 다리 옆판이 등이 된다
+# 돌 받침 둘에 두꺼운 나무를 얹은 의자
 func seat_(o: Vector3,long: float) -> void:
 	kit.stand(o,PI*.5)
 	var l: float = long*.5
 	var w: float = SEAT_[0]
-	for i in 6: kit.box("br_slat",-l,l,.395,.43,-w*.5+i*w/6.+.006,-w*.5+(i+1)*w/6.-.006)
-	for u: float in [-l+.16,l-.16]:
-		for g: float in [-1.,1.]: kit.box("br_frame",u-.025,u+.025,.0,.39,g*(w*.5-.05)-.025,g*(w*.5-.05)+.025)
-		kit.box("br_frame",u-.022,u+.022,.35,.395,-w*.5+.03,w*.5-.03)
-		kit.box("br_frame",u-.016,u+.016,.10,.13,-w*.5+.05,w*.5-.05)
-	kit.box("br_frame",-l+.16,l-.16,.345,.38,-.02,.02)
+	for i in 3: kit.box("br_bench",-l,l,.355,.43,-w*.5+i*w/3.+.008,-w*.5+(i+1)*w/3.-.008)
+	for u: float in [-l+.24,l-.24]:
+		kit.box("br_stone",u-.10,u+.10,.0,.325,-w*.5+.05,w*.5-.05)
+		kit.box("br_iron",u-.08,u+.08,.325,.355,-w*.5+.03,w*.5-.03)
 
-# 의자 위만 덮는 작은 지붕. 기둥 둘에서 앞으로 내민다
-func eave_(c: float) -> void:
-	var x := -11.77
-	var y := SIT_+2.86
-	for g: float in [-.60,.60]:
-		kit.stand(Vector3(x,0.,c+g),0.)
-		kit.box("br_rail",-.035,.035,SIT_,y-.02,-.035,.035)
-		kit.box("br_rail",-.07,.07,SIT_,SIT_+.02,-.07,.07)
-		kit.beam("br_rail",Vector3(x-.34,y+.03,c+g),Vector3(x+1.22,y-.24,c+g),.07,.045)
-		kit.beam("br_rail",Vector3(x,y-.55,c+g),Vector3(x+.62,y-.15,c+g),.035,.035)
-	kit.stand(Vector3(x,0.,c),PI*.5)
-	for k: Array in [[-.30,.02],[.45,-.10],[1.18,-.23]]: kit.beam("br_rail",Vector3(x+k[0],y+k[1]+.045,c-.80),Vector3(x+k[0],y+k[1]+.045,c+.80),.04,.04)
-	var v := [Vector3(x+1.30,y-.17,c-.86),Vector3(x+1.30,y-.17,c+.86),Vector3(x-.42,y+.13,c+.86),Vector3(x-.42,y+.13,c-.86)]
-	var t := [Vector2(0,1.75),Vector2(1.72,1.75),Vector2(1.72,0),Vector2(0,0)]
-	skin_("br_tin",v,t,Vector3.UP)
-	skin_("br_tin",v.map(func(q: Vector3) -> Vector3: return q+Vector3.DOWN*.018),t,Vector3.DOWN)
-	kit.beam("br_rail",v[0]+Vector3(.03,-.03,0.),v[1]+Vector3(.03,-.03,0.),.07,.06)      # 빗물받이
+# 쉬는 자리를 통째로 덮는 지붕. 기둥 둘에서 팔을 벌려 도리 셋을 받치고, 그 위에 나무 서까래와 널 천장, 이은 쇠지붕을 얹는다.
+# 다리 쪽이 낮고 바깥이 들려 하늘이 트인다. 빗물은 낮은 쪽 물받이로 모여 기둥을 타고 내려간다
+static func lift_(u: float) -> float: return SIT_+2.84+.50*pow(clampf((u-1.0)/3.1,0.,1.),1.55)
+func canopy_(side: float) -> void:
+	var at := func(u: float,y: float,z: float) -> Vector3: return Vector3(MID_X+side*u,y,z)
+	var n: float = BAY[2]-.22
+	var s: float = BAY[3]+.22
+	var us := line_(1.0,4.1,.31)
+	for i in us.size()-1:
+		var a: float = us[i]
+		var b: float = us[i+1]
+		for k: Array in [["br_roof",.15,Vector3.UP],["br_ceil",.045,Vector3.DOWN]]:
+			skin_(k[0],[at.call(a,lift_(a)+k[1],n),at.call(b,lift_(b)+k[1],n),at.call(b,lift_(b)+k[1],s),at.call(a,lift_(a)+k[1],s)],[Vector2(0.,a),Vector2(0.,b),Vector2(s-n,b),Vector2(s-n,a)],k[2])
+		for z: float in [n,s]:      # 옆 처마: 두께가 보이는 마구리
+			kit.stand(at.call(a,0.,z),0.)
+			kit.beam("br_iron",at.call(a,lift_(a)+.095,z),at.call(b,lift_(b)+.095,z),.15,.05)
+			kit.beam("br_bench",at.call(a,lift_(a)+.035,z),at.call(b,lift_(b)+.035,z),.05,.12)
+		for j in 9:      # 서까래
+			var z := lerpf(n+.16,s-.16,j/8.)
+			kit.stand(at.call(a,0.,z),0.)
+			kit.beam("br_bench",at.call(a,lift_(a)+.005,z),at.call(b,lift_(b)+.005,z),.085,.05)
+	kit.stand(at.call(0.,0.,0.),PI*.5)
+	kit.beam("br_iron",at.call(4.1,lift_(4.1)+.095,n-.02),at.call(4.1,lift_(4.1)+.095,s+.02),.15,.05)
+	kit.beam("br_iron",at.call(.97,lift_(1.)+.075,n-.05),at.call(.97,lift_(1.)+.075,s+.05),.13,.13)      # 물받이
+	for u: float in [1.25,2.35,3.55]: kit.beam("br_iron",at.call(u,lift_(u)-.09,n+.10),at.call(u,lift_(u)-.09,s-.10),.11,.06)      # 도리
+	for z: float in [GATE[0]-.17,GATE[1]+.17]:
+		var foot: Vector3 = at.call(1.53,SIT_,z)
+		kit.stand(foot,0.)
+		kit.box("br_stone",-.13,.13,.0,.58,-.13,.13)
+		kit.box("br_iron",-.085,.085,.58,.61,-.085,.085)
+		for g: float in [-.045,.045]: kit.box("br_iron",-.055,.055,.60,2.62,g-.014,g+.014)      # 두 장을 맞댄 쇠기둥
+		for y: float in [1.15,1.75,2.3]: kit.box("br_brass",-.022,.022,y-.022,y+.022,-.064,.064)
+		kit.pipe("br_iron",-side*.10,.0,.58,2.90,.028)      # 빗물 홈통
+		arm_("br_iron",at.call(1.53,SIT_+1.95,z),at.call(3.55,lift_(3.55)-.15,z),.15,.06,.045,Vector3.UP*-.17)
+		arm_("br_iron",at.call(1.53,SIT_+2.25,z),at.call(1.22,lift_(1.2)-.14,z),.07,.05,.045,Vector3.ZERO)
+		var far := n+.35 if z<-28. else s-.35
+		for u: float in [1.53]: arm_("br_iron",at.call(u,SIT_+1.95,z),at.call(u,lift_(u)-.14,far),.12,.05,.045,Vector3.UP*-.12)
+		kit.turn("br_globe",at.call(2.35,lift_(2.35)-.34,z),[[.14,.0],[.14,.05],[.10,.085],[.02,.085],[-.02,.05],[-.03,.0]],12)
+		kit.pipe("br_iron",side*(2.35-1.53),.0,lift_(2.35)-SIT_-.20,lift_(2.35)-SIT_-.10,.012)
+	town.lamp(at.call(2.5,lift_(2.5)-.45,-28.),"ffcf90",1.1,4.6)
 
-# --- 난간: 손잡이는 수평선, 밑으로 갈수록 물결 -------------------------------------------
-const BANDS := 6
-static func swell_(j: int,t: float) -> float:      # j 번째 쇠띠의 높이. t 는 난간을 따라간 거리
-	var k := j/(BANDS-1.)
-	return .93-.74*pow(k,1.05)+(.012+.108*k)*sin(t*TAU/3.2+j*.85)+.034*k*sin(t*TAU/1.45+j*1.9)
+# 휘어 오르는 팔. 굵기는 a 쪽에서 b 쪽으로 준다
+func arm_(title: String,a: Vector3,b: Vector3,thick0: float,thick1: float,wide: float,bow: Vector3,lip := 0.) -> void:
+	var at := func(t: float) -> Vector3: return a.lerp(b,t)+bow*(-1.)*sin(t*PI)
+	kit.stand(a,atan2(-(b-a).z,(b-a).x))
+	var n := 9
+	for i in n:
+		var p: Vector3 = at.call(float(i)/n)
+		var q: Vector3 = at.call((i+1.06)/n)
+		var h := lerpf(thick0,thick1,(i+.5)/n)
+		kit.beam(title,p,q,h,wide)
+		if lip>0.:      # 위아래의 날개판
+			var up: Vector3 = (q-p).normalized().cross(kit.deep).normalized()
+			for g: float in [-.5,.5]: kit.beam(title,p+up*h*g,q+up*h*g,.03,lip)
+
+func newel_(o: Vector3,high := 1.20) -> void:      # 모서리마다 서는 네모 돌기둥
+	kit.stand(o,0.)
+	kit.box("br_stone",-.135,.135,.0,high-.07,-.135,.135)
+	kit.box("br_stone",-.155,.155,high-.07,high-.02,-.155,.155)
+	kit.box("br_stone",-.12,.12,high-.02,high+.015,-.12,.12)
+
+# --- 난간: 모서리를 깎은 굵은 돌과 그 밑의 쇠살 -------------------------------------------
 func rails_b() -> void:
-	var run := func(ps: Array) -> Array:      # 꺾은선을 잘게 나눈다
-		var out := [ps[0]]
-		for i in ps.size()-1:
-			var n := maxi(1,ceili(ps[i].distance_to(ps[i+1])/.16))
-			for j in n: out.append((ps[i] as Vector3).lerp(ps[i+1],(j+1.)/n))
-		return out
-	var main := func(a: float,b: float,side: float) -> Array: return line_(a,b,.16).map(func(z: float) -> Vector3: return edge_(z,side))
+	var main := func(a: float,b: float,side: float) -> Array: return line_(a,b,.5).map(func(z: float) -> Vector3: return edge_(z,side))
 	for side: float in [-1.,1.]:
-		wave_(main.call(HEAD_Z-.03,GATE[1]+.03,side),side)
-		wave_(main.call(GATE[0]-.03,END_Z+.3,side),side)
-		wave_(run.call([Vector3(MID_X+side*HEAD_,TOP_,HEAD_Z-.05),Vector3(MID_X+side*(HALF_+.02),TOP_,HEAD_Z-.05)]),-side)
-		wave_(run.call(SKIRT_.map(func(k: Array) -> Vector3: return Vector3(MID_X+side*(HALF_+.022),k[1],k[0]))),side,false)
+		rail_(main.call(HEAD_Z-.03,GATE[1]+.03,side),side)
+		rail_(main.call(GATE[0]-.03,END_Z+.3,side),side)
+		rail_([Vector3(MID_X+side*HEAD_,TOP_,HEAD_Z-.05),Vector3(MID_X+side*(HALF_+.02),TOP_,HEAD_Z-.05)],-side)
+		rail_(SKIRT_.map(func(k: Array) -> Vector3: return Vector3(MID_X+side*(HALF_+.022),k[1],k[0])),side,false)
 		var w := MID_X+side*(BAY[0]-.05)
 		var e := MID_X+side*(BAY[1]+.08)
-		wave_(run.call([Vector3(e,SIT_,BAY[3]-.05),Vector3(w,SIT_,BAY[3]-.05)]),side)
-		wave_(run.call([Vector3(w,SIT_,BAY[3]-.05),Vector3(w,SIT_,BAY[2]+.05)]),side)
-		wave_(run.call([Vector3(w,SIT_,BAY[2]+.05),Vector3(e,SIT_,BAY[2]+.05)]),side)
+		rail_([Vector3(e,SIT_,BAY[3]-.05),Vector3(w,SIT_,BAY[3]-.05)],side)
+		rail_([Vector3(w,SIT_,BAY[3]-.05),Vector3(w,SIT_,BAY[2]+.05)],side)
+		rail_([Vector3(w,SIT_,BAY[2]+.05),Vector3(e,SIT_,BAY[2]+.05)],side)
+		for z: float in [BAY[2]+.05,BAY[3]-.05]: newel_(Vector3(w,SIT_,z))
+		for z: float in GATE: newel_(Vector3(MID_X+side*HALF_,TOP_,z))
+		newel_(Vector3(MID_X+side*HEAD_,TOP_,HEAD_Z-.05))
+		newel_(Vector3(MID_X+side*(HALF_+.02),TOP_,HEAD_Z-.03))
+		newel_(Vector3(MID_X+side*HALF_,TOP_,END_Z+.3))
 
-# side 는 북쪽으로 갈 때 바깥이 오른쪽이면 1
-func wave_(line: Array,side: float,sill := true) -> void:
+# 손잡이 돌의 단면. 밖에서 안으로 [옆, 높이]
+const CAP_ := [[.125,.985],[.125,1.045],[.060,1.115],[-.045,1.115],[-.125,1.035],[-.125,.985]]
+func rail_(line: Array,side: float,sill := true) -> void:
 	var gone := [0.]
 	for i in line.size()-1: gone.append(gone[-1]+(line[i] as Vector3).distance_to(line[i+1]))
 	var total: float = gone[-1]
+	var at := func(t: float) -> Vector3:
+		var i := 0
+		while i<line.size()-2 and gone[i+1]<t: i += 1
+		return (line[i] as Vector3).lerp(line[i+1],clampf((t-gone[i])/(gone[i+1]-gone[i]),0.,1.))
 	var outs := []
 	for i in line.size():
 		var u: Vector3 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)])
@@ -274,33 +318,44 @@ func wave_(line: Array,side: float,sill := true) -> void:
 	for i in line.size()-1:
 		var a: Vector3 = line[i]
 		var b: Vector3 = line[i+1]
-		var keep: Dictionary = town.bins
 		kit.stand(a,atan2(-(b-a).z,(b-a).x))
-		if sill: kit.beam("br_side",a+Vector3.UP*.035,b+Vector3.UP*.035,.07,.13)
-		kit.beam("br_hand",a+Vector3.UP*1.075,b+Vector3.UP*1.075,.055,.13)
-		kit.beam("br_rim",a+Vector3.UP*1.035,b+Vector3.UP*1.035,.03,.05)
-		if a.z<-34.: town.bins = thin_b      # 먼 데 떨어지는 그림자는 그리지 않는다
-		for j in BANDS:
-			var d := .03+.05*j/(BANDS-1.)
-			kit.beam("br_rim",a+outs[i]*d+Vector3.UP*swell_(j,gone[i]),b+outs[i+1]*d+Vector3.UP*swell_(j,gone[i+1]),.042,.014)
-		town.bins = keep
-	# 배의 난간처럼 위로 갈수록 가늘고 안으로 기운 쇠날 기둥
-	var n := maxi(1,roundi(total/1.6))
-	var i := 0
+		if sill: kit.beam("br_side",a+Vector3.UP*.035,b+Vector3.UP*.035,.07,.15)
+		for k: Array in [[.135,.045,.05],[.945,.045,.06],[.80,.022,.03]]: kit.beam("br_iron",a+Vector3.UP*k[0],b+Vector3.UP*k[0],k[1],k[2])
+		var along := 0.
+		for j in CAP_.size():
+			var p: Array = CAP_[j]
+			var q: Array = CAP_[(j+1)%CAP_.size()]
+			var w := Vector2(q[0]-p[0],q[1]-p[1]).length()
+			var face: Vector3 = (outs[i] as Vector3)*(p[0]+q[0])*.5+Vector3.UP*((p[1]+q[1])*.5-1.045)
+			skin_("br_cap",[a+outs[i]*p[0]+Vector3.UP*p[1],b+outs[i+1]*p[0]+Vector3.UP*p[1],b+outs[i+1]*q[0]+Vector3.UP*q[1],a+outs[i]*q[0]+Vector3.UP*q[1]],
+				[Vector2(gone[i],along),Vector2(gone[i+1],along),Vector2(gone[i+1],along+w),Vector2(gone[i],along+w)],face)
+			along += w
+	# 칸: 굵은 살 사이에 가는 살을 세우고, 가운데에는 위아래로 좁아지는 살을 엇갈린다
+	var n := maxi(1,roundi(total/1.5))
+	var long := total/n
+	var bar := func(t0: float,y0: float,t1: float,y1: float,wide: float,deep: float) -> void:
+		var a: Vector3 = at.call(t0)
+		var b: Vector3 = at.call(t1)
+		var d: Vector3 = at.call(minf(t0+.05,total))-at.call(maxf(t0-.05,0.))
+		kit.stand(a,atan2(-d.z,d.x))
+		kit.beam("br_iron",a+Vector3.UP*y0,b+Vector3.UP*y1,wide,deep)
 	for k in n+1:
-		var t := clampf(total*k/n,.04,total-.04)
-		while i<line.size()-2 and gone[i+1]<t: i += 1
-		var p: Vector3 = (line[i] as Vector3).lerp(line[i+1],(t-gone[i])/(gone[i+1]-gone[i]))
-		var u: Vector3 = line[i+1]-line[i]
-		u.y = 0.
-		u = u.normalized()
-		var o: Vector3 = outs[i]
-		for e: float in [-.022,.022]:
-			var v := [p+u*e-o*.045+Vector3.UP*1.04,p+u*e+o*.03+Vector3.UP*1.04,p+u*e+o*.13,p+u*e-o*.02]
-			skin_("br_rail",v,[Vector2(0,0),Vector2(.08,0),Vector2(.15,1.04),Vector2(0,1.04)],u*signf(e))
-		for q: Array in [[-.045,-.02,-1.],[.03,.13,1.]]:
-			var v := [p-u*.022+o*q[0]+Vector3.UP*1.04,p+u*.022+o*q[0]+Vector3.UP*1.04,p+u*.022+o*q[1],p-u*.022+o*q[1]]
-			skin_("br_rail",v,[Vector2(0,0),Vector2(.044,0),Vector2(.044,1.04),Vector2(0,1.04)],o*q[2])
+		var t := clampf(k*long,.03,total-.03)
+		bar.call(t,.02,t,.97,.055,.075)
+	var keep: Dictionary = town.bins
+	if line[0].z<-34. and line[-1].z<-34.: town.bins = thin_b
+	for k in n:
+		var c := (k+.5)*long
+		var half := minf(.19,long*.25)
+		for g: float in [-1.,1.]:
+			bar.call(c+g*.015,.15,c+g*half,.93,.020,.030)
+			bar.call(c+g*half,.15,c+g*.015,.93,.020,.016)
+			bar.call(c+g*(half+.035),.15,c+g*(half+.035),.93,.030,.034)
+			var m := int((long*.5-half-.06)/.105)
+			for j in m:
+				var t := c+g*lerpf(half+.035,long*.5,(j+1.)/(m+1.))
+				bar.call(t,.15,t,.93,.016,.030)
+	town.bins = keep
 
 # --- 기둥 -------------------------------------------------------------------
 func piers_b() -> void:
@@ -311,11 +366,36 @@ func piers_b() -> void:
 		kit.turn("br_side",o,[[TOP_-.60,.28],[TOP_-.60,.325],[TOP_-.66,.325],[TOP_-.66,.28]],18)
 		kit.turn("br_side",o,[[3.02,.28],[3.02,.290],[2.98,.290],[2.98,.28]],18)
 		kit.turn("hu_conc",o,[[.50,.28],[.49,.37],[-.2,.38]],14)
-	# 철길 쪽 보도의 굵은 기둥
+		kit.turn("br_stone",o,[[.98,.28],[.96,.36],[.88,.385],[-.2,.40]],14)      # 돌 신발
+		# 상판과 계단으로 벌어지는 짧은 까치발
+		var inward := signf(MID_X-k.x)
+		arm_("br_side",o+Vector3(inward*.25,TOP_-1.75,0.),o+Vector3(inward*1.28,TOP_-.70,0.),.24,.13,.05,Vector3(-.10*inward,.14,0.),.16)
+		arm_("br_side",o+Vector3(0.,TOP_-1.95,-.25),o+Vector3(0.,TOP_-.72,-1.75),.26,.13,.05,Vector3(0.,.18,.10),.16)
+	# 철길 쪽 보도의 굵은 기둥. 돌 신발을 신고, 허리에서 팔 여덟을 벌린다
 	var p := Vector3(PIER_.x,0.,PIER_.y)
-	kit.turn("br_side",p,[[TOP_-1.08,.0],[TOP_-1.08,.78],[TOP_-1.18,.74],[TOP_-1.32,.50],[TOP_-1.55,.385],[TOP_-1.8,.36],[.0,.36]],20)
-	kit.turn("br_side",p,[[2.72,.36],[2.72,.372],[2.67,.372],[2.67,.36]],20)
-	kit.turn("hu_conc",p,[[.64,.36],[.62,.45],[.2,.46]],16)
+	kit.turn("br_side",p,[[TOP_-1.08,.0],[TOP_-1.08,.78],[TOP_-1.18,.74],[TOP_-1.32,.50],[TOP_-1.55,.47],[TOP_-1.8,.45],[.0,.45]],20)
+	for y: float in [2.86,3.34]: kit.turn("br_side",p,[[y,.45],[y,.52],[y-.07,.52],[y-.07,.45]],20)
+	kit.turn("br_stone",p,[[1.34,.45],[1.31,.56],[1.20,.60],[.2,.64]],16)
+	for side: float in [-1.,1.]:
+		for dz: float in [-.82,2.15]:      # 쉬는 자리의 바깥 모서리 쪽으로
+			var to := Vector3(MID_X+side*3.55,SIT_-.44,PIER_.y+dz)
+			var way := Vector3(to.x-p.x,0.,to.z-p.z).normalized()
+			arm_("br_side",p+way*.42+Vector3.UP*3.10,to,.38,.15,.06,Vector3.UP*.42-way*.22,.20)
+		for g: float in [-1.,1.]:      # 다리 길이 쪽으로
+			var to := Vector3(MID_X+side*.62,TOP_-.78,PIER_.y+g*3.3)
+			var way := Vector3(to.x-p.x,0.,to.z-p.z).normalized()
+			arm_("br_side",p+way*.42+Vector3.UP*3.10,to,.38,.15,.06,Vector3.UP*.40-way*.20,.20)
+		# 팔을 묶는 가로대와 그 밑의 등: 보도를 비춘다
+		kit.stand(Vector3.ZERO,PI*.5)
+		kit.beam("br_side",Vector3(MID_X+side*2.45,SIT_-.52,BAY[2]+.3),Vector3(MID_X+side*2.45,SIT_-.52,BAY[3]-.3),.16,.10)
+		kit.turn("br_iron",Vector3(MID_X+side*.70,3.10,PIER_.y+.45),[[.10,.03],[.06,.12],[-.02,.15]],12)
+		kit.turn("br_globe",Vector3(MID_X+side*.70,3.10,PIER_.y+.45),[[-.02,.13],[-.07,.10],[-.10,.0]],12)
+		# 지붕에서 내려온 빗물 홈통. 몸통 밑을 지나 기둥 옆으로 떨어진다
+		var q := Vector3(MID_X+side*.43,0.,PIER_.y+.28)
+		kit.beam("br_iron",Vector3(MID_X+side*1.42,TOP_-.80,PIER_.y+.28),q+Vector3.UP*(TOP_-1.95),.075,.075)
+		kit.turn("br_iron",q,[[TOP_-1.90,.0],[TOP_-1.90,.042],[1.2,.042]],8)
+		for y: float in [1.9,2.5,3.7]: kit.turn("br_iron",q,[[y+.03,.042],[y+.03,.058],[y-.03,.058],[y-.03,.042]],8)
+	town.lamp(Vector3(MID_X,2.75,PIER_.y+1.0),"ffcf90",.8,5.)
 	# 비탈 쪽의 가는 기둥 둘
 	for z: float in [-37.9,-39.2]: kit.turn("br_side",Vector3(MID_X,0.,z),[[TOP_-.66,.0],[TOP_-.66,.26],[TOP_-.72,.26],[TOP_-.78,.19],[-.2,.19]],12)
 

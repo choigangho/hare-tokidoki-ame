@@ -78,7 +78,7 @@ const GROUND := {"mw_road":1,"gk_road":1,"gk_line":1,"gk_paint":1,"gk_hop":1,"gk
 	"hu_conc":2,"vg_conc":2,"mw_cope":2,"ot_granite":2,"kh_stone":2,"ba_floor":2,"wp_tile":2,
 	"dy_earth":3,"dy_clay":3,"gd_path":3,"wv_soil":3,"ot_soil":3,"mw_yard":3,
 	"of_plank":4,"of_step":4,"wb_pine":4,"wb_floor":4,"wr_deck":4,"mn_floor":4,"cf_beam":4,
-	"ub_pave":2,"dn_mosaic":2,"br_deck":2,"br_tread":2,"br_rise":2,"br_walk":1,"br_plank":4,"br_slat":4,"br_step":2,"br_cobble":2,"sp_floor":2,"dg_doma":2,
+	"ub_pave":2,"dn_mosaic":2,"br_deck":2,"br_stone":2,"br_tread":2,"br_rise":2,"br_walk":1,"br_plank":4,"br_slat":4,"br_step":2,"br_cobble":2,"sp_floor":2,"dg_doma":2,
 	"kg_gravel":5,"gk_turf":6,"pz_grate":7}
 # 바닥: [이름, 파일 앞이름, 쓰는 벌, 크기, 높낮이]. 뚝 튀는 소리가 섞인 벌은 뺐다
 const STEPS := [[],
