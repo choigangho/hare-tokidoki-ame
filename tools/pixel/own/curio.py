@@ -177,7 +177,7 @@ CAST = {
     "grandkid": dict(colors=C("e8b898", "2a2022", "4f7484", "34405a", "4a3a34", **WD), top="knit", low="pants", hair="bob", fem=True, tall=.90, fat=.92, seed=205),
     "curioman": dict(colors=C("cda27e", "c8c2b8", "3e4a54", "34343c", "2a2624", over="5a4a3a", **WD), top="knit", low="pants", over="jacket", hair="short", old=1, glasses="7a6a50", beard=1, seed=201),
     "rummager": dict(colors=C("d8a886", "2c2220", "6a7a6a", "4a4650", "332a26", over="a8906a", **WD), top="shirt", low="pants", over="apron", hair="short", sleeve="roll", seed=202),
-    "lampgirl": dict(colors=C("e0b090", "3a2a24", "8a5a4a", "3c3e4a", "2e2826", over="46505a", scarf="b08a50", **WD), top="knit", low="pants", over="coat", hair="bob", fem=True, scarf=1, tall=.97, seed=203),
+    "lampgirl": dict(colors=C("e0b090", "3a2a24", "5f7886", "3c3e4a", "2e2826", over="46505a", scarf="b08a50", **WD), top="knit", low="pants", over="coat", hair="bob", fem=True, scarf=1, tall=.97, seed=203),
 }
 CLIPS = {"watcher_watch": ("watcher", watch, 48, 6, 16), "grandkid_watch": ("grandkid", partial(watch, lean=.10, o=.5), 48, 6, 16), "curioman_polish": ("curioman", polish, 80, 9, 16), "rummager_dig": ("rummager", rummage, 72, 8, 16), "lampgirl_gaze": ("lampgirl", gaze, 72, 8, 16)}
 

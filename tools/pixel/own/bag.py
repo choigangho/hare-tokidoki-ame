@@ -210,7 +210,7 @@ def fond(t):
 
 GEAR = dict(wood="8a6238", hide="8a4a26", thread="e8dcc0", rag="c8b894", brass="c8963c", pack="8a2c26")
 CAST = {
-    "bagsmith": dict(colors=C("c9946e", "9a948c", "b9b0a0", "3c3a40", "2e2420", over="6a4226", trim="4a2c1a", **GEAR), top="shirt", low="pants", over="apron", hair="short", old=1, sleeve="roll", beard=1, glasses="3a3030", seed=61),
+    "bagsmith": dict(colors=C("c9946e", "9a948c", "5a7284", "3c3a40", "2e2420", over="6a4226", trim="4a2c1a", **GEAR), top="shirt", low="pants", over="apron", hair="short", old=1, sleeve="roll", beard=1, glasses="3a3030", seed=61),
     "bagwife": dict(colors=C("dcab8a", "5a4a44", "50606a", "3e3a3c", "33262a", over="b8a684", trim="b8a684", **GEAR), top="shirt", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", tall=.95, seed=62),
     "chooser": dict(colors=C("e0ac8a", "2a2024", "d8cfc0", "3a3c4a", "4a2a22", over="4c5a62", scarf="a8683a", **GEAR), top="knit", low="pants", over="coat", hair="bob", fem=True, tall=.97, scarf=1, seed=63),
     "firstgrader": dict(colors=C("e8b898", "2e2220", "cfc4ae", "38405a", "5a2e26", sock="e0dccf", **GEAR), top="knit", low="pants", hair="bob", fem=True, tall=.70, fat=.86, seed=64),

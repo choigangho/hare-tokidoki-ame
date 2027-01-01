@@ -213,9 +213,9 @@ CAST = {
     "chalker": dict(colors=C("d6a27e", "2a2422", "5a4238", "3c3c42", "2a2422", **BAR), top="knit", low="pants", hair="side", tall=1.03, seed=162),
     "benchman": dict(colors=C("cc9672", "a8a29a", "7a745e", "44423f", "2e2826", over="5c4c3a", hat="4a4038", **BAR), top="shirt", low="pants", over="jacket", hair="short", hat="cap", old=1, tall=.96, seed=163),
     "joy_a": dict(colors=C("d8a480", "241f1e", "7a3a34", "34404e", "26221f", **BAR), top="knit", low="pants", hair="short", seed=164),
-    "joy_b": dict(colors=C("d29e7a", "2c2624", "c0bcae", "2e323c", "26221f", over="3c4658", **BAR), top="shirt", low="pants", over="jacket", hair="side", glasses="2a2a2e", seed=165),
+    "joy_b": dict(colors=C("d29e7a", "2c2624", "5f7f8c", "2e323c", "26221f", over="3c4658", **BAR), top="shirt", low="pants", over="jacket", hair="side", glasses="2a2a2e", seed=165),
     "joy_c": dict(colors=C("dba888", "3a2a24", "3e5a58", "3a3a44", "26221f", **BAR), top="knit", low="pants", hair="bob", fem=True, tall=.95, seed=166),
-    "pinner": dict(colors=C("cc9874", "26201e", "b8b2a2", "3a3632", "26221f", over="6a5a3c", **BAR), top="shirt", low="pants", over="jacket", hair="buzz", seed=167),
+    "pinner": dict(colors=C("cc9874", "26201e", "6a7c68", "3a3632", "26221f", over="6a5a3c", **BAR), top="shirt", low="pants", over="jacket", hair="buzz", seed=167),
     "coinlady": dict(colors=C("d6a684", "a8a29c", "6a5a78", "3e3a40", "2a2624", **BAR), top="knit", low="pants", hair="bun", fem=True, old=1, tall=.92, glasses="6a5a48", seed=168),
 }
 CLIPS = {"cueman_walk": ("cueman", stroll, 14, 13, 16), "cueman_aim": ("cueman", aim, 16, 10, 16), "cueman_stand": ("cueman", stand, 48, 5, 16), "chalker_chalk": ("chalker", chalk, 72, 8, 16), "benchman_tea": ("benchman", bench, 64, 6, 16),

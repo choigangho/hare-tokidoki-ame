@@ -125,6 +125,9 @@ s("Bag", "bag_d", [-9.9, 1.6, 6.9], [-11.3, 1.35, 8.0], 52, 40.0, expose=[[0, 1.
 s("Skewer", "ske_b", [19.98, 1.85, 5.0], [16.71, 1.05, 8.74], 76, 40.0, blur=0.012, depth=8.0, expose=[[0, 1.25], [1, 1.25]])
 s("Skewer", "ske_c", [17.18, 4.55, 9.8], [17.75, 4.0, 5.6], 52, 40.0)
 s("Skewer", "ske_d", [19.1, 4.55, 6.75], [19.0, 3.85, 5.0], 52, 40.0)
+s("Camera", "cam_b", [34.2, 2.15, 9.35], [35.4, 0.3, 5.6], 52, 40.0)
+s("Camera", "cam_c", [33.75, 0.7, 7.2], [36.0, 0.6, 8.0], 52, 40.0)
+s("Camera", "cam_d", [34.55, 2.15, 10.4], [36.0, 1.5, 10.9], 52, 40.0)
 def cut(shop, eye, at, fov, clock, kw):
     kw = dict(kw); dx = DX.get(shop, 0.); d = math.dist(eye, at); out = kw.pop("out", False); m = lambda p: [round(p[0] + dx, 3), *p[1:]]
     c = {"like": "one", "slice": [[0, 12.], [1, 12.]], "norain": True, "cast": [], "fov": fov, "zoom": [[0, fov], [1, fov]], "glide": True, "take": [[0, m(eye), m(at)], [1, m(eye), m(at)]], "focus": round(d, 2), "depth": round(max(.7, d * 1.1), 2), "blur": .03, "near": [[0, .05], [1, .05]], "clock": clock}

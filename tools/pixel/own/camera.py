@@ -125,7 +125,7 @@ def soak(t):
 
 
 CAST = {
-    "fogman": dict(colors=C("d6a884", "4a4642", "d8d2c4", "34363e", "241f1e", over="2e4240", **CM), top="shirt", low="pants", over="apron", hair="short", old=1, glasses="8a7a58", seed=191),
+    "fogman": dict(colors=C("d6a884", "4a4642", "71889a", "34363e", "241f1e", over="2e4240", **CM), top="shirt", low="pants", over="apron", hair="short", old=1, glasses="8a7a58", seed=191),
     "lensman": dict(colors=C("cf9e7a", "2a221e", "6a5a44", "3a4250", "2a2422", over="55604e", **CM), top="knit", low="pants", over="jacket", hair="short", seed=192),
     "soaker": dict(colors=C("deae8e", "241c1c", "7c8478", "3c3c44", "2a2624", over="3c3a3e", **CM), top="shirt", low="pants", over="apron", hair="bun", fem=True, sleeve="roll", seed=193),
 }
