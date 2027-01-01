@@ -117,7 +117,7 @@ func build(owner_in: Control) -> void:
 		calm = load("res://pixel/Quiet.gd").on()
 		if calm:
 			var wide: GDScript = load("res://pixel/QuietBridge.gd")
-			ways = ways.filter(func(w: Array) -> bool: return w[2]!=FAR-.5)+wide.ways_()
+			ways = ways.filter(func(w: Array) -> bool: return w[2]!=FAR-.5).map(func(w: Array) -> Array: return w if w[0]!=-15.85 else [w[0],w[1],-10.3,w[3],w[4],w[5]])+wide.ways_()      # 육교 옆길의 안쪽은 QuietUnder.gd 가 깐다
 			blocks.append_array(wide.blocks_())
 		for i in ways.size():      # 샛길 둘은 z -10 부터 뼈대의 비탈을 밟는다
 			if ways[i][2]==-15.7:
@@ -368,8 +368,9 @@ func bridge() -> void:
 		tree(Vector3(-17.2,TOP+2.4,WALL-5.4),4.2,2.4)
 		tree(Vector3(-10.2,TOP+2.4,WALL-6.2),4.8,2.7)
 	# 자전거 세우는 자리(계단 동쪽)
-	screen("al_block",Vector2(-10.12,-10.2),Vector2(-10.12,-15.25),0.,1.9)
-	screen("al_block",Vector2(-16.0,-9.9),Vector2(-16.0,-15.25),0.,1.9)
+	if not calm:
+		screen("al_block",Vector2(-10.12,-10.2),Vector2(-10.12,-15.25),0.,1.9)
+		screen("al_block",Vector2(-16.0,-9.9),Vector2(-16.0,-15.25),0.,1.9)
 	screen("al_block",Vector2(-11.85,-9.3),Vector2(-10.1,-9.3),0.,1.9)
 	ground("hu_conc",-16.1,-10.,-15.4,NORTH-.1,.015)
 

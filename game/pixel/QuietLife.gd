@@ -68,6 +68,7 @@ func build(quiet_in: RefCounted) -> void:
 	bank = load("res://pixel/QuietBank.gd").new()
 	bank.build(self)      # 학교 밑의 긴 축대
 	load("res://pixel/QuietBridge.gd").new().build(self)      # 시장에서 건너오는 육교 가운데의 쉼터
+	load("res://pixel/QuietUnder.gd").new().build(self)      # 그 밑의 보도와 라멘 수레
 	load("res://pixel/QuietGate.gd").new().build(self)      # 육교를 건너면 나오는 돌마당
 	load("res://pixel/QuietPark.gd").new().build(self)      # 그 아래 비탈 사람들의 주차장
 	load("res://pixel/QuietCycle.gd").new().build(self)      # 주차장 서쪽의 자전거 맡기는 집
@@ -220,6 +221,7 @@ func folk() -> void:
 		["fam_mom_hang",kit.p(12.75,F,yard.rim(12.75)+1.55),.2],["fam_dad_pour",kit.p(16.6,F,yard.rim(16.6)+2.45),.1]]:
 		stay.append(town.actor(k[0],k[1],k[2],dice.randf()))
 	for k: Array in later: stay.append(town.actor(k[0],k[1],k[2],dice.randf()))
+	for node: MeshInstance3D in stay: node.set_meta("reach",48.)      # 다 들고 있으면 램이 14GB 를 넘는다
 	town.loose("cat2",spot(-79.7,.84))
 
 # 김과 연기: 부엌 연통, 목욕탕 굴뚝. 점으로 성기게 찍은 뭉치가 오르며 커지고 흩어진다

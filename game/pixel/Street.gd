@@ -795,16 +795,17 @@ func unseen(node: MeshInstance3D) -> bool:
 
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
-	var inside := node.get_parent()!=street
+	var reach: float = node.get_meta("reach",0.)      # 비탈의 사람은 밖에 있어 더 멀리서부터 읽고 더 멀리서 내려놓는다(QuietLife.gd)
+	var inside := node.get_parent()!=street or reach>0.
 	var off := inside and filming and unseen(node)
-	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(15. if filming else 27.)):
+	if inside and node.material_override and (off or node.global_position.distance_to(eye.position)>(reach*1.25 if reach else 15. if filming else 27.)):
 		# 멀어진 가게 안 사람은 그림을 내려놓는다. 다가가면 다시 불러온다
 		node.material_override = null
 		node.mesh = null
 		skins.erase("p_"+node.get_meta("worn"))
 		node.set_meta("worn","")
 	if node.get_meta("worn","")!=node.get_meta("clip"):
-		if off or inside and node.global_position.distance_to(eye.position)>(10.5 if filming else 22.):
+		if off or inside and node.global_position.distance_to(eye.position)>(reach if reach else 10.5 if filming else 22.):
 			return
 		if ready_(node.get_meta("clip")):
 			dress(node,node.get_meta("clip"))
