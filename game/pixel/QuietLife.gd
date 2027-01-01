@@ -56,7 +56,8 @@ func build(quiet_in: RefCounted) -> void:
 	plot = load("res://pixel/QuietPlot.gd").new()
 	plot.build(self)      # 의원 동쪽의 텃밭과 앞길
 	shop = load("res://pixel/QuietSchool.gd").new()
-	shop.build(self)      # 학교 앞 구멍가게와 교문까지 오르는 길
+	shop.build(self)      # 학교 앞 구멍가게
+	load("res://pixel/QuietPath.gd").new().build(self)      # 그 앞을 지나 교문까지 오르는 길
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]

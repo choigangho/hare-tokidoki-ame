@@ -120,7 +120,10 @@ func verge() -> void:
 	for i in 26:      # 시멘트 띠와 길이 만나는 금의 풀
 		var u := dice.randf_range(-5.4,6.6)
 		if u>4.9 or (u>-4.9 and u<-3.3): continue
-		town.loose("mw_weed%d"%(dice.randi()%4),kit.p(u,fall(u)+.005,-1.83+dice.randf()*.06)).scale = Vector3.ONE*dice.randf_range(.25,.5)
+		var title := "mw_weed%d"%(dice.randi()%4)
+		var o: Vector3 = kit.p(u,fall(u)+.005,-1.83+dice.randf()*.06)
+		var big := dice.randf_range(.25,.5)
+		if o.x<-54.4: town.loose(title,o).scale = Vector3.ONE*big      # 그 동쪽은 새 길바닥(QuietPlot)이 덮어 풀 끝만 삐죽 나온다
 
 # --- 길 쪽 --------------------------------------------------------------------
 func front() -> void:

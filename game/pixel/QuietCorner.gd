@@ -136,10 +136,6 @@ func seam() -> void:
 			var v := [at(x,0.,z0),at(q,0.,z0),at(q,0.,z1),at(x,0.,z1)].map(func(o: Vector3) -> Vector3: return Vector3(o.x,life.village.height(o)+.012,o.z))
 			if not v.any(func(o: Vector3) -> bool: return not is_finite(o.y)): kit.quad("mw_road",v,[Vector2(x+70.,z0+72.),Vector2(q+70.,z0+72.),Vector2(q+70.,z1+72.),Vector2(x+70.,z1+72.)])
 			x = q
-	for i in 14:
-		var o := at(dice.randf_range(-54.7,-49.),0.,e+.30+dice.randf()*.12)
-		o.y = life.village.height(o+Vector3(0,0,.3))
-		if is_finite(o.y): town.loose("mw_weed%d"%(dice.randi()%4),o).scale = Vector3.ONE*dice.randf_range(.3,.6)
 
 # --- 아래로: 큰길로 내려가는 계단 골목 -----------------------------------------------------
 func alley_() -> void:

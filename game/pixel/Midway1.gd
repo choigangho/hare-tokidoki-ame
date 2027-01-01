@@ -57,6 +57,7 @@ static func inside(p: Vector3) -> bool: return p.x>W and p.x<E and p.z>(-76.6 if
 # 전봇대는 도랑 안에 서지 않게 길 쪽으로 조금 비킨다
 static func pole(i: int,p: Vector3) -> Vector3:
 	if i==43 and E>-60.: return Vector3(-51.26,14.20,-67.10)      # 길 한가운데에 섰던 것을 네거리 모퉁이로
+	if i==44 and E>-60.: return Vector3(-58.45,17.45,-90.6)      # 학교 앞길의 새 돌담 뒤로
 	return Vector3(p.x,road(p.x),hill(p.x)+DITCH+LIP+.17) if i in [64,65] else p
 
 # 네모 밖에 남는 조각만 돌려준다. 걸친 세모는 네모의 네 변을 따라 자른다
@@ -256,9 +257,13 @@ func wall(part: Dictionary) -> void:
 		tube("cf_iron",c+out*.02,c+out*.077,.033)
 
 var ahead := Vector3.BACK      # 지금 쌓는 담이 보는 쪽
+var wound := false      # 참이면 돌의 세모를 앞면으로 돌려 감는다. 볕을 마주 받는 담은 이래야 돌이 밝아진다
 func _tri(title: String,v: Array,t: Array) -> void:
 	var n: Vector3 = (v[1]-v[0]).cross(v[2]-v[0]).normalized()
 	if n.dot(ahead)<0. and absf(n.y)<.9: n = -n
+	if wound and n.dot((v[1]-v[0]).cross(v[2]-v[0]))>0.:
+		v = [v[0],v[2],v[1]]
+		t = [t[0],t[2],t[1]]
 	if title not in town.bins:
 		town.bins[title] = SurfaceTool.new()
 		town.bins[title].begin(Mesh.PRIMITIVE_TRIANGLES)

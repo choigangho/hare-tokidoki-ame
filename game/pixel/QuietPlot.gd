@@ -34,8 +34,8 @@ static func holes() -> Array:      # 옛 비탈을 걷어 낼 조각들
 	var a := PackedVector2Array()
 	var b := PackedVector2Array()
 	for p: Array in FACE_G:
-		if p[0]<=X3: a.append(Vector2(p[0],-p[1]+.45))      # 옛 돌담의 밑동까지. 새 길바닥이 덮는다
-		if p[0]>=X3: b.append(Vector2(p[0],-p[1]+.30))
+		if p[0]<=X3: a.append(Vector2(p[0],-p[1]+1.1))      # 옛 돌담의 밑동까지. 새 길바닥이 덮는다
+		if p[0]>=X3: b.append(Vector2(p[0],-p[1]+1.0))
 	a.append_array([Vector2(X3,-BACK_G),Vector2(X0,-BACK_G),Vector2(X0,-71.2),Vector2(-54.86,-71.2)])
 	b.append_array([Vector2(-35.5,-74.2),Vector2(X3,-74.2)])
 	var dye: GDScript = load("res://pixel/QuietDye.gd")
@@ -86,8 +86,9 @@ func road_g() -> void:
 		var v := [Vector3(a,ya,-face_g(a)),Vector3(b,yb,-face_g(b)),Vector3(b,yb,-line_(SOUTH_G,b)),Vector3(a,ya,-line_(SOUTH_G,a))]
 		kit.quad("mw_road",v,v.map(func(q: Vector3) -> Vector2: return Vector2(q.x+112.2,q.z+72.)))
 		if dice.randf()<.8 and (a>STAIR_G.y or b<STAIR_G.x):      # 담 밑의 풀
-			var o := Vector3(a+dice.randf()*.4,ya,-face_g(a)+.07)
-			town.loose(["mw_weed0","mw_weed1","qt_fern","mw_weed2"][dice.randi()%4],o).scale = Vector3.ONE*dice.randf_range(.35,.75)
+			var o := Vector3(a+dice.randf()*.4,0.,0.)
+			o = Vector3(o.x,line_(ROAD_G,o.x)+.02,-face_g(o.x)+.10)
+			town.loose(["qt_grass0","qt_fern","qt_fern","mw_weed2"][dice.randi()%4],o).scale = Vector3.ONE*dice.randf_range(.35,.75)
 		if a>-43.4:      # 바다 쪽의 낮은 턱
 			var s := [Vector3(a,ya+.12,-line_(SOUTH_G,a)-.02),Vector3(b,yb+.12,-line_(SOUTH_G,b)-.02),Vector3(b,yb+.12,-line_(SOUTH_G,b)+.18),Vector3(a,ya+.12,-line_(SOUTH_G,a)+.18)]
 			kit.quad("mw_cope",s,[Vector2(a+60.,.1),Vector2(b+60.,.1),Vector2(b+60.,.3),Vector2(a+60.,.3)])

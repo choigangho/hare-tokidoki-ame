@@ -119,6 +119,41 @@ def papers():
     [c.rect(d.uniform(0, 90), d.uniform(3, 44), d.uniform(2, 9), .4, d.choice(["s4", "s6"])) for _ in range(60)]; [c.rect(d.uniform(0, 95), 0, .5, d.uniform(5, 22), "s4") for _ in range(16)]; [c.rect(x, d.uniform(38, 44), 3, 10, "s4") for x in range(0, 96, 3)]; c.rect(0, 46, 96, 2, "g3"); c.save("gk_wall", .3)
 
 
+def turf():
+    c = Canvas(96, 96, "g3", 1200, scale=S); d = c.d      # 비탈의 풀밭. 짧은 풀이 촘촘하고 군데군데 토끼풀과 마른 잎
+    for _ in range(700): x, y, l = d.uniform(-2, 96), d.uniform(-2, 96), d.uniform(2, 4.5); c.line(x, y + l, x + d.uniform(-1.2, 1.2), y, d.choice(["g2", "g4", "g4", "g4"]), None, .7)
+    for _ in range(40): x, y = d.uniform(0, 95), d.uniform(0, 95); [c.ring(x + q, y + r, .6, "g4", "g4") for q, r in ((0, 0), (1.1, .2), (.5, -.9))]
+    for _ in range(7): x, y = d.uniform(0, 95), d.uniform(0, 95); c.ring(x, y, .7, "s6", "s6")
+    c.g[:] = 60; c.save("gk_turf", .3)
+
+
+def child():
+    """아이들이 그린 것: 담에 붙인 타일 여덟 장과 길바닥의 분필"""
+    for n in range(8):
+        bg = ("s6", "b4", "o5", "b5", "s6", "g5", "p2", "b3")[n]; c = Canvas(12, 12, bg, 1180 + n, scale=S); d = c.d
+        if n == 0: c.ring(6, 6, 2.6, "r4", "o4"); [c.line(6 + 3.4 * math.cos(a), 6 + 3.4 * math.sin(a), 6 + 4.9 * math.cos(a), 6 + 4.9 * math.sin(a), "r4", None, .6) for a in np.linspace(0, 5.5, 8)]; c.rect(5, 5.4, .6, .6, "k1"); c.rect(6.6, 5.4, .6, .6, "k1"); c.rect(5.2, 7, 1.8, .4, "k1")
+        elif n == 1: poly(c, [(2, 6), (5, 3.6), (8, 6), (10.4, 4), (10.4, 8), (8, 6.2), (5, 8.6)], "r3"); c.ring(4, 5.6, .5, "s6", "k1"); [c.rect(2 + i * 3, 10, 1.6, .5, "s6") for i in range(3)]
+        elif n == 2: c.ring(6, 7, 3, "k3", "w4"); poly(c, [(3.4, 5), (3.4, 2), (5.4, 4.2)], "w4"); poly(c, [(8.6, 5), (8.6, 2), (6.6, 4.2)], "w4"); c.rect(4.6, 6, .7, .7, "k0"); c.rect(6.8, 6, .7, .7, "k0"); c.line(1.6, 7.6, 4, 7.8, "k1", None, .3); c.line(10.4, 7.6, 8, 7.8, "k1", None, .3)
+        elif n == 3: poly(c, [(1.6, 7), (10.4, 7), (8.8, 9.6), (3.2, 9.6)], "r3"); c.rect(5.8, 2, .5, 5, "w2"); poly(c, [(6.6, 2.2), (9.6, 6.2), (6.6, 6.2)], "s6"); c.rect(1, 10, 10, .6, "b2")
+        elif n == 4: [c.ring(6 + 2 * math.cos(a), 4.6 + 2 * math.sin(a), 1.3, "p2", "p2") for a in np.linspace(0, 5.1, 5)]; c.ring(6, 4.6, 1.1, "o4", "o4"); c.rect(5.8, 7, .6, 4.4, "g3"); poly(c, [(6.2, 10), (8.8, 8), (8.4, 10)], "g4")
+        elif n == 5: poly(c, [(2.4, 6), (6, 2.4), (9.6, 6)], "r3"); c.rect(3.2, 6, 5.6, 4.6, "s6"); c.rect(5.2, 7.6, 1.6, 3, "w3"); c.rect(7.2, 7, 1, 1, "b3"); c.rect(0, 10.6, 12, 1.4, "g3")
+        elif n == 6: c.ring(6, 6.4, 2.9, "o4", "o4"); poly(c, [(5, 3.6), (8.4, 1.4), (7.4, 4)], "g3"); c.rect(4.6, 5.2, .9, .9, "s6")
+        else: c.rect(1.6, 4, 8.8, 4.4, "o4"); [c.rect(2.4 + i * 2.7, 5, 1.8, 1.6, "s6") for i in range(3)]; [c.ring(3.6 + i * 4.6, 9, .9, "k1", "k2") for i in range(2)]; c.rect(0, 10, 12, .5, "k3")
+        c.edge(0, 0, 12, 12, "s6", "s3", .5); c.save("gk_tile%d" % n, .1)
+    chalk = lambda c, n: [c.rect(c.d.uniform(0, c.w), c.d.uniform(0, c.h), c.d.uniform(.3, .9), .4, None) for _ in range(n)]
+    c = Canvas(32, 88, None, 1190, scale=S)      # 사방치기. 아래에서 뛰어 오른다
+    sq = lambda x, y, t: (c.rect(x, y, 13, .8, "s6"), c.rect(x, y + 12.4, 13, .8, "s6"), c.rect(x, y, .8, 13, "s6"), c.rect(x + 12.4, y, .8, 13, "s6"), c.text(t, x + 6.5, y + 6.8, 8, "s6"))
+    for y, t in ((74, "1"), (61, "2"), (35, "5"), (9, "8")): sq(9.4, y, t)
+    for y, a, b in ((48, "3", "4"), (22, "6", "7")): sq(3, y, a); sq(15.6, y, b)
+    c.ring(16, 9, 8, "s6", None, None, .8); chalk(c, 420); c.save("gk_hop", .1)
+    c = Canvas(56, 40, None, 1191, scale=S)      # 고양이와 해와 꽃
+    c.ring(14, 24, 8, "s6", None, None, .8); c.line(8, 18, 8, 11, "s6", None, .8); c.line(8, 11, 12, 16, "s6", None, .8); c.line(20, 18, 20, 11, "s6", None, .8); c.line(20, 11, 16, 16, "s6", None, .8); c.ring(11, 23, .9, "s6", "s6"); c.ring(17, 23, .9, "s6", "s6"); c.line(12, 27, 16, 27, "s6", None, .7)
+    [c.line(x, 26, x + s * 6, 25 + q * 2, "s6", None, .5) for x, s in ((10, -1), (18, 1)) for q in (0, 1)]
+    c.ring(42, 10, 5, "o5", None, None, .9); [c.line(42 + 6.4 * math.cos(a), 10 + 6.4 * math.sin(a), 42 + 9 * math.cos(a), 10 + 9 * math.sin(a), "o5", None, .8) for a in np.linspace(0, 5.5, 8)]
+    for x, k in ((34, "p2"), (44, "b5"), (52, "p2")): [c.ring(x + 2 * math.cos(a), 28 + 2 * math.sin(a), 1.5, k, None, None, .7) for a in np.linspace(0, 5.1, 5)]; c.line(x, 31, x, 38, "g5", None, .8)
+    chalk(c, 330); c.save("gk_doodle", .1)
+
+
 def green():
     c = Canvas(18, 44, None, 1150, scale=S); d = c.d      # 아이들이 화분에 심은 나팔꽃. 세 대에 감아 올렸다
     for x in (4, 9, 14): c.line(x, 44, 9 + (x - 9) * .7, 2, "o3", None, .6)
@@ -169,4 +204,4 @@ CAST = {
 CLIPS = {"gk_owner_pack": ("gk_owner", mind, 48, 6, 16), "gk_boy_ice": ("gk_boy", pop_sit, 40, 6, 16), "gk_girl_pick": ("gk_girl", pick, 40, 6, 16), "gk_small_turn": ("gk_small", turn_, 44, 7, 16)}
 
 
-def draw(): shell(); bread(); shelves(); sweets(); papers(); green()
+def draw(): shell(); bread(); shelves(); sweets(); papers(); turf(); child(); green()

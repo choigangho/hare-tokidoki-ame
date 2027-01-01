@@ -150,4 +150,6 @@ def draw():
     for k, p in enumerate(d["east"]["plot"]):      # 의원 동쪽 텃밭의 돌담 넷(QuietPlot.gd)
         line = np.array(p["line"], float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))]; p["low"] = min(p["foot"]) - .05; p["road"] = (np.array([0., s[-1]]), np.array(p["foot"]) + .4)
         p["holes"] = [(float(np.interp(h[0], line[:, 0], s)), h[1]) for h in p.get("holes") or []]; wall(p, 330 + k)
+    for k, p in enumerate(d["east"]["path"]):      # 학교 앞길의 돌담 셋(QuietPath.gd)
+        line = np.array(p["line"], float); long = float(np.hypot(*np.diff(line[:, :2], axis=0).T).sum()); p["low"] = min(p["foot"]) - .05; p["road"] = (np.array([0., long]), np.array(p["foot"]) + .4); p["holes"] = []; wall(p, 340 + k)
     green()

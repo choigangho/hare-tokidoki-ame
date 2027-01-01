@@ -163,7 +163,7 @@ func ground() -> void:
 			for i in v.size():
 				if v[i].x>-73.5 and v[i].x<-61.: v[i].y = levelled(v[i])
 			a[Mesh.ARRAY_VERTEX] = v
-		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip()+load("res://pixel/QuietDye.gd").holes()+load("res://pixel/QuietPlot.gd").holes()+load("res://pixel/QuietSchool.gd").holes() if town.quiet else [])
+		var left := Midway.carve(a[Mesh.ARRAY_VERTEX],a[Mesh.ARRAY_INDEX],[Midway.STOKE,Midway.EAST,Midway.CORNER,Midway.ALLEY]+Midway.strip()+load("res://pixel/QuietDye.gd").holes()+load("res://pixel/QuietPlot.gd").holes()+load("res://pixel/QuietSchool.gd").holes()+load("res://pixel/QuietPath.gd").holes() if town.quiet else [])
 		a[Mesh.ARRAY_VERTEX] = left[0]
 		a[Mesh.ARRAY_INDEX] = left[1]
 		if int(k[0]) in [0,3,4,6]:
@@ -478,6 +478,7 @@ func gear() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for w: Array in data.wires:
+		if town.quiet and data.poles[int(w[0])][2]<-144. and data.poles[int(w[1])][2]<-144.: continue      # 먼 산의 줄은 한데 겹쳐 굵은 띠로 보인다
 		var a: Array = tops[int(w[0])]
 		var b: Array = tops[int(w[1])]
 		var x := Basis(Vector3.UP,a[1]).x
