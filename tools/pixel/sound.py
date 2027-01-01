@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'story/sound'))
 import make
-from make import FOLEY, bed, fade, flat, load, loop, many, save, tone
+from make import FOLEY, bed, clean, even, fade, flat, load, loop, many, save, tone
 
 make.OUT = make.ROOT / 'game/pixel/sound'
 PIXEL = make.Path('/mnt/project-files/audio/pixel_src')
@@ -38,6 +38,17 @@ def ramen():
     many('flick', [tone(load(make.AUDIO / f'story/step_water_{i}.ogg'), 700, 0)[:int(.35 * make.R)] for i in (0, 2, 5, 8)], .01, .15, 11.)
 
 
+def slope():
+    """비탈의 저녁(QuietSound.gd)"""
+    at = lambda n, low, high, a, b: tone(load(PIXEL / f'{n}.mp3', a, b), low, high)
+    many('plane', [at(847375, 240, 3800, a, a + .72) for a in (1.43, 5.52, 10.12, 14.02, 19.22)], .03, .12, 10.)      # 대패로 한 번 미는 소리. 널과 마당을 건너 오니 높은 쪽을 눌렀다
+    save('pass_0', fade(even(at(872621, 130, 2600, 27., 49.5), -14., 9.), 4., 4.5))      # 건널목의 종, 지나가는 전철(12초에 가장 크다), 차단기가 오르고 조용해진다
+    save('bed_static', loop(bed(tone(at(805685, 420, 2200, 59., 67.5), 420, 2200)), 1.))      # 작은 스피커로 듣는 잡음. 방송이 안 섞인 데만
+    save('bed_insect', loop(bed(at(365257, 2300, 5200, 2., 58.)), 2.))
+    many('furin', [fade(clean(at(501168, 1900, 9000, .37, 4.2), 2.), .004, 1.2)], .004, 1.2, 14.)
+
+
 if __name__ == '__main__':
     book()
     ramen()
+    slope()

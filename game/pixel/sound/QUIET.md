@@ -1,6 +1,6 @@
 # 비탈의 저녁 소리
 
-`--quiet` 로 켜면 `QuietSound.gd` 가 낸다(`--mute` 로 끈다). 새로 받은 녹음은 없고 저장소에 있던 것만 쓴다.
+`--quiet` 로 켜면 `QuietSound.gd` 가 낸다(`--mute` 로 끈다). 저장소에 있던 녹음에, 2027-01-01 에 사용자의 허락을 받아 받은 다섯 개를 더했다(아래 표의 끝 다섯 줄). 자르는 법은 `tools/pixel/sound.py` 의 `slope()`.
 모두 **CC0 1.0** 이라 영상에 써도 이름을 밝힐 의무가 없다. 이름을 밝혀야 하는 녹음(참새·할미새, CC BY 4.0)과 셈해서 만든 배경 음악(`bed_feast`, `bed_karaoke`)은 일부러 쓰지 않았다.
 
 | 들리는 것 | 파일(`game/assets/audio/` 아래) | 원본 | 녹음한 사람 |
@@ -31,14 +31,17 @@
 | 발소리: 마루 | story/step_wood | footsteps shoes hollow wood platform (451142) | kyles |
 | 발소리: 쇠살 | story/step_metal | 451864, 463666 | kyles, alec_mackay |
 | 발소리: 풀 | town10/steps/grass | footsteps grass (206030) | Yuval |
+| 배 목수의 대패질 | pixel/sound/plane | Wood block plane (847375) | DeqstersLab |
+| 건널목의 종과 지나가는 전철 | pixel/sound/pass_0 | Japanese Railroad Crossing - Gate Closing, Train Passing and Opening (872621) | KoimeMatsuchiya |
+| 라디오집의 잡음(방송이 안 섞인 데만) | pixel/sound/bed_static | Radio static 2 (805685) | giddster |
+| 먼 풀벌레(가을 녹음이라 아주 작게) | pixel/sound/bed_insect | Japan_Kashiwa_Insects_Far_and_Upclose (365257) | RutgerMuller |
+| 풍경(가정집, 흰 이층집, 녹나무) | pixel/sound/furin_0 | Furin japanese wind chime (501168) | ayustat2001 |
 
 주소는 `https://freesound.org/s/번호/`. 자세한 것은 각 폴더의 `CREDITS.md`.
 
 ## 맞는 녹음이 없어 비워 둔 것
 
-- 먼 전철: 본편의 바퀴 소리는 셈해서 만든 것이라 쓰지 않았다
-- 라디오집의 작은 라디오(말소리나 잡음)
-- 대패질, 압착기 돌리는 소리(판화 작업실은 종이 소리만 난다)
-- 저녁 풀벌레(귀뚜라미, 개구리). 지금은 먼 매미만 있다
-- 아궁이의 불 타는 소리, 풍경(風鈴), 여럿이 노는 아이들의 말소리
+- 압착기 돌리는 소리(판화 작업실은 종이 소리만 난다)
+- 개구리
+- 아궁이의 불 타는 소리, 여럿이 노는 아이들의 말소리
 - 목욕탕 통 소리는 나무를 두드린 녹음을 낮춰 대신했다. 탕에서 나무 통을 놓는 진짜 녹음이 있으면 바꾼다

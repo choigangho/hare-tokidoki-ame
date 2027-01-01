@@ -19,5 +19,10 @@
 | slurp | Man Eating Teriyaki Noodles.wav | marcjunker | https://freesound.org/people/marcjunker/sounds/204114/ |
 | bowl | Ceramic jug, bowl and bottle clank | kessir | https://freesound.org/people/kessir/sounds/264760/ |
 | bed_diners | ambience - restaurant.WAV | soundtracvkradio | https://freesound.org/people/soundtracvkradio/sounds/394678/ |
+| plane | Wood block plane | DeqstersLab | https://freesound.org/people/DeqstersLab/sounds/847375/ |
+| pass | Japanese Railroad Crossing - Gate Closing, Train Passing and Opening | KoimeMatsuchiya | https://freesound.org/people/KoimeMatsuchiya/sounds/872621/ |
+| bed_static | Radio static 2 | giddster | https://freesound.org/people/giddster/sounds/805685/ |
+| bed_insect | Japan_Kashiwa_Insects_Far_and_Upclose.wav | RutgerMuller | https://freesound.org/people/RutgerMuller/sounds/365257/ |
+| furin | Furin japanese wind chime.wav | ayustat2001 | https://freesound.org/people/ayustat2001/sounds/501168/ |
 
 `flick`(면의 물을 터는 소리)은 `assets/audio/story/step_water`를 다시 다듬었다. 라멘집의 원본은 공유 폴더 `audio/pixel_src/`에 있다.

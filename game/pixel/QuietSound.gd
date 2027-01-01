@@ -1,6 +1,6 @@
 extends Node3D
 # 비탈의 저녁 소리(Quiet.gd 가 --quiet 에서만 켠다). 가까이 가면 들리고 멀어지면 사라진다. 음악은 없다.
-# 모두 가지고 있던 녹음(CC0)이다. 출처와, 맞는 녹음이 없어 비워 둔 자리는 sound/QUIET.md.
+# 모두 CC0 녹음이다. 출처와, 맞는 녹음이 없어 비워 둔 자리는 sound/QUIET.md.
 # 때는 마을의 시계(town.clock)만 따르고 주사위도 그 때로 굴려서, 같은 길을 같은 시각에 걸으면 늘 같은 소리가 난다.
 # 소리를 더하려면 BEDS(늘 나는 것), ODD(드문드문), CUES(사람의 동작에 맞춘 것)에 한 줄을 적는다.
 # 걸은 길을 소리 파일로 뽑기: tools/pixel/quiet_hear.gd
@@ -9,6 +9,7 @@ const S := A+"story/"
 const W := A+"weather/"
 const M := A+"animals/"
 const P_ := "res://pixel/sound/"
+const SOFT := [W+"drops.ogg",W+"leaves.ogg",W+"canopy.ogg",P_+"bed_wok.ogg"]      # 높은 쪽이 잡음처럼 들리던 것
 const MASTER := 0.      # 전체 크기(dB)
 const NIGHT := -50.     # 이보다 작으면 틀지 않는다
 # 이름: [파일, 자리, 크기(dB), 그 크기로 들리는 거리, 사라지는 거리, 방, 여닫기[도는 초, 나는 초, 처음]]
@@ -33,6 +34,8 @@ const BEDS := {
 	"뒷산": [W+"leaves.ogg",Vector3(-88.,30.,-100.),-13.,12.,60.,"",[]],
 	"먼 매미": [M+"cicada_2.ogg",Vector3(-95.,32.,-106.),-16.,10.,75.,"",[74.,40.,9.]],
 	"먼 매미 둘": [M+"cicada_2.ogg",Vector3(-35.,26.,-108.),-17.,10.,75.,"",[97.,46.,55.]],
+	"먼 풀벌레": [P_+"bed_insect.ogg",Vector3(-62.,22.,-98.),-27.,9.,60.,"",[61.,34.,-3.]],
+	"라디오": [P_+"bed_static.ogg",Vector3(-98.3,19.6,-69.4),-21.,.9,7.,"",[29.,9.,4.]],      # 고치는 중이라 잡혔다 끊겼다 한다
 	"골목 새": [A+"town10/beds/birds.ogg",Vector3(-49.,20.,-80.),-19.,4.,30.,"",[83.,17.,20.]],
 }
 # [파일 앞이름, 벌의 수, 자리들, 몇 초마다, 크기, 그 크기로 들리는 거리, 사라지는 거리, 방, 높낮이]
@@ -48,9 +51,14 @@ const ODD := [
 	[M+"gull_",8,[Vector3(-70.,24.,-20.),Vector3(-30.,18.,-15.),Vector3(-110.,30.,-20.)],53.,-15.,18.,90.,"",.98],
 	[S+"drip_",8,[Vector3(-22.1,9.9,-51.7),Vector3(-26.9,10.25,-46.9)],19.,-15.,.9,5.,"",1.15],      # 금붕어가 물그릇의 물을 건드린다
 ]
+# 처마와 가지의 풍경. 바람이 셀 때만 운다: [자리, 크기]
+const BELLS := [[Vector3(-75.85,20.4,-76.6),-13.],[Vector3(-28.,11.7,-46.9),-13.],[Vector3(-19.45,15.9,-74.75),-12.]]
+# 건널목의 종과 지나가는 전철. Train.gd 의 전철은 108초마다 40초에 x -37 을 지나니 건널목에는 35초쯤 온다. 녹음은 12초에 가장 크다
+const PASS := 24.7
 # 사람의 동작 그림(clip)이 그만큼 지났을 때: [동작, 파일 앞이름, 벌의 수, 때들, 크기, 가까운 거리, 사라지는 거리, 방]
 const CUES := [
 	["fam_mom_hang",S+"cloth_",12,[.37,.415,.46],-6.,1.6,11.,""],
+	["wb_elder_plane",P_+"plane_",5,[.033,.240,.446],-11.,1.8,15.,""],
 	["ba_stoker_feed",S+"wood_knock_",7,[.58],-3.,1.8,13.,""],
 	["tf_wife_scoop",S+"wade_",8,[.12,.90],-7.,1.2,8.,""],
 	["dy_dyer_lift",S+"wade_",8,[.16,.44,.63],-4.,1.5,11.,""],
@@ -92,6 +100,7 @@ var foot := 0             # 마지막에 디딘 바닥
 var notes: Array = []     # 뽑을 때 무엇이 났는지 적는다: [때, 이름, 거리, dB]
 var noting := false
 var even := false         # 영상에 맞출 때: 눈높이의 흔들림 sin(걸은 거리*4.4) 이 가장 낮고 높은 데서 발을 딛는다
+var late: Array = []      # [때, 줄]: 조금 늦게 디디는 발
 var far_gone := 0.        # 그때까지 걸은 거리
 
 static func wanted() -> bool:
@@ -107,7 +116,7 @@ func build(quiet: RefCounted) -> void:
 	process_priority = 5
 	town.street.add_child(self)
 	town.world.audio_listener_enable_3d = true
-	for title: String in ["Slope","SlopeFar","SlopeRoom"]:
+	for title: String in ["Slope","SlopeFar","SlopeRoom","SlopeSoft","SlopeStep"]:
 		if AudioServer.get_bus_index(title)<0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count-1,title)
@@ -116,6 +125,11 @@ func build(quiet: RefCounted) -> void:
 	var low := AudioEffectLowPassFilter.new()      # 벽 너머
 	low.cutoff_hz = 850.
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("SlopeFar"),low)
+	for k: Array in [["SlopeSoft",2600.],["SlopeStep",1900.],["SlopeRoom",1900.]]:      # 잎과 솥의 쉭쉭거림, 발소리의 딱딱한 끝을 눅인다
+		var calm := AudioEffectLowPassFilter.new()
+		calm.cutoff_hz = k[1]
+		calm.resonance = .35
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(k[0]),calm)
 	var room := AudioEffectReverb.new()            # 방 안의 내 발소리
 	room.room_size = .25
 	room.damping = .8
@@ -149,7 +163,7 @@ func bed(title: String,k: Array) -> void:
 	else: s.loop = true
 	var two := []
 	for bus: String in ["Slope","SlopeFar"]:
-		var p := speaker(bus)
+		var p := speaker("SlopeSoft" if bus=="Slope" and k[0] in SOFT else bus)
 		p.stream = s
 		two.append(p)
 	beds.append([title,k,two[0],two[1]])
@@ -206,6 +220,12 @@ func tick(now: float) -> void:
 		for i in ODD.size(): odd(i,now)
 		for i in CUES.size(): cue(i,now)
 		passers(now)
+		bells(now)
+		if fposmod(now-PASS,108.)<now-then: once(P_+"pass_0.ogg",Vector3(-82.,2.,-13.),-9.,16.,120.,"",1.)
+		for k: Array in late.duplicate():
+			if now<k[0]: continue
+			late.erase(k)
+			k[1].play()
 		if was!=Vector3.INF and not (town.in_street(ear) or town.host): tread(was,now-then)
 	then = now
 
@@ -276,6 +296,12 @@ func cue(i: int,now: float) -> void:
 		if fposmod(w-a,1.)<=fposmod(b-a,1.) and w!=a:
 			var j := int(now*10.)
 			once("%s%d.ogg"%[k[1],int(luck(j,i+90)*k[2])],folk[k[0]].global_position+Vector3.UP*.9,k[4]+luck(j,i+91)*3.-1.5,k[5],k[6],k[7],.96+.08*luck(j,i+92))
+
+func bells(now: float) -> void:
+	for i in BELLS.size():
+		var n := floori(now/3.7)
+		var t := (n+luck(n,i*11+60)*.9)*3.7
+		if t>then and t<=now and wind(now-i*2.)>.62+.25*luck(n,i*11+61): once(P_+"furin_0.ogg",BELLS[i][0],BELLS[i][1]-5.*luck(n,i*11+62),1.6,13.,"",[1.,.93,1.07][i]*(.995+.01*luck(n,i*11+63)))
 
 # 지나가는 사람의 발소리
 func passers(now: float) -> void:
@@ -385,10 +411,10 @@ func tread(was: Vector3,delta: float) -> void:
 	if not s: return
 	var p := AudioStreamPlayer.new()
 	p.stream = s
-	p.bus = "SlopeRoom" if here!="" else "Slope"
-	p.volume_db = k[3]-5.+3.*minf(pace,2.)+luck(steps,8)*3.-1.5
-	p.pitch_scale = k[4]*(.95+.10*luck(steps,9))
+	p.bus = "SlopeRoom" if here!="" else "SlopeStep"
+	p.volume_db = k[3]-11.5+3.*minf(pace,2.)+luck(steps,8)*6.-3.+(.8 if steps%2 else -.8)      # 오른발과 왼발이 조금 다르다
+	p.pitch_scale = k[4]*(.88+.15*luck(steps,9))*(1.02 if steps%2 else .98)
 	add_child(p)
 	p.finished.connect(p.queue_free)
-	p.play()
+	late.append([town.clock+.055*luck(steps,10),p])
 	if noting: notes.append([town.clock,"발 "+k[0],0.,p.volume_db])
