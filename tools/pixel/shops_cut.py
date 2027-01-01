@@ -46,7 +46,7 @@ def side(d, w):
 # ── 손일: 칸이 하나씩 늘며 자리를 비킨다. 칸마다 [왼, 위, 너비, 높이] (0~1). 컷 안에서 볼 곳은 EYE(가로, 세로)
 ALL = "tai ske pre clo bil but pha go sho ode bar sak".split()
 NEW = dict(tai="2", pre="2", bil="2", sho="2", clo="2", bar="2", go="2")      # 자리를 바꿔 다시 찍은 컷
-EYE = dict(tai=(.42, .55), ske=(.42, .5), pre=(.58, .5), clo=(.5, .5), bil=(.4, .5), but=(.5, .45), pha=(.42, .5), pan=(.5, .5), go=(.5, .5), sho=(.68, .5), ode=(.5, .5), bar=(.45, .45), sak=(.55, .5))
+EYE = dict(tai=(.42, .55), ske=(.42, .5), pre=(.43, .5), clo=(.5, .5), bil=(.4, .5), but=(.5, .45), pha=(.42, .5), pan=(.5, .5), go=(.5, .5), sho=(.68, .5), ode=(.5, .5), bar=(.45, .45), sak=(.55, .5))
 def rows(*lines):
     """줄마다 (높이, [(이름, 너비)…])"""
     out = {}; y = 0.
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     if r and wav:
         q = subprocess.run(["ffmpeg", "-v", "error", "-i", wav[0], "-f", "s16le", "-ac", "2", "-ar", "48000", "-"], capture_output=True).stdout; y = np.frombuffer(q, np.int16).reshape(-1, 2)[:round(LONG[kind] * 48000)]; y = np.roll(y, -round(r / FPS * 48000), 0); wav = [path + ".wav"]
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ac", "2", "-ar", "48000", "-i", "-", wav[0]], input=y.tobytes())
-    q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{w * 9 // 16}", "-r", "30", "-i", "-", *(["-i", wav[0], "-af", "volume=%.1fdB,alimiter=limit=0.68:level=0" % dict(side=1.5, hand=0, glow=2.5)[kind], "-c:a", "aac", "-b:a", "256k", "-shortest"] if wav else []), "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", path], stdin=subprocess.PIPE)
+    q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{w * 9 // 16}", "-r", "30", "-i", "-", *(["-i", wav[0], "-af", "volume=%.1fdB,alimiter=limit=0.68:level=0" % dict(side=1.5, hand=0, glow=2.5)[kind], "-c:a", "aac", "-b:a", "256k", "-shortest"] if wav else []), "-c:v", "libx264", "-crf", "12" if w > 1300 else "17", "-preset", "medium", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", path], stdin=subprocess.PIPE)
     n = 0
     for im in itertools.chain(fr, first): q.stdin.write(np.ascontiguousarray(im).tobytes()); n += 1
     q.stdin.close(); print(kind, n, "장", "%.2f초" % (n / FPS), "맞음" if n == round(LONG[kind] * FPS) else "길이가 다름", "ffmpeg", q.wait())
