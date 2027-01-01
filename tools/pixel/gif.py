@@ -13,8 +13,14 @@ PART["h_gol"] = [(b, 0) for b in ((30, 490, 124, 612), (124, 500, 222, 622), (22
 PART["h_tai1"] = []
 PART["h_gol1"] = [(b, 0) for b in ((8, 90, 126, 234), (122, 110, 248, 260), (250, 120, 372, 280), (1046, 100, 1152, 236), (1152, 110, 1274, 260))]
 PART["h_umb"] = [((98, 655, 470, 932), 0), ((60, 190, 604, 528), 0)]
+PART["h_stu"] = [((695, 618, 830, 1020), 0)]
+PART["h_sak"] = [((538, 486, 652, 616), 0)]
+PART["h_dag"] = [(b, 0) for b in ((206, 478, 290, 632), (500, 522, 754, 612), (350, 530, 480, 645), (1186, 480, 1272, 632))]
+PART["h_bar"] = [(b, 0) for b in ((393, 654, 596, 914), (246, 656, 356, 1034), (182, 226, 792, 418))]
+PART["h_ske"] = [((379, 282, 516, 518), 0)]
+PART["h_clo"] = [((270, 656, 398, 850), 0)]
 PART["h_bag"] = [((288, 718, 393, 854), 0)]
-PART["h_toy"] = [((358, 680, 812, 750), 0)]
+PART["h_toy"] = [((358, 680, 812, 750), 0), ((362, 344, 562, 386), -1)]      # -1: 녹이지 않고 그대로(기차가 없는 때에 이어지므로)
 LONGER = dict(h_toy=74)      # 기차가 다 지나갈 만큼 더 길게
 CROP = dict(h_ram=(8, 0, 912, 1080), h_tai=(0, 0, 668, 1080), h_gol=(24, 0, 1060, 1080))      # 옆에 걸친 표지판과 이웃집은 잘라 낸다
 def best(c, w, n=255):
@@ -79,7 +85,8 @@ def loop(F, parts, n=LONG):
         if long is None:
             e = {k: np.mean([gap(R[i], R[i + k]) for i in range(0, len(R) - k)]) for k in range(20, 66)}; long = min(e, key=e.get); ok = e[long] < step * 1.9; print((x, y, X, Y), "되풀이 %d장 차이 %.2f 이웃 %.2f" % (long, e[long], step), "" if ok else "-> 녹인 채로 둠")
             if not ok or long == n: continue      # 한 바퀴와 같으면 녹여도 몸이 겹치지 않고 김도 안 튄다
-        if not long: h = n // 2; b = min(range(1, len(v) - h), key=lambda k: max(v[k - 1], v[k], v[k + h - 1], v[k + h])); W = [b + h - abs(k - h) for k in range(n)]
+        if long == -1: W = list(range(n))
+        elif not long: h = n // 2; b = min(range(1, len(v) - h), key=lambda k: max(v[k - 1], v[k], v[k + h - 1], v[k + h])); W = [b + h - abs(k - h) for k in range(n)]
         else: b = min(range(len(F) - long), key=lambda k: gap(R[k], R[k + long])); c = max(1, round(n / long)); W = [b + int(k * long * c / n) % long for k in range(n)]
         for k in range(n): G[k][y:Y, x:X] = np.uint8(G[k][y:Y, x:X] * (1 - m) + R[W[k]] * m + .5)
     return G
