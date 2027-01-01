@@ -20,6 +20,7 @@ var tofu: RefCounted       # 그 옆 두부 가게(QuietTofu.gd)
 var vents: Array = []      # 김이 더 나는 자리(steam 의 줄과 같은 꼴)
 var white: RefCounted
 var camphor: RefCounted
+var bank: RefCounted
 var later: Array = []      # 목욕탕의 사람: [동작, 자리, 보는 쪽]
 var puffs: Array = []
 var node: Node3D
@@ -64,6 +65,8 @@ func build(quiet_in: RefCounted) -> void:
 	white.build(self)      # 텃밭 길 끝의 흰 이층집과 그 앞길
 	camphor = load("res://pixel/QuietCamphor.gd").new()
 	camphor.build(self)      # 큰 계단 옆의 녹나무 쉼터
+	bank = load("res://pixel/QuietBank.gd").new()
+	bank.build(self)      # 학교 밑의 긴 축대
 	load("res://pixel/QuietCorner.gd").new().build(self)      # 두부 가게 동쪽의 네거리
 	town.pack()
 	town.stage = was_[0]

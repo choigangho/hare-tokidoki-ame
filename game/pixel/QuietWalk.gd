@@ -3,7 +3,7 @@ extends RefCounted
 # 바닥은 floor_() 가 식으로 주고, 막힘은 지어 놓은 물건의 세모에서 저절로 잰다. 물건을 옮기거나 더해도 따로 적을 것이 없다.
 # 바닥이 새로 생기면 floor_() 에 한 줄을 더한다. 살피기: tools/pixel/quiet_walk.gd
 const CELL := .125
-const AREA := Rect2(-136.,-110.,126.,77.)
+const AREA := Rect2(-136.,-110.,155.,77.)
 const LOW := .32       # 이보다 낮은 것은 넘어가고
 const TALL := 1.30     # 이보다 높이 걸린 것(포렴, 빨래, 처마) 밑은 지나간다
 const Bath := preload("res://pixel/QuietBath.gd")
@@ -19,6 +19,7 @@ const Dye := preload("res://pixel/QuietDye.gd")
 const Plot := preload("res://pixel/QuietPlot.gd")
 const School := preload("res://pixel/QuietPath.gd")
 const Camphor := preload("res://pixel/QuietCamphor.gd")
+const Bank := preload("res://pixel/QuietBank.gd")
 const White := preload("res://pixel/QuietWhite.gd")
 const HOUSE := Vector3(-91.03,0.,-74.25)
 const SHOP := Vector3(-61.07,0.,-66.93)
@@ -66,6 +67,8 @@ func floor_(x: float,z: float) -> float:
 		var s := School.step_g(x,z)
 		if not is_nan(s): return s
 	if x>-35.1:      # 텃밭 길 끝에서 큰길까지
+		var b := Bank.step_g(x,z)      # 학교 밑 축대
+		if not is_nan(b): return b
 		var c := Camphor.step_g(x,z)
 		if not is_nan(c): return c
 		if Camphor.on_road(x,z): return Camphor.land(x,z)+.012 if is_finite(town.village.height(Vector3(x,0.,z))) else -INF      # 막힘은 구운 자리표를 따른다

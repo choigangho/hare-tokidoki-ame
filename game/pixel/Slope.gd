@@ -247,7 +247,7 @@ func green(lines: Array) -> void:
 		many.instance_count = piles[title].size()
 		for i in many.instance_count:
 			var k: Array = piles[title][i]
-			var big: float = .001 if town.quiet and (white.covers(k[0].x,k[0].z) or load("res://pixel/QuietCamphor.gd").covers(k[0].x,k[0].z)) else k[1]      # 한적한 자리에서 새로 지은 길과 마당
+			var big: float = .001 if town.quiet and (white.covers(k[0].x,k[0].z) or load("res://pixel/QuietCamphor.gd").covers(k[0].x,k[0].z) or load("res://pixel/QuietBank.gd").covers(k[0].x,k[0].z)) else k[1]      # 한적한 자리에서 새로 지은 길과 마당
 			many.set_instance_transform(i,Transform3D(Basis(Vector3.UP,dice.randf()*TAU).scaled(Vector3.ONE*big),k[0]))
 		var node := MultiMeshInstance3D.new()
 		node.name = "slope_"+title

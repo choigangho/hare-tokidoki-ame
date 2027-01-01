@@ -481,8 +481,3 @@ func banks_c() -> void:
 			hydra(c.call(.5,k[2])+Vector3.UP*.30,.48,.64,["ot_fl_blue","ot_fl_violet","ot_fl_pink"][i],9)
 	# 흰 건물로 드는 길의 동쪽 턱
 	kit.beam("mw_cope",Vector3(-10.72,8.95,-67.3),Vector3(-10.72,9.42,-69.6),.34,.5)
-	# 옛 축대의 끝: 풀과 수국으로 덮는다
-	for i in 150:
-		var x := dice.randf_range(-8.7,-6.1)
-		var z := dice.randf_range(-61.2,-55.8)
-		blade_p(["qt_fern","qt_grass0","qt_grass1"][i%3],Vector3(x,land(x,z)-.04,z),dice.randf_range(.5,1.1))
