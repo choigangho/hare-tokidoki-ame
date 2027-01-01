@@ -1,7 +1,6 @@
 extends "res://pixel/QuietCycle.gd"
-# 시장에서 육교로 오르는 계단 어귀(QuietLife.gd 가 부른다). 물결 지붕과 초록 기둥, 벽보 담, 작은 타일과 쇠 격자는 거리 사진에서.
-# 반장 할아버지가 고양이 찾는 벽보를 붙이고, 그 고양이는 네 걸음 옆 스쿠터 안장에서 쓰다듬을 받는다.
-const W_D := -3.98      # 벽보 담의 앞면
+# 시장에서 육교로 오르는 계단 어귀(QuietLife.gd 가 부른다). 물결 지붕과 초록 기둥, 작은 타일과 쇠 격자는 거리 사진에서.
+# 스쿠터 안장의 고양이가 쓰다듬을 받는다. 계단 어귀는 막는 것 없이 트여 있다.
 const ROOF_D := [-16.02,-10.04,-3.32,-9.3,5.22,4.72]      # 서, 동, 남, 북, 남쪽 높이, 북쪽 높이
 func build(life_in: RefCounted) -> void:
 	life = life_in
@@ -14,7 +13,6 @@ func build(life_in: RefCounted) -> void:
 	town.stage = node
 	town.bins = {}
 	roof_d()
-	wall_d()
 	floor_d()
 	scooter_d()
 	signs_d()
@@ -22,11 +20,11 @@ func build(life_in: RefCounted) -> void:
 	kit.stand(Vector3.ZERO,0.)
 	town.pack()
 	for k: Node in node.get_children():
-		if k.name=="dn_mosaic": (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if k.name=="br_deck": (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	town.stage = was[0]
 	town.bins = was[1]
 	# 시장 쪽 바닥은 Lanes.gd 가 막힌 자리를 본다: [서, 동, 북, 남, 높이]
-	for k: Array in [[-11.95,-9.9,-5.,-3.20,0.],[-14.75,-13.42,-4.72,-2.92,0.],[-15.05,-14.7,-4.75,-4.2,0.]]: town.lanes.blocks.append(k)
+	for k: Array in [[-11.9,-9.9,-7.,-4.6,0.],[-14.75,-13.42,-4.72,-2.92,0.],[-15.05,-14.7,-4.75,-4.2,0.]]: town.lanes.blocks.append(k)
 
 func high_d(z: float) -> float: return lerpf(ROOF_D[4],ROOF_D[5],(ROOF_D[2]-z)/(ROOF_D[2]-ROOF_D[3]))
 func roof_d() -> void:
@@ -69,37 +67,9 @@ func roof_d() -> void:
 		for u: float in [-.5,.5]: stick("bw_dark",kit.p(u,.10,.0),kit.p(u,.26,.0),.012)
 	town.lamp(Vector3(-13.28,4.2,-4.9),"ffe9c4",1.5,5.2)
 
-func wall_d() -> void:
-	kit.stand(Vector3(0.,0.,W_D),0.)
-	var u0 := -11.74
-	var u1 := -10.16
-	kit.box("dn_wall",u0,u1,.0,2.32,.0,.10)
-	board("dn_wall",Rect2(u0,.0,u1-u0,2.32),-.004)
-	kit.box("mw_cope",u0-.04,u1+.03,2.32,2.38,-.04,.14)
-	kit.box("wb_pine",u0+.34,u1-.05,2.12,2.15,-.05,.0)
-	# 벽보. 오래된 것 위에 새것이 겹친다
-	for k: Array in [["dn_film",-11.34,1.34,.40,.02],["dn_abacus",-11.38,.86,.27,-.03],["ub_post",-11.05,.80,.31,.0],["dn_clean",-10.53,1.30,.30,-.01],["dn_duty",-10.46,.98,.26,.02],["dn_lost",-10.91,1.36,.33,.0]]:
-		var z: Vector2 = town.extent(k[0])
-		var w: float = k[3]
-		var h := w*z.y/z.x
-		if k[0]=="dn_lost":
-			h = .46
-			w = h*z.x/z.y
-		var c: Vector3 = kit.p(k[1]+w*.5,k[2]+h*.5,-.012-.002*dice.randf())
-		var x: Vector3 = (kit.right+Vector3.UP*k[4]).normalized()
-		var y: Vector3 = kit.deep.cross(x).normalized()
-		if y.y<0.: y = -y
-		town.face(k[0],c-x*w*.5+y*h*.5,x,-y,Vector2(w,h),Vector2.ZERO,null,Vector2i.ONE,true)
-	# 소화기 통
-	kit.box("pz_red",-11.69,-11.43,.72,1.30,-.13,-.005)
-	board("dn_fire",Rect2(-11.69,.72,.26,.58),-.136)
-	# 반장님 자전거의 짐: 말아 둔 벽보와 풀
-	life.later.append(["dn_warden_paste",Vector3(-10.84,.0,-3.52),PI])
-	(town.loose("plant1",Vector3(-11.60,.0,-3.74)) as Node3D).scale = Vector3.ONE*.62
-
 func floor_d() -> void:
 	var v := [Vector3(-14.62,.022,-5.0),Vector3(-11.93,.022,-5.0),Vector3(-11.93,.022,-3.92),Vector3(-14.62,.022,-3.92)]
-	kit.quad("dn_mosaic",v,v.map(func(o: Vector3) -> Vector2: return Vector2(o.x+15.,o.z+6.)))
+	kit.quad("br_deck",v,v.map(func(o: Vector3) -> Vector2: return Vector2(o.x+15.,o.z+6.)))
 	kit.stand(Vector3.ZERO,0.)
 	kit.flat("dn_grate",-13.45,-11.95,3.46,3.90,.026)
 	for k: Array in [[-13.49,-11.91,3.42,3.46],[-13.49,-11.91,3.90,3.94]]: kit.box("sl_grey",k[0],k[1],.0,.032,k[2],k[3])

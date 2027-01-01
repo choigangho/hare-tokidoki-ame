@@ -1,4 +1,4 @@
-"""육교 가운데의 둥근 쉼터(QuietBridge.gd)의 그림과 쉬는 사람들. 실제 육교에서 본 것(물결 난간, 회색과 흰색을 엇갈린 타일, 등을 두른 나무 의자)을 바탕으로 했다.
+"""육교(QuietBridge.gd)의 그림과 쉬는 사람들. 실제 육교에서 본 것(물결 난간, 이어 붙인 강판, 둥근 기둥)을 바탕으로 했다.
 이름은 br_ 로 시작한다. 다리 이름과 글은 지어낸 것이다. 한 눈금이 1/32 m."""
 import numpy as np
 from people import C, S_, V, keys
@@ -7,27 +7,52 @@ from own.family import poly, S, perm_
 
 
 def floor():
-    n = 10; u = 6.272; W = n * u; c = Canvas(W, W, "s3", 1401, scale=S); d = c.d      # 한 장이 19.6 cm
-    for j in range(n):
-        for i in range(n):
-            x, y = i * u + .16, j * u + .16; white = (i + j) % 2; k = d.choice(["s5", "s4", "s5", "s4", "s5", "s4"]) if white else d.choice(["s2", "s3", "s2", "s3", "s2"])
-            c.rect(x, y, u - .32, u - .32, k); c.edge(x, y, u - .32, u - .32, "s5" if white else "s3", "s4" if white else "s2", .22)
-            for _ in range(5): c.shift(x + d.uniform(0, 4.6), y + d.uniform(0, 5), d.uniform(.4, 1.6), d.uniform(.3, .8), d.choice([-1, -1, 1]))
-    for _ in range(26): c.shift(d.uniform(0, W - 6), d.uniform(0, W - 4), d.uniform(3, 9), d.uniform(1, 3), -1)      # 밟아 앉은 때
-    for _ in range(4): x, y = d.uniform(1, W - 3), d.uniform(1, W - 3); c.line(x, y, x + d.uniform(-4, 4), y + d.uniform(-4, 4), "k2", None, .2)
-    c.save("br_tile", .7)
     c = Canvas(64, 9.3, "s4", 1402, scale=S); c.rect(0, 0, 64, 2.2, "s5"); [c.rect(x, 0, .25, 9.3, "s2") for x in np.arange(0, 64, 9.4)]; c.drips(0, 2.2, 64, 30, 20, -1); c.save("br_step", .6)
 
 
+def surf():
+    """다니는 길은 따뜻한 회색 한 가지. 무늬 없이 판 이음새, 닳은 가운데, 가장자리의 때만 둔다"""
+    def gray(name, w, h, seed, worn=True, seam=None, base="s4", dark="s3"):
+        c = Canvas(w, h, base, seed, scale=S); d = c.d; H, W = c.a.shape; yy, xx = np.mgrid[0:H, 0:W]
+        n = mottle(H, W, .010, .010, seed) * .22 + mottle(H, W, .9, .9, seed + 1) * .78      # 넓은 얼룩에 고운 알갱이
+        edge = np.abs(xx / W - .5) * 2 if worn else np.full((H, W), .55)
+        c.a[n + (edge - .55) * .22 > .74] = STEP[dark]
+        if seam:
+            for y in np.arange(0, h, seam): c.rect(0, y, w, .28, "s2"); c.rect(0, y + .28, w, .2, "s5")
+        return c
+    c = gray("br_deck", 128, 128, 1501, True, 64); c.save("br_deck", .25)
+    c = gray("br_tread", 88, 128, 1502); d = c.d
+    for _ in range(9): x, y, l = d.uniform(8, 76), d.uniform(0, 124), d.uniform(1.5, 6); c.line(x, y, x + l, y + d.uniform(-.8, .8), "s3", None, .25)      # 저마다 다른 긁힌 자국
+    c.save("br_tread", .25)
+    c = gray("br_rise", 88, 200, 1503, False, None, "s3", "s2"); d = c.d
+    for y in np.arange(0, 200, 5.44): c.fade(0, y, 88, 1.6, -1, .8, 0); [c.drips(d.uniform(0, 80), y, 6, 1, 4, -1) for _ in range(2)]
+    c.save("br_rise", .25)
+    c = Canvas(88, 4, "s1", 1504, scale=S); [c.rect(0, y, 88, .3, "s0") for y in np.arange(.6, 4, .9)]; [c.shift(c.d.uniform(20, 66), y, c.d.uniform(1, 5), .3, 1) for y in np.arange(.2, 4, .9) for _ in range(5)]; c.save("br_nose", .4)
+    c = gray("br_walk", 128, 128, 1505, False, None, "s2", "s1"); d = c.d      # 아스팔트 보도
+    for _ in range(700): c.rect(d.uniform(0, 128), d.uniform(0, 128), .3, .3, "s3")
+    c.line(20, 0, 26, 60, "s1", None, .4); c.line(26, 60, 22, 128, "s1", None, .4); c.save("br_walk", .25)
+    c = Canvas(160, 84, "w4", 1506, scale=S); d = c.d; H, W = c.a.shape      # 볕에 바랜 나무 마루. 널 폭 12 cm, 한 색
+    n = mottle(H, W, .006, .25, 1506); c.a[mottle(H, W, .9, .9, 1507) * .7 + n * .3 > .47] = STEP["s3"]
+    for j, y in enumerate(np.arange(0, 84, 3.8)):
+        for _ in range(26): c.shift(d.uniform(0, 156), y + d.uniform(.3, 3.4), d.uniform(3, 16), .18, d.choice([-1, 1]))
+        c.rect(0, y, 160, .4, "w1"); x = (j * 37) % 64 + 16
+        for q in (x, x + 76): c.rect(q, y, .3, 3.8, "w1"); [c.rect(q + e, y + f, .35, .35, "w1") for e in (-.9, .9) for f in (1.1, 2.9)]
+    c.save("br_plank", .7)
+    c = Canvas(64, 32, "w3", 1507, scale=S); [c.shift(c.d.uniform(0, 60), c.d.uniform(0, 32), c.d.uniform(4, 20), .2, c.d.choice([-1, 1])) for _ in range(70)]; c.save("br_wood", .7)
+    c = Canvas(56, 56, "s4", 1508, scale=S)      # 지붕의 골함석. 난간과 같은 바랜 칠
+    for x in np.arange(0, 56, 2.4): c.rect(x, 0, .7, 56, "s3"); c.rect(x + 1.2, 0, .6, 56, "s5")
+    c.drips(0, 40, 56, 16, 14, -1); c.save("br_tin", .5)
+
+
 def paint():
-    def coat(name, w, h, base, dark, seam, seed, rust=1.):
-        c = Canvas(w, h, base, seed, scale=S); d = c.d; H, Wd = c.a.shape; n = mottle(H, Wd, .012, .22, seed); c.a[n + (mottle(H, Wd, .9, .9, seed + 1) - .5) * .5 < .16] = STEP[dark]      # 비에 씻겨 세로로 바랜 칠
+    def coat(name, w, h, base, dark, seam, seed, rust=1., fall=(.012, .22), cut=.16):
+        c = Canvas(w, h, base, seed, scale=S); d = c.d; H, Wd = c.a.shape; n = mottle(H, Wd, *fall, seed); c.a[n + (mottle(H, Wd, .9, .9, seed + 1) - .5) * .5 < cut] = STEP[dark]      # 비에 씻겨 세로로 바랜 칠
         for x in np.arange(0, w, seam):
             c.rect(x, 0, .22, h, dark)
             for _ in range(int(4 * rust)): q = x + d.uniform(-1, 1.4); c.rect(q, d.uniform(0, h * .5), .3, d.uniform(1, h * .4), d.choice(["w5", "w4", "s4"]))
         for _ in range(int(w * h / 130 * rust)): x, y = d.uniform(0, w), d.uniform(0, h); c.rect(x, y, d.uniform(.2, .7), d.uniform(.2, .4), "w4"); c.rect(x + .1, y + .3, .18, d.uniform(.4, 2.2), "w5")
-        c.save(name, .5)
-    coat("br_rail", 64, 16, "b5", "b4", 47, 1410, .8); coat("br_rim", 64, 8, "b4", "b3", 47, 1411, .6); coat("br_side", 96, 24, "s6", "s5", 42, 1412, 1.1); coat("br_soffit", 96, 64, "s4", "s3", 48, 1413, 1.6)
+        c.save(name, .5 if seam < 60 else .25)
+    coat("br_rail", 64, 16, "b5", "b4", 47, 1410, .8); coat("br_rim", 64, 8, "b5", "b4", 47, 1411, .5); coat("br_side", 192, 256, "s6", "s5", 64, 1412, .28, (.16, .010), .09); coat("br_soffit", 192, 128, "s5", "s4", 62, 1413, .5, cut=.06)
     c = Canvas(64, 16, "s3", 1414, scale=S); d = c.d      # 볕에 바래 잿빛이 된 나무 살
     for _ in range(90): c.shift(d.uniform(0, 60), d.uniform(0, 16), d.uniform(4, 22), d.uniform(.15, .5), d.choice([-1, 1, 1]))
     [c.rect(d.uniform(0, 62), d.uniform(0, 15), .5, .4, "s1") for _ in range(14)]; c.save("br_slat", .9)
@@ -50,7 +75,7 @@ def things():
             if n == 1: c.line(5.5, 12, x, y, "g3", 50, .25); [c.ring(x + d.uniform(-.35, .35), y + i * .6, .42, e if i > 3 else b, a, 90) for i in range(6)]
             else: c.ring(x, y, d.uniform(.85, 1.25), e, a, 90); c.ring(x - .15, y - .2, .5, b, b, 110); c.ring(x, y, .18, "o2" if n == 0 else "g5", None, 90)
         c.save(f"br_flower{n}", .15)
-    c = Canvas(16, 16, "r2", 1440, scale=S); [c.rect(x, 0, 1.3, 16, "r1") for x in range(0, 16, 4)]; [c.rect(0, y, 16, 1.3, "r1") for y in range(0, 16, 4)]; [c.rect(x + 2.4, 0, .3, 16, "o4") for x in range(0, 16, 8)]; [c.rect(0, y + 2.4, 16, .3, "o4") for y in range(0, 16, 8)]; c.save("br_plaid", .6)
+    c = Canvas(16, 16, "r2", 1440, scale=S); [c.rect(0, y, 16, .2, "r1") for y in np.arange(0, 16, 1.1)]; c.save("br_plaid", .6)
     # 시장에서 본 장: 파가 삐죽 나온 장바구니, 기름 밴 고로케 봉투, 학생 가방
     c = Canvas(13, 24, None, 1441, scale=S); [c.line(7 + i * .9, 12, 8.6 + i * 1.1 + d_, 1 + i * .7, k, 50, .8) for i, (d_, k) in enumerate(((.2, "g3"), (-.3, "g4"), (.5, "g3")))]; [c.rect(7 + i * .9, 9.5, .8, 4, "s6") for i in range(3)]
     poly(c, [(1, 11), (12, 11), (12.6, 23.6), (.4, 23.6)], "o3"); [c.shift(x, 11, .25, 13, -1) for x in np.arange(1, 12.6, .9)]; [c.rect(.6, y, 11.9, .25, "o4") for y in np.arange(12, 23, .9)]; c.fade(0, 17, 13, 7, -1, 0, .7); c.line(3.4, 11, 4.2, 6.6, "w3", None, .5); c.line(4.2, 6.6, 8.2, 6.6, "w3", None, .5); c.line(8.2, 6.6, 9.4, 11, "w3", None, .5); poly(c, [(2, 11.2), (5.4, 9.2), (6.6, 11.2)], "s6"); c.save("br_bag", .4)
@@ -133,4 +158,4 @@ CAST = {
 CLIPS = {"br_sweeper_sweep": ("br_sweeper", sweep_, 48, 6.5, 16), "br_gran_fan": ("br_gran", fan_, 48, 7, 16), "br_boy_lean": ("br_boy", lean_, 48, 6, 16), "br_clerk_bite": ("br_clerk", bite_, 48, 6.5, 16)}
 
 
-def draw(): floor(); paint(); things(); ground()
+def draw(): floor(); surf(); paint(); things(); ground()

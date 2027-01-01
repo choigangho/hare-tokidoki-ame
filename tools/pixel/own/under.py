@@ -7,9 +7,9 @@ from own.family import poly, S
 
 
 def things():
-    c = Canvas(64, 64, "s3", 2000, scale=S); d = c.d      # 보도 타일: 30 cm 네모, 몇 장은 갈아 끼웠다
+    c = Canvas(64, 64, "s3", 2000, scale=S); d = c.d      # 보도 타일: 30 cm 네모, 한 색
     for j in range(7):
-        for i in range(8): x, y = (i - .5 * (j % 2)) * 9.15, j * 9.15; k = d.choice(["s3"] * 9 + ["s4"]); c.rect(x + .3, y + .3, 8.6, 8.6, k); c.rect(x + .3, y + .3, 8.6, .4, "s4"); c.rect(x + .3, y + 8.5, 8.6, .4, "s2")
+        for i in range(8): x, y = (i - .5 * (j % 2)) * 9.15, j * 9.15; k = "s3"; c.rect(x + .3, y + .3, 8.6, 8.6, k); c.rect(x + .3, y + .3, 8.6, .4, "s4"); c.rect(x + .3, y + 8.5, 8.6, .4, "s2")
     for _ in range(18): c.rect(d.uniform(0, 60), d.randrange(7) * 9.15 - .2, d.uniform(1, 3), .5, d.choice(["g2", "g2", "s1"]))
     for _ in range(9): c.ring(d.uniform(3, 60), d.uniform(3, 60), d.uniform(.4, .8), "s2", "s2")
     c.save("ub_pave", .8)

@@ -75,6 +75,9 @@ func floor_(x: float,z: float) -> float:
 	if x>-66.5 and x<-63. and z>-34. and z<-31.7:      # 샘물 자리
 		var g := Spring.step_sp(x,z)
 		if not is_nan(g): return g
+	if x>-29.5 and z>-38. and z<-22.:      # 철길 쪽 보도
+		var n := Under.step_n(x,z)
+		if not is_nan(n): return n
 	if x>-43.5 and x<-34. and z>-50. and z<-40.:      # 자전거 맡기는 집
 		var c := Cycle.step_y(x,z)
 		if not is_nan(c): return c

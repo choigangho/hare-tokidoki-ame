@@ -1,5 +1,6 @@
 extends "res://pixel/QuietCycle.gd"
-# 육교 밑(QuietLife.gd 가 부른다). 사진처럼 시장 쪽에 넓은 보도와 흰 가드레일을 두고, 길 한가운데의 굵은 기둥은 낮은 턱으로 두른다.
+# 육교 밑(QuietLife.gd 가 부른다). 사진처럼 시장 쪽에 넓은 보도와 흰 가드레일을 두고, 철길 쪽 보도는 육교에 가까워지며 넓어진다.
+# 차로: 시장 어귀 앞은 셋(철길 쪽 둘, 시장 쪽 하나)이고, 바깥 차로가 좁아져 육교 밑부터 둘이 된다. 찻길 안에는 기둥이 없다.
 # 계단 밑은 비를 맞지 않는 데라 해가 기울면 라멘 수레가 선다. 양옆은 붕어빵집과 오락실의 뒤: 밀가루 포대와 팥 깡통, 고치다 만 오락기.
 const CURB_U := [[-20.05,-12.3],[-20.5,-13.6],[-20.3,-15.2],[-19.5,-16.4],[-18.0,-17.3],[-13.3,-18.5],[-8.,-19.55],[-4.,-20.1],[-1.6,-19.9],[.6,-18.9],[2.6,-17.4],[4.1,-16.1]]
 const BACK_U := [[3.6,-15.65],[-3.9,-14.35],[-3.9,-10.0],[-20.05,-10.0]]
@@ -51,7 +52,7 @@ func build(life_in: RefCounted) -> void:
 	town.bins = {}
 	walk_u()
 	guard_u()
-	isle_u()
+	north_n()
 	pier_u()
 	cart_u()
 	sweet_u()
@@ -60,7 +61,7 @@ func build(life_in: RefCounted) -> void:
 	green_u()
 	town.pack()
 	for k: Node in node.get_children():
-		if k.name=="ub_pave": (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if k.name in ["ub_pave","br_walk"]: (k as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	town.stage = was[0]
 	town.bins = was[1]
 	for title: String in leaf_p: life.quiet.scatter(title,leaf_p[title],false)
@@ -117,55 +118,86 @@ func guard_u() -> void:
 			kit.quad("ub_beam",v,t)
 			kit.quad("ub_beam",[v[1],v[0],v[3],v[2]],[t[1],t[0],t[3],t[2]])
 
-# 길 한가운데의 기둥 둘레: 낮은 턱과 풀, 양 끝의 고무 막대
-func isle_u() -> void:
-	var c := Vector2(-13.275,-24.2)
-	var e := Vector2(1.,-.19).normalized()
-	var n := e.orthogonal()
-	var ring := PackedVector2Array()
-	for i in 20:
-		var a := TAU*i/20.
-		ring.append(c+e*(signf(cos(a))*2.4+cos(a)*.95)+n*sin(a)*.95)
-	var y := func(x: float,z: float) -> float: return ground_u(x,z)+.15
-	lay_c("hu_conc",ring,y)
-	for i in ring.size():
-		var a := ring[i]
-		var b := ring[(i+1)%ring.size()]
-		if a.distance_to(b)<.02: continue
-		kit.stand(Vector3(a.x,0.,a.y),atan2(-(b-a).y,(b-a).x))
-		kit.beam("mw_cope" if i%2 else "ub_hazard",Vector3(a.x,y.call(a.x,a.y)-.06,a.y),Vector3(b.x,y.call(b.x,b.y)-.06,b.y),.17,.16)
-	for k: float in [-1.,1.]:
-		var o := c+e*k*2.75
-		var g := Vector3(o.x,y.call(o.x,o.y),o.y)
-		kit.turn("pz_red",g,[[.72,.0],[.72,.04],[.56,.042]],9)
-		kit.turn("pz_ivory",g,[[.56,.042],[.44,.042]],9)
-		kit.turn("pz_red",g,[[.44,.042],[.05,.045],[.0,.11]],9)
-	for i in 34:
-		var a := dice.randf()*TAU
-		var r := dice.randf_range(.60,.80) if i%2 else .85
-		var o := c+Vector2(cos(a),sin(a))*r if i%2 else c+e*dice.randf_range(-2.7,2.7)+n*(.84 if i%4 else -.84)
-		blade_p(["qt_grass0","mw_weed2","mw_weed1"][i%3],Vector3(o.x,y.call(o.x,o.y)-.03,o.y),dice.randf_range(.2,.5))
-	# 기둥의 노랑 검정 띠와 번호
-	kit.turn("ub_hazard",Vector3(c.x,0.,c.y),[[2.05,.375],[1.10,.375]],18)
-	for k: float in [PI*.5,-PI*.5]:
-		kit.stand(Vector3(c.x,0.,c.y),k)
-		board("ub_num",Rect2(-.14,2.35,.28,.28),-.385)
-func ground_u(x: float,z: float) -> float:
-	var h: float = life.village.height(Vector3(x,1.6,z))
-	return h if is_finite(h) and h<1. else .36
+# --- 차로와 철길 쪽 보도 -----------------------------------------------------------
+# 철길 쪽의 길가 선(village_gear.json)에서 시장 쪽으로 f 만큼 들어온 자리로 적는다
+const WALL_N := [-30.,-17.4]      # 낮은 시멘트 담의 서쪽 끝과 동쪽 끝. 그 동쪽은 철망 울타리
+const SIDE_N := Vector3(.2,0.,.98)
+const LAST_N := 40.      # 보도를 까는 동쪽 끝
+static var line_n_: Array = []
+static func line_n(x: float) -> Vector3:
+	if not line_n_:
+		var most: Array = []
+		for k: Array in JSON.parse_string(FileAccess.get_file_as_string("res://pixel/village_gear.json")).lines:
+			if k[0][0]<-70. and k.size()>most.size(): most = k
+		line_n_ = most.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2]))
+	for i in line_n_.size()-1:
+		if line_n_[i+1].x>=x: return line_n_[i].lerp(line_n_[i+1],clampf((x-line_n_[i].x)/maxf(line_n_[i+1].x-line_n_[i].x,.001),0.,1.))
+	return line_n_[-1]
+static func off_n(x: float,f: float,y := 0.) -> Vector3: return line_n(x)+SIDE_N*f+Vector3.UP*y
+static func kerb_n(x: float) -> float: return lerpf(-.45,1.8,smoothstep(-28.,-14.5,x))      # 보도의 턱
+static func orange_n(x: float) -> float: return lerpf(4.8,5.6,smoothstep(-30.,-14.5,x))      # 중앙선
+static func dash_n(x: float) -> float: return maxf(2.2,kerb_n(x)+.85)      # 바깥 차로의 점선. 차로가 없어지면 가장자리 줄이 된다
+static var ring_n_ := PackedVector2Array()
+static func ring_n() -> PackedVector2Array:
+	if not ring_n_:
+		for i in range(-29,int(LAST_N)+1):
+			var o := off_n(i,kerb_n(i))
+			ring_n_.append(Vector2(o.x,o.z))
+		for i in range(int(LAST_N),-30,-1):
+			var o := off_n(i,-.98)
+			ring_n_.append(Vector2(o.x,o.z))
+	return ring_n_
+static func step_n(x: float,z: float) -> float:
+	if x<-29.5 or x>LAST_N: return NAN
+	var f := (z-line_n(x).z)/.98
+	if f<-1.1 or f>2.2 or not Geometry2D.is_point_in_polygon(Vector2(x,z),ring_n()): return NAN
+	if Vector2(x,z).distance_to(Bridge.PIER_)<.6 or f<-.72: return -INF
+	return line_n(x).y+.17
+func north_n() -> void:
+	lay_c("br_walk",ring_n(),func(x: float,_z: float) -> float: return line_n(x).y+.17)
+	for i in range(-29,int(LAST_N)):      # 한 장씩 놓은 경계석
+		var a := off_n(i,kerb_n(i),.085)
+		var b := off_n(i+1,kerb_n(i+1),.085)
+		kit.stand(a,atan2(-(b-a).z,(b-a).x))
+		kit.beam("mw_cope",a.lerp(b,.008),b.lerp(a,.008),.21,.19)
+	# 원본처럼 육교 못 미쳐까지는 낮은 시멘트 담, 그 밑에 도랑 뚜껑
+	var x: float = WALL_N[0]
+	while x<WALL_N[1]-.1:
+		var e := minf(x+2.1,WALL_N[1])
+		var a := off_n(x,-1.02,.30)
+		var b := off_n(e,-1.02,.30)
+		kit.stand(a,atan2(-(b-a).z,(b-a).x))
+		kit.beam("hu_conc",a,b.lerp(a,.004),1.06,.18)
+		kit.beam("mw_cope",a+Vector3.UP*.55,b.lerp(a,.004)+Vector3.UP*.55,.06,.24)
+		for j in 3:
+			var p := off_n(lerpf(x,e,j/3.)+.02,-.74,.168)
+			var q := off_n(lerpf(x,e,(j+1)/3.)-.02,-.74,.168)
+			kit.beam("hu_conc" if (roundi(x*3.)+j)%7 else "dn_grate",p,q,.03,.34)
+		x = e
+	for i in 46:      # 담 밑과 울타리 밑의 풀
+		var w := lerpf(WALL_N[0],14.,pow(dice.randf(),1.3))
+		blade_p(["qt_grass0","mw_weed2","mw_weed1"][i%3],off_n(w,-.90+dice.randf()*.06,.15),dice.randf_range(.2,.5))
+	# 굵은 기둥의 번호
+	kit.stand(Vector3(Bridge.PIER_.x,line_n(Bridge.PIER_.x).y+.17,Bridge.PIER_.y),0.)
+	board("ub_num",Rect2(-.15,1.62,.30,.30),-.372)
+	# 턱 밑의 빗물받이
+	for w: float in [-22.,-9.,4.]:
+		var o := off_n(w,kerb_n(w)+.34,.05)
+		kit.stand(o,.17)
+		kit.flat("dn_grate",-.42,.42,-.16,.16,.0)
 
-# 계단 머리의 네 기둥과 다리 옆판에 붙은 것
+# 다리 옆판과 계단 머리 기둥에 붙은 것
 func pier_u() -> void:
-	for k: Array in [[-14.35,-17.75],[-12.2,-17.75]]: kit.turn("ub_hazard",Vector3(k[0],0.,k[1]),[[1.75,.245],[.95,.245]],12)
 	for side: float in [-1.,1.]:
-		kit.stand(Vector3(-13.275+side*(Bridge.half_(-20.3)+.075),0.,-20.3),side*PI*.5)
-		board("ub_limit",Rect2(-.9,5.88,1.28,.40),-.02)
-		kit.box("bw_dark",-.9,.38,5.88,6.28,-.015,.01)
-	# 서쪽 기둥의 번호와 불꽃놀이 알림
-	kit.stand(s(-14.35,-16.1),PI)
-	board("ub_post",Rect2(-.19,1.20,.38,.546),-.185)
-	kit.stand(s(-12.2,-17.75),PI)
-	board("ub_num",Rect2(-.13,2.05,.26,.26),-.245)
+		kit.stand(Vector3(-13.275+side*(Bridge.half_(-23.)+.055),0.,-23.),side*PI*.5)
+		board("ub_limit",Rect2(-.62,5.79,1.24,.394),-.02)
+		kit.box("bw_dark",-.62,.62,5.79,6.184,-.015,.01)
+	# 서쪽 기둥의 불꽃놀이 알림과 두 기둥의 번호. 길과 시장에서 보인다
+	kit.stand(Vector3(Bridge.LEGS[0].x,lie_u(-14.85,-16.1),Bridge.LEGS[0].y),0.)
+	board("ub_post",Rect2(-.17,1.20,.34,.489),-.292)
+	for k: Vector2 in Bridge.LEGS:
+		kit.stand(Vector3(k.x,lie_u(k.x,k.y),k.y),PI)
+		board("ub_num",Rect2(-.13,1.72,.26,.26),-.292)
 
 # --- 라멘 수레 -------------------------------------------------------------
 func cart_u() -> void:

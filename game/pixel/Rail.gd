@@ -51,7 +51,14 @@ func build(ps: Array,plot: Callable) -> void:
 		if long+w>=next:
 			var here := frame(aside(ps,1.45,.40)[i],aside(ps,8.75,.62)[i],plot)
 			for k in here.size():
-				if last: town.wire(tool,last[k],here[k],.42 if k<2 else .04)
+				if not last: continue
+				if town.quiet and last[k].x<-13.3 and here[k].x>-13.3:      # 육교 밑으로는 낮춰 지난다. 위쪽 급전선은 이 사이를 비운다
+					if k<2: continue
+					var low: Vector3 = last[k].lerp(here[k],(-13.3-last[k].x)/(here[k].x-last[k].x))
+					low.y = 4.95 if k%2 else 5.25
+					town.wire(tool,last[k],low,.02)
+					town.wire(tool,low,here[k],.02)
+				else: town.wire(tool,last[k],here[k],.42 if k<2 else .04)
 			last = here
 			next += 27.
 		long += w

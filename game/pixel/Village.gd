@@ -422,13 +422,18 @@ func gear() -> void:
 	kit.right = Vector3.RIGHT
 	# 시장 앞 큰길 건너: 철길을 따라 길턱과 흰 울타리
 	for line: Array in data.lines:
-		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2])).filter(func(q: Vector3) -> bool: return q.x>-78. and q.x<-8. and q.z<-11.8-(q.x+76.)*.2)
+		var ps: Array = line.map(func(k: Array) -> Vector3: return Vector3(k[0],k[1],k[2])).filter(func(q: Vector3) -> bool: return q.x>-78. and q.x<(40. if town.quiet else -8.) and q.z<-11.8-(q.x+76.)*.2)
 		if ps.size()<4: continue
 		if ps[0].x>ps[-1].x: ps.reverse()
 		var back := func(far: float) -> Array: return ps.map(func(q: Vector3) -> Vector3: return q+Vector3(-.24,0,-.97)*far)
 		plot.call(ps[ps.size()/2])
-		kit.curb("pz_curb",back.call(.45))
-		kit.fence("rl_steel",back.call(.95),.80,1.9)
+		if town.quiet:      # 육교에 가까워지면 보도가 넓어지고 차로가 셋에서 둘이 된다. 그 보도와 담은 QuietUnder.gd 가 짓는다
+			kit.curb("pz_curb",back.call(.45).filter(func(q: Vector3) -> bool: return q.x<-28.6))
+			kit.fence("rl_steel",back.call(.95).filter(func(q: Vector3) -> bool: return q.x<-29.6),.80,1.9)
+			kit.fence("rl_steel",back.call(.95).filter(func(q: Vector3) -> bool: return q.x>-18.4),.92,1.9)
+		else:
+			kit.curb("pz_curb",back.call(.45))
+			kit.fence("rl_steel",back.call(.95),.80,1.9)
 		var spot := func(x: float,far: float) -> Vector3:      # 길가 선을 따라 x 인 자리
 			var row: Array = back.call(far)
 			for i in row.size()-1:
@@ -440,9 +445,16 @@ func gear() -> void:
 		kit.bench(spot.call(-38.1,.40)+Vector3.UP*.10,WAY)
 		for x: float in [-52.5,-48.5]: kit.board(spot.call(x,.88),WAY)
 		kit.right = Vector3.RIGHT
-		stripe(back.call(-3.3).map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.03),.16,"rl_yellow")
-		var lane: Array = back.call(-6.7)
-		for i in range(0,lane.size()-1,3): stripe([lane[i]+Vector3.UP*.03,lane[i+1]+Vector3.UP*.03],.14,"vg_line")
+		if town.quiet:
+			var under: GDScript = load("res://pixel/QuietUnder.gd")
+			stripe(ps.map(func(q: Vector3) -> Vector3: return under.off_n(q.x,under.orange_n(q.x),.05)),.16,"rl_yellow")
+			for i in range(0,ps.size()-1):
+				if i%3 and ps[i].x<-16.: continue      # 육교 밑부터는 끊기지 않는 가장자리 줄
+				stripe([ps[i],ps[i+1]].map(func(q: Vector3) -> Vector3: return under.off_n(q.x,under.dash_n(q.x),.05)),.14,"vg_line")
+		else:
+			stripe(back.call(-3.3).map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.03),.16,"rl_yellow")
+			var lane: Array = back.call(-6.7)
+			for i in range(0,lane.size()-1,3): stripe([lane[i]+Vector3.UP*.03,lane[i+1]+Vector3.UP*.03],.14,"vg_line")
 		var rail: RefCounted = load("res://pixel/Rail.gd").new()
 		rail.town = town
 		rail.build(ps,plot)
