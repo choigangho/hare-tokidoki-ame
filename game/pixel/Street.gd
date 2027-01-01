@@ -156,6 +156,12 @@ func _ready() -> void:
 	add_child(show)
 	grain(fine)
 	look("front")
+	for a: String in OS.get_cmdline_user_args():      # --start=x,z,보는 x,보는 y,보는 z  그 자리에서 켜진다
+		if a.begins_with("--start="):
+			var q := a.substr(8).split_floats(",")
+			eye.position = Vector3(q[0],1.6,q[1])
+			var way := Vector3(q[2],q[3],q[4])-eye.position
+			turn = Vector2(atan2(-way.x,-way.z),atan2(way.y,Vector2(way.x,way.z).length()))
 	var args := OS.get_cmdline_user_args()
 	if "--reel" in args:
 		parade = true
@@ -791,6 +797,9 @@ var shrink := {}
 
 # 보는 자리에 맞춰 여러 방향으로 그려 둔 그림 가운데 하나를 고르고, 동작을 한 칸씩 넘긴다.
 func pose(node: MeshInstance3D,now: float) -> void:
+	if by_row:
+		pose_row(node,now)
+		return
 	var inside := node.get_parent()!=street
 	var off := inside and filming and unseen(node)
 	if keep: off = inside and not keep.has(node)
@@ -817,6 +826,94 @@ func pose(node: MeshInstance3D,now: float) -> void:
 	var since: float = node.get_meta("since")
 	var t: float = since*c[2] if since>=0. else now*c[2]+node.get_meta("start")*c[0]
 	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),row))
+
+# ---- 램이 작은 컴퓨터: art/rows/(tools/pixel/rows.py)가 있으면 사람 그림을 통째로 올리지 않고 지금 보이는 방향 한 줄만 올린다.
+# 아직 못 읽은 동안은 앞의 그림을 그대로 두고, 한동안 안 쓴 줄은 내려놓는다.
+var by_row := not filming and DirAccess.dir_exists_absolute("res://pixel/art/rows")
+var row_used := {}      # 줄 이름 → 마지막으로 쓴 때(ms)
+var row_swept := 0
+
+func bring_row(key: String) -> void:
+	var at: PackedStringArray = key.split("#")
+	var path := ProjectSettings.globalize_path("res://pixel/art/rows/%s.%s"%[at[0],at[1]])
+	var art: Image = Image.load_from_file(path+".png") if FileAccess.file_exists(path+".png") else null
+	var lean: Image = Image.load_from_file(path+".norm.png") if FileAccess.file_exists(path+".norm.png") else null
+	if art: art.generate_mipmaps()
+	if lean: lean.convert(Image.FORMAT_RG8)
+	lock.lock()
+	parcel[key] = [art,lean]
+	lock.unlock()
+
+func row_ready(key: String) -> bool:
+	row_used[key] = Time.get_ticks_msec()
+	if skins.has("p_"+key): return true
+	if not fetching.has(key):
+		if fetching.size()<4: fetching[key] = WorkerThreadPool.add_task(bring_row.bind(key))
+		return false
+	return row_take(key)
+
+# 다 읽은 줄을 재질로 만든다
+func row_take(key: String) -> bool:
+	if not WorkerThreadPool.is_task_completed(fetching[key]): return false
+	WorkerThreadPool.wait_for_task_completion(fetching[key])
+	fetching.erase(key)
+	var got: Array = parcel[key]
+	parcel.erase(key)
+	var clip := key.get_slice("#",0)
+	var c: Array = people.clips[clip]
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://pixel/dot.gdshader")
+	mat.set_shader_parameter("art",ImageTexture.create_from_image(got[0] if got[0] else Image.create(4,4,false,Image.FORMAT_RGBA8)))
+	if got[1]: mat.set_shader_parameter("bump",ImageTexture.create_from_image(got[1]))
+	mat.set_shader_parameter("bumpy",1.)
+	mat.set_shader_parameter("fine",float(fine))
+	mat.set_shader_parameter("ppm",float(sizes.get("p_"+clip,96.)))
+	mat.set_shader_parameter("sheet",Vector2(c[0],1))
+	mat.set_shader_parameter("dots",Vector2(c[5],c[6]))
+	var quad := QuadMesh.new()
+	var fine_: float = c[7] if c.size()>7 else 1.
+	quad.size = Vector2(c[5],c[6])/float(people.ppm)/fine_
+	quad.center_offset = Vector3(c[3]+c[5]*.5-people.cell[0]*fine_*.5,(people.cell[1]-people.foot)*fine_-c[4]-c[6]*.5,0)/float(people.ppm)/fine_
+	mat.set_meta("quad",quad)
+	skins["p_"+key] = mat
+	return true
+
+func sweep_rows() -> void:
+	var ms := Time.get_ticks_msec()
+	if ms-row_swept<300: return
+	row_swept = ms
+	for key: String in fetching.keys(): row_take(key)      # 읽는 사이에 방향이 바뀌어 아무도 안 찾는 것이 자리를 막지 않게
+	for key: String in row_used.keys():
+		if ms-row_used[key]>15000 and not fetching.has(key):
+			row_used.erase(key)
+			skins.erase("p_"+key)
+
+func pose_row(node: MeshInstance3D,now: float) -> void:
+	sweep_rows()
+	if node.get_parent()!=street and node.global_position.distance_to(eye.position)>(27. if node.material_override else 22.):
+		node.material_override = null
+		node.mesh = null
+		node.set_meta("worn","")
+		return
+	var to: Vector3 = node.get_meta("from",eye.position)-node.global_position
+	var yaw := atan2(to.x,to.z)
+	node.global_rotation = Vector3(-tip_up*atan2(to.y-.8,Vector2(to.x,to.z).length()),yaw,0)
+	var facing: float = node.get_meta("heading")+(node.get_parent() as Node3D).global_rotation.y
+	var clip: String = node.get_meta("clip")
+	var n := int(people.clips[clip][1])
+	var key := "%s#%d"%[clip,posmod(roundi((facing-yaw)/TAU*n),n)]
+	if node.get_meta("row","")!=key or not node.material_override:
+		if row_ready(key):
+			node.material_override = skins["p_"+key]
+			node.mesh = node.material_override.get_meta("quad")
+			node.set_meta("row",key)
+			node.set_meta("worn",clip)
+		elif not node.material_override: return
+	row_used[node.get_meta("row")] = Time.get_ticks_msec()
+	var c: Array = people.clips[node.get_meta("worn")]
+	var since: float = node.get_meta("since")
+	var t: float = since*c[2] if since>=0. else now*c[2]+node.get_meta("start")*c[0]
+	node.set_instance_shader_parameter("cell_at",Vector2(posmod(int(t),int(c[0])),0))
 
 # 길을 오가는 사람과 가게 앞에 선 사람
 var mixed := FileAccess.file_exists("res://pixel/art/passers.json") and "--no-folk" not in OS.get_cmdline_user_args()

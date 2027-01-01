@@ -217,3 +217,4 @@
 - `Bowl.gd`: 면 아홉 묶음(묶음마다 가닥 아홉), 고명, 국물 높이 `soup`, 식은 정도 `heat`, 분 정도 `soft`, 고추기름 `red`. 집은 면은 마디 스무 개의 줄 여덟 가닥으로 풀어 셈하고 `food.gdshader` 가 둥글게 세운다. 국물은 `soup.gdshader` 가 늘 눕히고 그릇 안벽까지만 그려, 그릇을 기울이면 저절로 쏠린다.
 - 소리는 `python3 tools/pixel/sound_meal.py`.
 - 몰아 보기: `godot --headless --path game --fixed-fps 30 --script $PWD/tools/pixel/play.gd -- --plan=meal --meal-log`(20초). 단계마다 장 번호가 나오니, `--out=폴더 --at=1175,1297` 로 그 장만 찍는다(클라우드 한 장 10초쯤). `--no-village` 를 붙이면 가볍다.
+- **램이 작은 컴퓨터에서 켜기**: `python3 tools/pixel/rows.py` 로 사람 그림을 방향마다 잘라 `art/rows/` 를 만들면 지금 보이는 방향만 읽는다(라멘집 둘레에서 그래픽 메모리 6.5GB → 1.4GB). `godot --path game res://pixel/Street.tscn -- --no-village --only=Ramen,Umbrella,Tailor,Taiyaki --start=-27.0,2.2,-26.95,1.5,6` 이면 라멘집 앞에서 켜진다.
