@@ -315,7 +315,7 @@ func white_wall() -> void:
 	for i in 2: town.crate("ot_meter","pz_steel",at.call(-3.98,1.52+i*.44,.07),.12,-PI*.5)
 	town.crate("ot_box","pz_steel",at.call(-3.98,2.52,.09),.16,-PI*.5)
 	for k: Array in [[Vector2(-3.98,3.08),Vector2(-3.98,3.86)],[Vector2(-3.98,3.86),Vector2(-9.9,3.86)],[Vector2(-3.90,.0),Vector2(-3.90,1.52)],[Vector2(-7.3,3.86),Vector2(-7.3,2.8)],[Vector2(-3.98,1.88),Vector2(-3.98,1.96)]]: plaza.pole("pz_ivory",at.call(k[0].x,k[0].y,.03),at.call(k[1].x,k[1].y,.03),.013,6)
-	# 노란 간판 위의 함석 챙과 갓등 셋
+	# 진열창 위의 함석 챙과 갓등 셋
 	var tin := [Vector3(X,2.86,-9.25),Vector3(X,2.86,-4.28),Vector3(X-.42,2.68,-4.28),Vector3(X-.42,2.68,-9.25)]
 	plaza.quad("hu_tinr",tin,[Vector2(0,0),Vector2(4.97,0),Vector2(4.97,.46),Vector2(0,.46)])
 	plaza.quad("ot_bronze",[tin[3],tin[2],tin[2]+Vector3.DOWN*.05,tin[3]+Vector3.DOWN*.05],[Vector2(0,0),Vector2(4.97,0),Vector2(4.97,.05),Vector2(0,.05)])
