@@ -949,6 +949,7 @@ func run_(town: Control,args: PackedStringArray) -> void:
 		muster(town,cut,first,last)
 		printerr("사람 ",Time.get_ticks_msec()-t0)
 		for arg: String in OS.get_cmdline_user_args(): if arg.begins_with("--hop="): hop = int(arg.trim_prefix("--hop="))      # 움직임만 볼 때 몇 장마다 하나씩
+		if cut.has("hop"): hop = int(cut.hop)
 		for i in range(first-early,last+1):
 			var t := maxf(ease_(cut.ramp,maxf(i,0)/RATE) if cut.has("ramp") else i/RATE,0.)      # 카메라가 가는 때
 			var fast: float = maxf(ease_(cut.time,i/RATE),.0001) if cut.has("time") else 1.      # 세상의 빠르기. 0 이면 빗방울까지 멈춘다
@@ -998,8 +999,8 @@ func run_(town: Control,args: PackedStringArray) -> void:
 				flash_.light_energy = cut.flash[4]*exp(-since*5.) if since>=0. else 0.
 			var draw := i>=first-(5 if first!=last else int(cut.get("settle",6))) and (i<first or (i-first)%hop==0)
 			for v: SubViewport in [town.world,town.below]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if draw and (v==town.world or not cut.get("still",false)) else SubViewport.UPDATE_DISABLED
-			RenderingServer.render_loop_enabled = draw
-			if draw: await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = draw or cut.has("hop") and i>=first      # 건너뛰는 장에도 김과 천의 시계는 가게 한다(마을은 안 그린다)
+			if RenderingServer.render_loop_enabled: await RenderingServer.frame_post_draw
 			if draw: printerr("  장 ",i," ",Time.get_ticks_msec()-t0)
 			else: await town.get_tree().process_frame
 			if i>=first and (i-first)%hop==0: town.get_viewport().get_texture().get_image().save_png("%s/%s_%04d.png"%[args[k+1],part[0],i])

@@ -172,6 +172,16 @@ gif("Ramen", "g_ram", -26.95, False, 1.95, 20)
 gif("Taiyaki", "g_tai", -18.45, True, 1.72, 16.6)
 gif("Goldfish", "g_gol", 29.75, True, 1.72, 17.5, expose=[[0, 1.3], [1, 1.3]])
 FILMS["g_gol2"] = cut(*S["gol_d"]) | {"take": [[k, *cut(*S["gol_d"])["take"][0][1:]] for k in (0, 8.)]}      # 큰 어항. 정면 뒤에 붙인다
+# 그 가게 건물만 꽉 차게: 왼쪽·오른쪽 x, 아래·위 높이. 눈높이를 한가운데에 두어 기둥이 기울지 않는다. 찍을 크기는 SIZE
+SIZE = {}
+def only(shop, name, x0, x1, y0, y1, north, eye=None, **kw):
+    y = (y0 + y1) / 2; gif(shop, name, (x0 + x1) / 2, north, y, round(2 * math.degrees(math.atan((y1 - y0) / 2 / (12.3 if north else 12.4))), 2), **kw)
+    FILMS[name]["hop"] = 2
+    for k in FILMS[name]["take"]: k[1] = [k[1][0], eye or y, k[1][2]]      # eye: 처마에 안이 가리는 집은 눈을 조금 낮춘다
+    w = (x1 - x0) / (y1 - y0) * 1080; SIZE[name] = (round(w / 2) * 2, 1080)
+only("Ramen", "h_ram", -30.3, -23.6, -.35, 7.35, False, 2.3)
+only("Taiyaki", "h_tai", -20.65, -16.15, -.3, 6.3, True)
+only("Goldfish", "h_gol", 26.6, 32.9, -.35, 5.95, True, expose=[[0, 1.3], [1, 1.3]])
 if __name__ == "__main__":
     (Path(__file__).resolve().parents[2] / "game/pixel/edit_stills.json").write_text(json.dumps({"cuts": {k: cut(*v) for k, v in S.items()} | FILMS}, ensure_ascii=False))
     import sys; print(" ".join(f"{k}:0" for k, v in S.items() if any(k.startswith(a) for a in sys.argv[1:])))
