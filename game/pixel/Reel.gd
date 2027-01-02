@@ -306,7 +306,7 @@ func puddles(town: Control) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 21
 	noise.frequency = .5*.006      # 바닥 그림이 1 m 에 192점이라 절반
-	for title: String in ["pz_slab","pz_fan","pz_tar"]:
+	for title: String in ["ar_open","pz_fan","pz_tar"]:
 		var mat: ShaderMaterial = town.skin(title)
 		var size_: Vector2i = Vector2i(mat.get_shader_parameter("dots"))
 		var map := noise.get_seamless_image(size_.x,size_.y)

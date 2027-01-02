@@ -26,6 +26,7 @@ varying vec3 at;
 varying vec3 across;
 varying vec3 downward;
 varying vec2 cell;
+varying float many;      // 화면 한 점에 들어가는 그림 점의 수. 많으면 점 흩기를 화면에 맞춰 물결무늬를 막는다(dot.gdshader 와 같음)
 
 float grid(vec2 p) {
 	ivec2 q = ivec2(mod(p, 4.));
@@ -68,6 +69,7 @@ void fragment() {
 	vec4 c = textureGrad(art, uv, gx, gy);
 	if (c.a < .5) discard;
 	cell = floor(UV * dots);
+	many = max(wide.x, wide.y);
 	vec2 off = (cell + .5 - UV * dots) / ppm;
 	vec3 snapped = at + across * off.x + downward * off.y;
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(snapped, 1.)).xyz;
@@ -123,6 +125,6 @@ void light() {
 	float a = face * ATTENUATION;
 	// 여섯 단으로 끊고 사이는 점을 엇갈려 찍는다.
 	a = sqrt(clamp(a, 0., 2.5));
-	a = mix(floor(a * 6. + mix(.5, grid(cell), .7)) / 6., a, fine);
+	a = mix(floor(a * 6. + mix(.5, many > .7 ? grid(FRAGCOORD.xy) : grid(cell), .7)) / 6., a, fine);
 	DIFFUSE_LIGHT += a * a * LIGHT_COLOR / PI;
 }

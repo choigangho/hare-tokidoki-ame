@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 from brush import ART, Canvas, HUSH, STEP, mottle
 from ramen import T
 
-for n, how in (("ar_pave", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_web", (.35, .8, .9)), ("ar_wing", (.35, .8, .9)), ("ar_clear", (.3, .75, .95)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
+for n, how in (("ar_pave", (.12, .98, .95)), ("ar_open", (.12, .98, .95)), ("ar_glass", (.3, .75, .95)), ("ar_corr", (.35, .7, .9)), ("ar_slat", (.35, .7, .9)), ("ar_beam", (.35, .8, .9)), ("ar_web", (.35, .8, .9)), ("ar_wing", (.35, .8, .9)), ("ar_clear", (.3, .75, .95)), ("ar_band", (.35, .8, .9)), ("ar_bell", (.3, .82, .95)), ("ar_outer", (.4, .75, .9))): HUSH[n] = how
 
 
 def draw():
@@ -59,6 +59,7 @@ def draw():
         [c.shift(x + d.uniform(0, 26), d.uniform(0, 26), d.uniform(1, 4), d.uniform(16, 50), -1) for _ in range(4)]
     c.rect(0, 29, 118, .8, "s2"); c.save("ar_outer", .5)
     pave()
+    pave_open()
     banners()
 
 
@@ -180,6 +181,30 @@ def rainy(side):
     i.oval(x, y - .2, r, 2.4, "r2"); i.poly([(x - 9.4, y - 3.8), (x + 9.4, y - 3.8), (x + 11.4, y - 2.4), (x - 11.4, y - 2.4)], "s6"); i.poly([(x - .8, y - 11.6), (x + .8, y - 11.6), (x + .8, y - 9), (x - .8, y - 9)], "k1"); i.line([(x, y), (x, y + 13)], "k1", 1.); i.arc(x - 1.6, y + 13, 1.8, 2, 0, 180, "k1", 1.)
     i.done(); [c.text(t, 29, 9 + n * 9.6, 8.2, "s6", None, "min", bold=1, gap=.4) for n, t in enumerate(("雨の日も", "この道は", "傘いらず"))]; c.rect(6, 34.6, 46, T, "s5"); c.text("↖ 山手小径   浜の裏道 ↗" if side == "w" else "↖ 浜の裏道   山手小径 ↗", 29, 40, 3.6, "s6"); c.text("汐見本通り振興会", 29, 46.4, 3.2, "t4")
     cloth(c, 0); return c
+
+
+
+def pave_open():
+    """지붕 밖으로 이어지는 같은 돌바닥(2027-01-02 사용자: 입구 바닥은 시장과 같게). 돌의 크기, 엇갈림, 색, 잔돌은 pave() 와 같고 배수구와 벽 쪽 때만 없다. 12m×6m 로 사방이 이어진다."""
+    w, h = 384, 192; c = Canvas(w, h, "s4", 7813, 6); d = c.d; H, W = c.a.shape; r = np.random.default_rng(13); cut = []
+    for i in range(16):
+        x = i * 24; odd = 16 if i % 2 else 0
+        for y in range(odd - 32 if odd else 0, h, 32):
+            y0, y1 = max(y, 0), min(y + 32, h); v = random_of(i, y % h); cut.append((x, y))
+            c.shift(x, y0, 24, y1 - y0, 1 if v > .90 else -1 if v < .10 else 0, r.random((round((y1 - y0) * c.s) + 1, round(24 * c.s) + 1)) < .35)
+    q = r.random((H, W)); big = mottle(H, W, .33, .31, 22) * .7 + q * .3; c.a[q > .93] = STEP["s5"]; c.a[big > .80] = STEP["s5"]; c.a[q < .10] = STEP["s3"]; c.a[big < .17] = STEP["s3"]; c.a[q < .022] = STEP["s2"]
+    for x, y in cut:
+        if y >= 0: c.rect(x, y, 24, .34, "s2"); c.shift(x, y + .34, 24, .17, 1)
+    for i in range(16): c.rect(i * 24, 0, .34, h, "s2"); c.shift(i * 24 + .34, 0, .17, h, 1); [c.rect(i * 24, d.uniform(0, h - 6), .5, d.uniform(1, 6), "s1") for _ in range(2)]
+    for _ in range(20): x, y = d.uniform(0, w - 12), d.uniform(4, h - 4); c.shift(x, y, d.uniform(.6, 1.4), d.uniform(.6, 1.2), -1)
+    c.save("ar_open", .5)
+    m = np.full((H, W), 190.); m[np.isin(c.a, [STEP["s2"], STEP["s1"]])] *= .35; m *= .86 + .28 * mottle(H, W, .02, .016, 10)
+    Image.fromarray(m.clip(0, 255).astype(np.uint8)).resize((W // 2, H // 2), Image.BOX).save(ART / "ar_open_wet.png")
+
+
+def random_of(i, y):
+    """돌 한 장의 밝기. 이음새에서 잘린 돌의 위아래 조각이 같은 값을 쓴다."""
+    return np.random.default_rng(700 + i * 50 + y).random()
 
 
 # 거는 자리마다 색도 그림도 글도 다르다(2026-12-31 사용자: "왜 다 똑같은 거냐")

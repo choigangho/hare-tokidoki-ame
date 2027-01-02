@@ -140,6 +140,11 @@ func build(owner_in: Control) -> void:
 
 # 젖은 바닥 한 장. 큰길과 같은 셰이더를 쓴다
 func wet(title: String,at: Vector3,size_in: Vector2,shift := Vector2.ZERO) -> void:
+	glossy(title)
+	town.face(title,at,Vector3.RIGHT,Vector3.BACK,size_in,shift)
+
+# 거리가 비치는 바닥의 겉을 마련한다
+func glossy(title: String) -> void:
 	if title not in town.skins:
 		town.skin(title,"wet")
 		var w: Image = town.raw(title+"_wet")
@@ -147,7 +152,6 @@ func wet(title: String,at: Vector3,size_in: Vector2,shift := Vector2.ZERO) -> vo
 		town.skin(title).set_shader_parameter("wet",ImageTexture.create_from_image(w))
 		town.skin(title).set_shader_parameter("mirror",town.below.get_texture())
 		town.mirrors.append(title)
-	town.face(title,at,Vector3.RIGHT,Vector3.BACK,size_in,shift)
 
 func ground(title: String,x0: float,x1: float,z0: float,z1: float,y: float) -> void:
 	town.face(title,Vector3(x0,y,z0),Vector3.RIGHT,Vector3.BACK,Vector2(x1-x0,z1-z0),Vector2(x0,z0))

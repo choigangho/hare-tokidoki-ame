@@ -2,6 +2,7 @@ extends RefCounted
 ## 상점가 어귀의 바깥(원본 N293~N297). 잔돌 판을 깐 쉼터와 동상, 큰길의 난간과 표지, 상점가 안내판, 세모 창 카페, 흰 은행.
 ## 자리는 본편의 PlazaFront.gd 와 거리 사진에서 잰 것이다. 그림은 tools/pixel/own/plaza.py, 동상은 own/statue.py(모양)와 clay.gdshader(겉).
 const PLINTH := [Vector2(-35.25,-1.73),Vector2(-35.13,-4.39),Vector2(-38.52,-3.66),Vector2(-38.32,-1.51)]      # 안쪽 앞, 큰길 앞, 큰길 뒤, 안쪽 뒤
+const Floor := preload("res://pixel/Floor.gd")
 const TALL := .54
 const FROM := Vector2(-38.52,-3.63)      # 흰 타일 낮은 담. 대좌에서 서쪽으로 큰길을 따라간다
 const TO := Vector2(-50.99,-.96)
@@ -64,7 +65,8 @@ func wall(title: String,a: Vector3,b: Vector3,high: float,from := 0.) -> void:
 func top(title: String,ring: Array,y: float) -> void:
 	# 납작한 윗면. 네 모서리는 위에서 보아 시계 방향이고 그림은 미터로 깐다
 	var p := ring.map(func(q: Vector2) -> Vector3: return Vector3(q.x,y,q.y))
-	quad(title,p,ring.map(func(q: Vector2) -> Vector2: return Vector2(q.x+80.,q.y+40.)))
+	var from := Vector2(-88.9,Floor.NORTH-48.) if title=="ar_open" else Vector2(-80.,-40.)      # 상점가 첫 줄눈(x -28.9)과 배수구 줄눈에 맞춘다
+	quad(title,p,ring.map(func(q: Vector2) -> Vector2: return q-from))
 
 func block(title: String,lid: String,ring: Array,y0: float,y1: float) -> void:
 	for i in 4:
@@ -118,11 +120,13 @@ func pave(title: String,ring: Array,y: float,walk := true) -> void:
 
 # ---- 바닥
 func ground() -> void:
-	# 쉼터의 잔돌 판. 큰길보다 한 뼘 못 되게 높다
-	pave("pz_slab",[Vector2(-38.3,-1.55),Vector2(-28.9,-1.55),Vector2(-28.9,5.4),Vector2(-38.3,5.4)],.012)
-	pave("pz_slab",[Vector2(-52.,1.9),Vector2(-38.3,1.9),Vector2(-38.3,5.4),Vector2(-52.,5.4)],.012)
+	# 쉼터의 돌바닥. 큰길보다 한 뼘 못 되게 높다. 상점가 안쪽(Floor.gd)과 같은 돌이 줄눈까지 이어진다(2027-01-02 14:30 사용자)
+	town.lanes.glossy("ar_open")
+	town.skin("ar_open").set_shader_parameter("polish",load("res://pixel/RoofSato.gd").SHEEN)
+	pave("ar_open",[Vector2(-38.3,-1.55),Vector2(-28.9,-1.55),Vector2(-28.9,5.4),Vector2(-38.3,5.4)],.012)
+	pave("ar_open",[Vector2(-52.,1.9),Vector2(-38.3,1.9),Vector2(-38.3,5.4),Vector2(-52.,5.4)],.012)
 	pave("pz_fan",[Vector2(-52.,-.62),Vector2(-38.3,-3.55),Vector2(-38.3,1.9),Vector2(-52.,1.9)],.012)
-	pave("pz_slab",[Vector2(-35.3,-1.75),Vector2(-28.9,-3.44),Vector2(-28.9,-1.55),Vector2(-35.3,-1.55)],.012)
+	pave("ar_open",[Vector2(-35.3,-1.75),Vector2(-28.9,-3.44),Vector2(-28.9,-1.55),Vector2(-35.3,-1.55)],.012)
 	wall("pz_curb",Vector3(-52.,-.24,-.7),Vector3(-52.,-.24,5.4),.25)
 	# 어귀 앞을 지나 큰길로 나가는 아스팔트와 그 경계의 쇠살 도랑
 	pave("pz_tar",[Vector2(-36.,-10.1),Vector2(-28.7,-10.1),Vector2(-28.7,-3.4),Vector2(-35.1,-1.8)],.006)
