@@ -153,6 +153,7 @@ const WALK := [Vector2(-30.4,-4.05),Vector2(-30.4,-11.4)]      # 도랑 건너 �
 const EDGE_X := -20.05                 # 이 동쪽은 육교 밑 보도(QuietUnder.gd)가 잇는다
 func guide() -> void:
 	var way: RefCounted = load("res://pixel/Tactile.gd").new(quad,func(x: float,z: float) -> float:
+		if town.quiet and z<-3.5: return load("res://pixel/QuietUnder.gd").lie_w(town.village,x,z)
 		var y: float = town.village.height(Vector3(x,1.6,z)) if town.village else .012
 		return maxf(y,.012) if is_finite(y) and y<.5 else .012)
 	way.stop(Vector2(-51.4,TURN.y),Vector2.RIGHT,2,4)      # 보도가 끝나는 턱에서 30cm 앞

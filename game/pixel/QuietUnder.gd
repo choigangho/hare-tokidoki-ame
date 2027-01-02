@@ -8,6 +8,15 @@ const Bridge := preload("res://pixel/QuietBridge.gd")
 const SEA_U := -10.2      # 이보다 남쪽은 상점가의 땅
 static var low_u := {}
 static func ring_u() -> PackedVector2Array: return PackedVector2Array((CURB_U+BACK_U).map(func(k: Array) -> Vector2: return Vector2(k[0],k[1])))
+# 상점가 입구의 도랑에서 난간 안쪽을 돌아 육교 밑까지 오는 보도. 육교 밑과 같은 판돌을 한 줄로 이어 깐다(2027-01-02 사용자: "여기 갑자기 도보 땅이 달라진듯")
+static func ring_w() -> PackedVector2Array:
+	var ps := PackedVector2Array([Vector2(-28.95,-3.94),Vector2(-28.95,-9.9),Vector2(-20.05,-9.9),Vector2(-20.05,-12.36),Vector2(-30.52,-12.36)])
+	for i in range(1,9): ps.append(Vector2(-30.52,-10.92)+Vector2(0.,-1.44).rotated(-PI*.5*i/8.))
+	ps.append(Vector2(-31.96,-3.15))
+	return ps
+static func lie_w(village: Object,x: float,z: float) -> float:
+	var y: float = village.height(Vector3(x,1.6,z))
+	return clampf(y if is_finite(y) else 0.,0.,.14)+.018
 static func old_u(x: float,z: float) -> float:      # 재어 둔 옛 땅
 	var i := floori(x)
 	var j := floori(z)
@@ -17,7 +26,7 @@ static func lie_u(x: float,z: float) -> float:      # 차도에서 한 턱 높�
 	var flat := old_u(x,minf(z,-14.5))+.13
 	var y := lerpf(flat,.03,smoothstep(-12.2,SEA_U,z)) if z>-14.5 else flat
 	# 서쪽에서 오는 보도와 만나는 자리는 턱 없이 비스듬히 오른다(점자 블록이 지난다)
-	return lerpf(y,minf(y,.045),(1.-smoothstep(-20.0,-17.2,x))*smoothstep(-13.5,-12.5,z))
+	return lerpf(y,minf(y,.038+.05*maxf(0.,-11.-z)),(1.-smoothstep(-20.0,-17.2,x))*smoothstep(-13.5,-12.5,z))
 static func step_u(x: float,z: float) -> float:
 	if z>SEA_U or x<-20.6 or x>4.2 or z<-20.2: return NAN
 	return lie_u(x,z) if Geometry2D.is_point_in_polygon(Vector2(x,z),ring_u()) else NAN
@@ -70,6 +79,7 @@ func s(x: float,z: float,y := 0.) -> Vector3: return Vector3(x,lie_u(x,z)+y,z)
 
 func walk_u() -> void:
 	lay_c("ub_pave",ring_u(),func(x: float,z: float) -> float: return lie_u(x,z))
+	lay_c("ub_pave",ring_w(),func(x: float,z: float) -> float: return lie_w(life.village,x,z))
 	for i in CURB_U.size()-1:
 		var a := Vector2(CURB_U[i][0],CURB_U[i][1])
 		var b := Vector2(CURB_U[i+1][0],CURB_U[i+1][1])
